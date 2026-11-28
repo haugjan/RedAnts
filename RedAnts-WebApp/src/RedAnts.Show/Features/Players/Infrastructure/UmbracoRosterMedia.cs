@@ -33,7 +33,7 @@ public sealed class UmbracoRosterMedia(
             : Constants.Conventions.MediaTypes.Image;
         // Umbraco writes to the blob storage synchronously; inside the Blazor circuit's
         // synchronization context that blocks forever, so the write runs on the thread pool.
-        return await Task.Run(() =>
+        return await Detached(() =>
         {
             var item = media.CreateMedia(Path.GetFileNameWithoutExtension(fileName), parent.Id, type);
             item.SetValue(files, urlGenerators, strings, contentTypes, Constants.Conventions.Media.File, fileName, buffer);
@@ -42,7 +42,7 @@ public sealed class UmbracoRosterMedia(
         });
     }
 
-    public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys)
+    public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) => Detached<IReadOnlyDictionary<string, string>>(() =>
     {
         var urls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var key in keys)
@@ -50,21 +50,30 @@ public sealed class UmbracoRosterMedia(
             if (!Guid.TryParse(key, out var id) || media.GetById(id) is not { } item) continue;
             if (Url(item.GetValue<string>(Constants.Conventions.Media.File)) is { } url) urls[key] = url;
         }
-        return Task.FromResult<IReadOnlyDictionary<string, string>>(urls);
-    }
+        return urls;
+    });
 
     private async Task<IMedia> ClubFolderAsync(string clubName)
     {
         await FolderLock.WaitAsync();
         try
         {
-            return await Task.Run(() =>
+            return await Detached(() =>
             {
                 var root = Folder(RootFolder, media.GetRootMedia(), Constants.System.Root);
                 return Folder(clubName, media.GetPagedChildren(root.Id, 0, 1000, out _), root.Id);
             });
         }
         finally { FolderLock.Release(); }
+    }
+
+    // Runs Umbraco work on the thread pool without the circuit's execution context: the
+    // circuit carries the ambient Umbraco scope of the connection it came from, and media
+    // calls nested in that scope blocked each other until the SQL timeout.
+    private static Task<T> Detached<T>(Func<T> work)
+    {
+        using (ExecutionContext.SuppressFlow())
+            return Task.Run(work);
     }
 
     private IMedia Folder(string name, IEnumerable<IMedia> siblings, int parentId)
