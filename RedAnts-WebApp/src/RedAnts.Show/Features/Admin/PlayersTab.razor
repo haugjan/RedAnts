@@ -1,0 +1,429 @@
+@using Microsoft.Extensions.Logging
+@using RedAnts.Show.Features.Players
+@inject GetRoster.Handler RosterQuery
+@inject SaveRoster.Handler RosterSave
+@inject GetRosterPictures.Handler PicturesQuery
+@inject UploadRosterPicture.Handler PictureUpload
+@inject ImportRosterPackage.Handler PackageImport
+@inject ILogger<PlayersTab> Log
+
+<section class="sa-card pl">
+    <h2>Spielerinnen <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
+    <p class="sa-hint">Vereine mit ihren Spielerinnen für die Grafiken auf dem Screen. Bilder landen in Umbraco unter Medien › @UmbracoMediaFolder › Verein. Ohne Portrait zeigt die Grafik das Vereinslogo.</p>
+    <div class="sa-columns">
+        <aside>
+            <ul class="sa-list">
+                @foreach (var club in _clubs)
+                {
+                    <li class="@(club == _club ? "active" : "")" @onclick="() => Select(club)" @key="club">
+                        <span class="pl-mini">
+                            @if (UrlOf(club.Logo) is { } logo)
+                            {
+                                <img src="@logo" alt="" />
+                            }
+                        </span>
+                        <span class="pl-clubname">@(club.Name.Length > 0 ? club.Name : "Neuer Verein")</span>
+                        @if (club.IsHome)
+                        {
+                            <span class="sa-pill">eigener</span>
+                        }
+                        <small>@club.Players.Count</small>
+                    </li>
+                }
+            </ul>
+            <div class="pl-row">
+                <button class="sa-btn small" @onclick="AddClub">+ Verein</button>
+                <label class="sa-btn small pl-upload" title="ZIP mit manifest.json, Portraits, Logos und Sponsorlogos">
+                    @(_importing ? "Importiert…" : "Paket importieren")
+                    <InputFile class="pl-file" accept=".zip" OnChange="ImportAsync" disabled="@_importing" />
+                </label>
+            </div>
+            @if (_dirty && !_importing)
+            {
+                <p class="sa-hint">Vor dem Import speichern, sonst gehen ungespeicherte Änderungen verloren.</p>
+            }
+        </aside>
+
+        <div>
+            @if (_club is null)
+            {
+                <p class="sa-hint">Links einen Verein wählen oder einen neuen erfassen.</p>
+            }
+            else
+            {
+                <div class="pl-clubhead">
+                    <div class="pl-pic logo">
+                        @if (UrlOf(_club.Logo) is { } clubLogo)
+                        {
+                            <img src="@clubLogo" alt="Vereinslogo" />
+                        }
+                        else
+                        {
+                            <span class="pl-empty">Logo</span>
+                        }
+                    </div>
+                    <div class="pl-clubfields">
+                        <input class="sa-input" placeholder="Vereinsname, z.B. Kloten-Dietlikon Jets" @bind="_club.Name" @bind:after="Touch" />
+                        <div class="pl-row">
+                            <label class="sa-btn small pl-upload">
+                                @(Busy(_club) ? "Lädt…" : _club.Logo is null ? "Logo hochladen" : "Logo ersetzen")
+                                <InputFile class="pl-file" accept="@Accept" OnChange="e => UploadLogoAsync(_club, e)" disabled="@Busy(_club)" />
+                            </label>
+                            @if (_club.Logo is not null)
+                            {
+                                <button class="sa-btn small" @onclick="() => { _club.Logo = null; Touch(); }">Logo entfernen</button>
+                            }
+                            <label class="sa-check"><input type="checkbox" @bind="_club.IsHome" @bind:after="Touch" /> Eigener Verein</label>
+                            <span class="sa-subnav-spacer"></span>
+                            @if (_confirmDelete)
+                            {
+                                <span class="pl-confirm">Verein mit @_club.Players.Count Spielerinnen löschen?</span>
+                                <button class="sa-btn small danger" @onclick="RemoveClub">Ja, löschen</button>
+                                <button class="sa-btn small" @onclick="() => _confirmDelete = false">Abbrechen</button>
+                            }
+                            else
+                            {
+                                <button class="sa-btn small danger" @onclick="() => _confirmDelete = true">Verein löschen</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (TeamsOf(_club).Count > 0)
+                {
+                    <div class="sa-chips pl-teams">
+                        <button class="sa-btn small @(_teamFilter.Length == 0 ? "primary" : "")" @onclick="@(() => _teamFilter = "")">Alle (@_club.Players.Count)</button>
+                        @foreach (var team in TeamsOf(_club))
+                        {
+                            <button class="sa-btn small @(_teamFilter == team ? "primary" : "")" @onclick="() => _teamFilter = team">@team (@_club.Players.Count(player => player.Team == team))</button>
+                        }
+                    </div>
+                }
+                <datalist id="pl-team-names">
+                    @foreach (var team in TeamsOf(_club))
+                    {
+                        <option value="@team"></option>
+                    }
+                </datalist>
+
+                <table class="sa-table pl-table">
+                    <thead>
+                        <tr>
+                            <th style="width:96px">Portrait</th>
+                            <th>Vorname</th>
+                            <th>Nachname</th>
+                            <th style="width:110px">Team</th>
+                            <th style="width:80px">Stamm-Nr.</th>
+                            <th style="width:130px">Swiss-Unihockey-ID</th>
+                            <th style="width:300px">Sponsoren (max. @RosterPlayer.MaxSponsors)</th>
+                            <th style="width:40px"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var player in _club.Players.Where(player => _teamFilter.Length == 0 || player.Team == _teamFilter))
+                        {
+                            <tr @key="player">
+                                <td>
+                                    <div class="pl-pic">
+                                        @if (UrlOf(player.Portrait) is { } portrait)
+                                        {
+                                            <img src="@portrait" alt="" />
+                                            <button class="pl-x" title="Portrait entfernen" @onclick="() => { player.Portrait = null; Touch(); }">✕</button>
+                                        }
+                                        else if (UrlOf(_club.Logo) is { } fallback)
+                                        {
+                                            <img class="pl-fallback" src="@fallback" alt="" title="Kein Portrait, die Grafik zeigt das Vereinslogo" />
+                                        }
+                                        else
+                                        {
+                                            <span class="pl-empty">kein Bild</span>
+                                        }
+                                        <label class="pl-cam" title="Portrait hochladen">
+                                            @(Busy(player) ? "…" : "📷")
+                                            <InputFile class="pl-file" accept="@Accept" OnChange="e => UploadPortraitAsync(player, e)" disabled="@Busy(player)" />
+                                        </label>
+                                    </div>
+                                </td>
+                                <td><input class="sa-input" @bind="player.FirstName" @bind:after="Touch" /></td>
+                                <td><input class="sa-input" @bind="player.LastName" @bind:after="Touch" /></td>
+                                <td><input class="sa-input" list="pl-team-names" placeholder="z.B. L-UPL" @bind="player.Team" @bind:after="Touch" /></td>
+                                <td><input class="sa-input sa-num" inputmode="numeric" @bind="player.Number" @bind:after="Touch" /></td>
+                                <td><input class="sa-input mono" inputmode="numeric" placeholder="optional" @bind="player.SwissUnihockeyId" @bind:after="Touch" /></td>
+                                <td>
+                                    <div class="pl-sponsors">
+                                        @foreach (var sponsor in player.Sponsors.ToList())
+                                        {
+                                            <span class="pl-sponsor" @key="sponsor">
+                                                @if (UrlOf(sponsor) is { } sponsorLogo)
+                                                {
+                                                    <img src="@sponsorLogo" alt="" />
+                                                }
+                                                else
+                                                {
+                                                    <span class="pl-empty">fehlt</span>
+                                                }
+                                                <button class="pl-x" title="Sponsor entfernen" @onclick="() => { player.Sponsors.Remove(sponsor); Touch(); }">✕</button>
+                                            </span>
+                                        }
+                                        @if (player.Sponsors.Count < RosterPlayer.MaxSponsors)
+                                        {
+                                            <label class="sa-btn small pl-upload" title="Sponsorlogo hochladen">
+                                                @(Busy(player.Sponsors) ? "Lädt…" : "+ Logo")
+                                                <InputFile class="pl-file" accept="@Accept" OnChange="e => UploadSponsorAsync(player, e)" disabled="@Busy(player.Sponsors)" />
+                                            </label>
+                                        }
+                                    </div>
+                                </td>
+                                <td><button class="sa-btn small" title="Spielerin entfernen" @onclick="() => { _club.Players.Remove(player); Touch(); }">✕</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (_club.Players.Count == 0)
+                {
+                    <p class="sa-hint">Noch keine Spielerinnen erfasst.</p>
+                }
+            }
+            <div class="sa-actions">
+                @if (_club is not null)
+                {
+                    <button class="sa-btn small" @onclick="AddPlayer">+ Spielerin</button>
+                    <button class="sa-btn small" @onclick="SortPlayers">Nach Nummer sortieren</button>
+                }
+                <button class="sa-btn primary" @onclick="SaveAsync" disabled="@(!_dirty || _saving)">💾 Speichern</button>
+                @if (_dirty)
+                {
+                    <span class="sa-hint">Ungespeicherte Änderungen.</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private const string UmbracoMediaFolder = "Spielerinnen";
+    private const string Accept = "image/png,image/jpeg,image/webp,image/svg+xml,image/gif";
+
+    private sealed class ClubRow
+    {
+        public string Id = "";
+        public string Name = "";
+        public string? Logo;
+        public bool IsHome;
+        public List<PlayerRow> Players = [];
+    }
+
+    private sealed class PlayerRow
+    {
+        public string Id = "";
+        public string FirstName = "";
+        public string LastName = "";
+        public string? Number;
+        public string? SwissUnihockeyId;
+        public string? Portrait;
+        public List<string> Sponsors = [];
+        public string? Team;
+    }
+
+    private List<ClubRow> _clubs = [];
+    private ClubRow? _club;
+    private Dictionary<string, string> _urls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<object> _busy = [];
+    private bool _dirty;
+    private bool _saving;
+    private bool _confirmDelete;
+    private bool _importing;
+    private string _teamFilter = "";
+    private string? _status;
+    private bool _statusIsError;
+
+    protected override async Task OnInitializedAsync() => Load(await RosterQuery.HandleAsync(new GetRoster.Query()));
+
+    private void Load(Roster roster)
+    {
+        var selected = _club?.Id;
+        _clubs = roster.Teams
+            .OrderByDescending(club => club.IsHome)
+            .ThenBy(club => club.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(club => new ClubRow
+            {
+                Id = club.Id,
+                Name = club.Name,
+                Logo = club.Logo,
+                IsHome = club.IsHome,
+                Players = club.Members.Select(player => new PlayerRow
+                {
+                    Id = player.Id,
+                    FirstName = player.FirstName,
+                    LastName = player.LastName,
+                    Number = player.Number,
+                    SwissUnihockeyId = player.SwissUnihockeyId,
+                    Portrait = player.Portrait,
+                    Sponsors = player.SponsorLogos.ToList(),
+                    Team = player.Team,
+                }).ToList(),
+            })
+            .ToList();
+        _club = _clubs.FirstOrDefault(club => club.Id == selected) ?? _clubs.FirstOrDefault();
+        _dirty = false;
+        _ = RefreshPicturesAsync();
+    }
+
+    private async Task RefreshPicturesAsync()
+    {
+        var keys = _clubs.SelectMany(club => new[] { club.Logo }
+                .Concat(club.Players.Select(player => player.Portrait))
+                .Concat(club.Players.SelectMany(player => player.Sponsors)))
+            .OfType<string>()
+            .Where(key => !_urls.ContainsKey(key))
+            .ToList();
+        if (keys.Count == 0) return;
+        foreach (var (key, url) in await PicturesQuery.HandleAsync(new GetRosterPictures.Query(keys)))
+            _urls[key] = url;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static List<string> TeamsOf(ClubRow club) =>
+        club.Players.Select(player => player.Team?.Trim()).OfType<string>().Where(team => team.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(team => team, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        _status = null;
+        _importing = true;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(ImportRosterPackage.MaxBytes);
+            var result = await PackageImport.HandleAsync(new ImportRosterPackage.Command(e.File.Name, e.File.Size, stream));
+            Load(await RosterQuery.HandleAsync(new GetRoster.Query()));
+            var missing = result.Missing.Count > 0 ? $" Im Paket fehlten: {string.Join(", ", result.Missing.Take(5))}{(result.Missing.Count > 5 ? " …" : "")}." : "";
+            Notify($"Import fertig: {result.Added} neu, {result.Updated} aktualisiert, {result.Pictures} Bilder in Umbraco abgelegt.{missing}");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Import des Kader-Pakets {File} fehlgeschlagen", e.File.Name);
+            Fail($"Import fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
+        }
+        finally { _importing = false; }
+    }
+
+    private string? UrlOf(string? key) => key is not null && _urls.TryGetValue(key, out var url) ? url : null;
+
+    private bool Busy(object target) => _busy.Contains(target);
+
+    private void Touch() => _dirty = true;
+
+    private void Select(ClubRow club)
+    {
+        if (club != _club) _teamFilter = "";
+        _club = club;
+        _confirmDelete = false;
+    }
+
+    private void AddClub()
+    {
+        var club = new ClubRow { Id = Roster.NewId() };
+        _clubs.Add(club);
+        Select(club);
+        Touch();
+    }
+
+    private void RemoveClub()
+    {
+        if (_club is null) return;
+        _clubs.Remove(_club);
+        _club = _clubs.FirstOrDefault();
+        _confirmDelete = false;
+        Touch();
+    }
+
+    private void AddPlayer()
+    {
+        _club?.Players.Add(new PlayerRow { Id = Roster.NewId(), Team = _teamFilter.Length > 0 ? _teamFilter : null });
+        Touch();
+    }
+
+    private void SortPlayers()
+    {
+        if (_club is null) return;
+        _club.Players = _club.Players
+            .OrderBy(player => int.TryParse(player.Number, out var number) ? number : int.MaxValue)
+            .ThenBy(player => player.LastName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        Touch();
+    }
+
+    private Task UploadLogoAsync(ClubRow club, InputFileChangeEventArgs e) =>
+        UploadAsync(club, club.Name, e.File, key => club.Logo = key);
+
+    private Task UploadPortraitAsync(PlayerRow player, InputFileChangeEventArgs e) =>
+        UploadAsync(player, _club?.Name ?? "", e.File, key => player.Portrait = key);
+
+    private Task UploadSponsorAsync(PlayerRow player, InputFileChangeEventArgs e) =>
+        UploadAsync(player.Sponsors, _club?.Name ?? "", e.File, key =>
+        {
+            if (player.Sponsors.Count < RosterPlayer.MaxSponsors) player.Sponsors.Add(key);
+        });
+
+    private async Task UploadAsync(object target, string clubName, IBrowserFile file, Action<string> assign)
+    {
+        _status = null;
+        _busy.Add(target);
+        try
+        {
+            await using var stream = file.OpenReadStream(UploadRosterPicture.MaxBytes);
+            var key = await PictureUpload.HandleAsync(new UploadRosterPicture.Command(clubName, file.Name, file.Size, stream));
+            assign(key);
+            Touch();
+            await RefreshPicturesAsync();
+            Notify($"«{file.Name}» in Umbraco abgelegt. Speichern nicht vergessen.");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Hochladen von {File} fehlgeschlagen", file.Name);
+            Fail($"Hochladen fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
+        }
+        finally { _busy.Remove(target); }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _status = null;
+        try
+        {
+            var roster = new Roster(_clubs.Select(club => new RosterClub(
+                club.Id,
+                club.Name,
+                club.Logo,
+                club.IsHome,
+                club.Players.Select(player => new RosterPlayer(
+                    player.Id,
+                    player.FirstName,
+                    player.LastName,
+                    player.Number,
+                    player.SwissUnihockeyId,
+                    player.Portrait,
+                    player.Sponsors.ToList(),
+                    player.Team)).ToList())).ToList());
+            Load(await RosterSave.HandleAsync(new SaveRoster.Command(roster)));
+            Notify("Gespeichert.");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        finally { _saving = false; }
+    }
+
+    private void Notify(string text)
+    {
+        _status = text;
+        _statusIsError = false;
+    }
+
+    private void Fail(string text)
+    {
+        _status = text;
+        _statusIsError = true;
+    }
+}

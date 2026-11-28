@@ -4,6 +4,7 @@ using RedAnts.Show.Features.Board;
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.Music;
+using RedAnts.Show.Features.Players;
 using RedAnts.Show.Features.Setup;
 using RedAnts.Show.Features.Sounds;
 using RedAnts.Show.Features.TabBoards;
@@ -46,6 +47,11 @@ public static class ShowFeatures
         typeof(ImportMusicLibrary.Handler),
         typeof(DeleteMusicEntry.Handler),
         typeof(GetShowSetup.Handler),
+        typeof(GetRoster.Handler),
+        typeof(SaveRoster.Handler),
+        typeof(GetRosterPictures.Handler),
+        typeof(UploadRosterPicture.Handler),
+        typeof(ImportRosterPackage.Handler),
         typeof(SaveShowSetup.Handler),
         typeof(GetTabBoard.Handler),
         typeof(SaveTabBoard.Handler),

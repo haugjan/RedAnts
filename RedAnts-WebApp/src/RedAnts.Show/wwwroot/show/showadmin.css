@@ -317,3 +317,27 @@ a { color: var(--sa-accent); }
 .mu-cleanlist { max-height: 260px; overflow: auto; margin: 6px 0; }
 .mu-cleanrow { display: flex; align-items: baseline; gap: 10px; padding: 2px 0; }
 .mu-cleanname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pl-clubname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-mini { width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #f5f7f9; border-radius: 3px; overflow: hidden; }
+.pl-mini img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pl-clubhead { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+.pl-clubfields { flex: 1; min-width: 0; }
+.pl-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.pl-confirm { font-size: 0.82rem; color: #a3283a; font-weight: 700; }
+.pl-pic { position: relative; width: 84px; height: 84px; border-radius: 3px; background: #f5f7f9; border: 1px solid var(--sa-border); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pl-pic.logo { width: 96px; height: 96px; flex: none; }
+.pl-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pl-pic img.pl-fallback { opacity: 0.35; filter: grayscale(1); }
+.pl-empty { font-size: 0.7rem; color: var(--sa-muted); text-align: center; padding: 0 0.2rem; }
+.pl-cam { position: absolute; right: 2px; bottom: 2px; width: 24px; height: 24px; border-radius: 3px; background: rgba(255, 255, 255, 0.92); border: 1px solid var(--sa-border); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; }
+.pl-x { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; border-radius: 3px; border: 1px solid var(--sa-border); background: rgba(255, 255, 255, 0.92); color: #a3283a; font-size: 0.7rem; line-height: 1; cursor: pointer; }
+.pl-file { display: none; }
+.pl-upload { cursor: pointer; }
+.pl-table td { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.pl-table .sa-input { margin-bottom: 0; }
+.pl-sponsors { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.pl-sponsor { position: relative; width: 84px; height: 46px; border-radius: 3px; background: #fff; border: 1px solid var(--sa-border); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pl-sponsor img { max-width: 92%; max-height: 88%; object-fit: contain; }
+.pl-teams { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+aside .pl-row { margin-top: 0.4rem; }
