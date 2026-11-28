@@ -278,9 +278,17 @@
             .Where(key => !_urls.ContainsKey(key))
             .ToList();
         if (keys.Count == 0) return;
-        foreach (var (key, url) in await PicturesQuery.HandleAsync(new GetRosterPictures.Query(keys)))
-            _urls[key] = url;
-        await InvokeAsync(StateHasChanged);
+        try
+        {
+            foreach (var (key, url) in await PicturesQuery.HandleAsync(new GetRosterPictures.Query(keys)))
+                _urls[key] = url;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Runs unobserved after the roster loads, so a failure would otherwise vanish.
+            Log.LogError(ex, "Bilder der Spielerinnen konnten nicht geladen werden");
+        }
     }
 
     private static List<string> TeamsOf(ClubRow club) =>
