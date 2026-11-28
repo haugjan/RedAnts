@@ -62,6 +62,15 @@ public class GameFromAgentTests
         public Task SaveAsync(TabBoard board) => Task.CompletedTask;
     }
 
+    private sealed class NoRoster : RedAnts.Show.Features.Players.IRosterRepository, RedAnts.Show.Features.Players.IRosterMedia
+    {
+        public Task<Roster> GetAsync() => Task.FromResult(Roster.Empty);
+        public Task SaveAsync(Roster roster) => Task.CompletedTask;
+        public Task<string> ImportAsync(string clubName, string fileName, Stream content) => Task.FromResult("");
+        public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+    }
+
     private static Game Loaded() =>
         Game.Manual("4711", "Red Ants – Piranha") with { Commentator1 = "alt" };
 
@@ -71,7 +80,7 @@ public class GameFromAgentTests
         var games = new Games(Loaded());
         var halls = new Halls(hall);
         var silent = new Silent();
-        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), silent, silent);
+        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), new NoRoster(), new NoRoster(), silent, silent);
         return (new SaveGameFromAgent.Handler(halls, games, sync, NullLogger<SaveGameFromAgent.Handler>.Instance), games);
     }
 

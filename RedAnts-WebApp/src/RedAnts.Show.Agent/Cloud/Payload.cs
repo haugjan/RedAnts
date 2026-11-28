@@ -349,7 +349,8 @@ public sealed record AgentPayload(
     Game? Game,
     DateTimeOffset SentAt,
     IReadOnlyList<MusicItem>? Music = null,
-    TabBoardPayload? Tabs = null);
+    TabBoardPayload? Tabs = null,
+    RosterPayload? Roster = null);
 
 public sealed record TabChoice(string Id, string Name);
 
@@ -360,3 +361,16 @@ public sealed record TabBoardPayload(
     IReadOnlyList<TabChoice> Tabs,
     string DefaultLeague,
     IReadOnlyList<TabDeckVariant> Variants);
+
+public sealed record RosterPayload(IReadOnlyList<RosterClubPayload> Clubs);
+
+public sealed record RosterClubPayload(string Id, string Name, string? Logo, bool IsHome, IReadOnlyList<RosterPlayerPayload> Players);
+
+public sealed record RosterPlayerPayload(
+    string Id,
+    string FirstName,
+    string LastName,
+    string? Number,
+    string? Portrait,
+    IReadOnlyList<string> Sponsors,
+    string? Team);

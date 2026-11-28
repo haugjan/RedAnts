@@ -1,4 +1,5 @@
 using RedAnts.Show.Agent;
+using RedAnts.Show.Agent.Animations;
 using RedAnts.Show.Agent.Clock;
 using RedAnts.Show.Agent.Components;
 using RedAnts.Show.Agent.Cloud;
@@ -53,6 +54,8 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<CloudLink>());
 builder.Services.AddHostedService<GameUpload>();
 builder.Services.AddSingleton<MusicCache>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MusicCache>());
+builder.Services.AddSingleton<RosterPictures>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<RosterPictures>());
 builder.Services.AddHostedService<BreakMusic>();
 builder.Services.AddSingleton<DeckPublisher>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DeckPublisher>());
