@@ -58,9 +58,27 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
         return space < 1 ? ("", trimmed) : (trimmed[..space], trimmed[(space + 1)..].Trim());
     }
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Contents = new();
+
+    static string? ContentOf(string? name)
+    {
+        if (name is null) return null;
+        var file = new FileInfo(Path.Combine(RosterPictures.Folder, name));
+        if (!file.Exists) return name;
+        return Contents.GetOrAdd($"{file.FullName}|{file.Length}|{file.LastWriteTimeUtc.Ticks}",
+            _ => Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(file.FullName)))[..24]);
+    }
+
     static string KeyOf(ClipJob job)
     {
-        var text = TemplateVersion.Value + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipRenderer.MinimumLength}" + JsonSerializer.Serialize(job with { Key = "" });
+        var content = job with
+        {
+            Key = "",
+            Photo = ContentOf(job.Photo),
+            Sponsors = job.Sponsors.Select(ContentOf).OfType<string>().ToList(),
+            Logo = ContentOf(job.Logo),
+        };
+        var text = TemplateVersion.Value + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipRenderer.MinimumLength}" + JsonSerializer.Serialize(content);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
     }
