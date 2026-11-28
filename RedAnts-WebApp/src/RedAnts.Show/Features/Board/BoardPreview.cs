@@ -10,6 +10,8 @@ public sealed record PreviewTeams(string Home, string Away, string HomeShort, st
 
     public string Of(string side) => side == "away" ? Away : Home;
 
+    public string ShortOf(string side) => side == "away" ? AwayShort : HomeShort;
+
     public static string OwnSide(Game game) => Own(game.Away) && !Own(game.Home) ? "away" : "home";
 
     public static GameTeam Team(Game game, string side) =>
@@ -31,7 +33,7 @@ public sealed record PreviewTeams(string Home, string Away, string HomeShort, st
         team.ShortName is { Length: > 0 } name ? name : team.LongName.Length > 0 ? GameTeam.ShortNameOf(team.LongName) : fallback;
 }
 
-public sealed record PreviewPick(string Purpose, string Side, bool Live, bool OnLed, Player? Suggested = null, string Penalty = "")
+public sealed record PreviewPick(string Purpose, string Side, bool Live, bool OnLed, Player? Suggested = null, string Penalty = "", bool LengthChosen = false)
 {
     public const string ScorerLive = "scorer-live";
     public const string ScorerLed = "scorer-led";
@@ -45,6 +47,8 @@ public sealed record PreviewPick(string Purpose, string Side, bool Live, bool On
     public bool Many => Purpose == Starting6;
 
     public bool AsksPenalty => Purpose is PenaltyLive or PenaltyLed;
+
+    public bool ChoosesLength => AsksPenalty && !LengthChosen;
 
     public string? Without => Purpose switch
     {

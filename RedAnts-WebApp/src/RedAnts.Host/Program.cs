@@ -129,7 +129,10 @@ app.Use(async (context, next) =>
     if (!isDev
         || context.WebSockets.IsWebSocketRequest
         || context.Request.Path.StartsWithSegments("/_blazor")
-        || context.Request.Path.StartsWithSegments("/_framework"))
+        || context.Request.Path.StartsWithSegments("/_framework")
+        || context.Request.Path.StartsWithSegments("/_content")
+        || context.Request.Path.StartsWithSegments("/dj/sound")
+        || context.Request.Path.StartsWithSegments("/admin/dj/sound"))
     {
         await next();
         return;

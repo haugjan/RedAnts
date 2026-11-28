@@ -3,6 +3,7 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Options;
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 namespace RedAnts.Show.Features.Sounds.Infrastructure;
@@ -11,9 +12,16 @@ public sealed partial class DJSoundUploader(IOptions<DJStorageOptions> options) 
 {
     private const string CachePolicy = "private, max-age=31536000, immutable";
 
-    private BlobContainerClient Container()
+    private const int ReadBuffer = 256 * 1024;
+
+    private readonly Lazy<BlobContainerClient> _container = new(() => Connect(options.Value));
+
+    private readonly ConcurrentDictionary<string, BlobProperties> _properties = new();
+
+    private BlobContainerClient Container() => _container.Value;
+
+    private static BlobContainerClient Connect(DJStorageOptions opts)
     {
-        var opts = options.Value;
         if (!string.IsNullOrWhiteSpace(opts.AccountUrl))
             return new BlobContainerClient(new Uri($"{opts.AccountUrl.TrimEnd('/')}/{opts.Container}"), new AzureId::Azure.Identity.DefaultAzureCredential());
         if (!string.IsNullOrWhiteSpace(opts.ConnectionString))
@@ -34,6 +42,7 @@ public sealed partial class DJSoundUploader(IOptions<DJStorageOptions> options) 
 
     public async Task UploadAtPathAsync(string blobPath, Stream content, string? contentType)
     {
+        _properties.TryRemove(blobPath, out _);
         var container = Container();
         await container.CreateIfNotExistsAsync(PublicAccessType.None);
         var blob = container.GetBlobClient(blobPath);
@@ -55,13 +64,22 @@ public sealed partial class DJSoundUploader(IOptions<DJStorageOptions> options) 
     public async Task<DJSoundContent?> OpenReadAsync(string blobPath)
     {
         var blob = Container().GetBlobClient(blobPath);
-        Response<BlobProperties> properties;
-        try { properties = await blob.GetPropertiesAsync(); }
-        catch (RequestFailedException ex) when (ex.Status == 404) { return null; }
+        if (!_properties.TryGetValue(blobPath, out var properties))
+        {
+            try { properties = (await blob.GetPropertiesAsync()).Value; }
+            catch (RequestFailedException ex) when (ex.Status == 404) { return null; }
+            _properties[blobPath] = properties;
+        }
 
-        var stream = await blob.OpenReadAsync();
-        var contentType = string.IsNullOrWhiteSpace(properties.Value.ContentType) ? "audio/mpeg" : properties.Value.ContentType;
-        return new DJSoundContent(stream, contentType, properties.Value.LastModified, properties.Value.ETag.ToString());
+        Stream stream;
+        try { stream = await blob.OpenReadAsync(new BlobOpenReadOptions(allowModifications: false) { BufferSize = ReadBuffer }); }
+        catch (RequestFailedException ex) when (ex.Status is 404 or 412)
+        {
+            _properties.TryRemove(blobPath, out _);
+            return null;
+        }
+        var contentType = string.IsNullOrWhiteSpace(properties.ContentType) ? "audio/mpeg" : properties.ContentType;
+        return new DJSoundContent(stream, contentType, properties.LastModified, properties.ETag.ToString());
     }
 
     public async Task<byte[]?> DownloadAsync(string blobPath)
@@ -85,6 +103,7 @@ public sealed partial class DJSoundUploader(IOptions<DJStorageOptions> options) 
 
     public async Task<bool> DeleteAsync(string blobPath)
     {
+        _properties.TryRemove(blobPath, out _);
         var container = Container();
         var response = await container.DeleteBlobIfExistsAsync(blobPath, DeleteSnapshotsOption.IncludeSnapshots);
         return response.Value;
