@@ -349,7 +349,7 @@
             case LayoutSlotKind.Placed:
                 var placement = LayoutEdits.PlacementAt(Editing, _selected);
                 <div class="ly-current">
-                    <BoardButtonTile Button="slot.Button" Caption="slot.Caption" />
+                    <BoardButtonTile Button="slot.Button" Caption="@slot.Caption" />
                     <div>
                         <strong>@(slot.Button?.Label ?? slot.Caption)</strong>
                         <div class="sa-hint">Kennung <code>@placement?.Button</code></div>

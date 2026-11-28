@@ -15,7 +15,7 @@
             <BoardButtonTile Button="slot.Button"
                              Number="number"
                              Position="slot.Position"
-                             Caption="slot.Caption"
+                             Caption="@slot.Caption"
                              Selected="@(!ReadOnly && number == Selected)"
                              Muted="@(slot.Kind == LayoutSlotKind.Always)" />
             @if (slot.Kind == LayoutSlotKind.Always && !ReadOnly)
