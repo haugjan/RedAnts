@@ -60,7 +60,7 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
 
     static string KeyOf(ClipJob job)
     {
-        var text = TemplateVersion.Value + JsonSerializer.Serialize(job with { Key = "" });
+        var text = TemplateVersion.Value + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipRenderer.MinimumLength}" + JsonSerializer.Serialize(job with { Key = "" });
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
     }

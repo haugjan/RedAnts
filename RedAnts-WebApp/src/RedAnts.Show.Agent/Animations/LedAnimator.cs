@@ -88,6 +88,22 @@ public sealed class LedAnimator(
         finally { running.Dispose(); }
     }
 
+    public async Task<bool> PreviewAsync(ClipJob job, CancellationToken stop)
+    {
+        if (_output is not { } output || !library.Has(job)) return false;
+        CancelReturn();
+        var clip = library.PathOf(job);
+        await output.PrepareAsync(clip, stop);
+        _ = Task.Run(async () =>
+        {
+            try { await output.PlayAsync(clip, CancellationToken.None); }
+            catch (Exception e) { log.LogWarning("Vorschau brach ab: {Message}", e.Message); }
+        });
+        return true;
+    }
+
+    public void Black() => _output?.Clear();
+
     public async ValueTask DisposeAsync()
     {
         CancelReturn();

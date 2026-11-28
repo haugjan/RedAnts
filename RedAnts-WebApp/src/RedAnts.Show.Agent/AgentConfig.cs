@@ -15,7 +15,7 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
 
     public const string DefaultNdiSource = "vMix - Output 1";
 
-    public const int DefaultAnimationHold = 4;
+    public const int DefaultAnimationHold = 0;
 
     public const string BuildMissing = "fehlende";
 

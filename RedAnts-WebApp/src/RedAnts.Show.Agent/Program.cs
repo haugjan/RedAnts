@@ -144,6 +144,8 @@ app.MapPost("/animation/build", (string? mode) =>
     return Results.Json(new { ok = true });
 });
 
+app.MapClipPreview();
+
 static string ImageType(string file) => Path.GetExtension(file).ToLowerInvariant() switch
 {
     ".jpg" or ".jpeg" => "image/jpeg",

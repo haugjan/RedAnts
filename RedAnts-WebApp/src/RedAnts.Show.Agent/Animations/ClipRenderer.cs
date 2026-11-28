@@ -7,21 +7,24 @@ namespace RedAnts.Show.Agent.Animations;
 public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
 {
     public const int Width = 1920;
-    public const int Height = 1080;
+    public const int Height = 996;
     public const int Fps = 50;
     const int StageWidth = 1024;
     const int StageHeight = 576;
-    const int TailFrames = 10;
+    public const double MinimumLength = 9000;
+    const double FinalStill = 1000;
+    const double Scale = (double)Width / StageWidth;
 
     public async Task RenderAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
     {
         var tools = browser.Session;
         library.Announce(job);
         await tools.SendAsync("Emulation.setDeviceMetricsOverride",
-            new { width = StageWidth, height = StageHeight, deviceScaleFactor = (double)Width / StageWidth, mobile = false }, stop);
+            new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
         await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/render.html?job={Uri.EscapeDataString(job.Key)}" }, stop);
         var duration = await ReadyAsync(tools, stop);
-        var frames = (int)Math.Ceiling(duration / 1000 * Fps) + TailFrames;
+        var frames = (int)Math.Ceiling(Math.Max(duration + FinalStill, MinimumLength) / 1000 * Fps);
+        var moving = (int)Math.Ceiling(duration / 1000 * Fps) + 1;
 
         Directory.CreateDirectory(ClipLibrary.Folder);
         var target = library.PathOf(job);
@@ -32,10 +35,15 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
         {
             for (var frame = 0; frame < frames; frame++)
             {
+                if (frame > moving)
+                {
+                    writer.Write(pixels);
+                    continue;
+                }
                 var at = Math.Min(frame * 1000.0 / Fps, duration);
                 await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={at.ToString(System.Globalization.CultureInfo.InvariantCulture)}}});1", stop);
                 var shot = await tools.SendAsync("Page.captureScreenshot",
-                    new { format = "png", optimizeForSpeed = true, clip = new { x = 0, y = 0, width = StageWidth, height = StageHeight, scale = 1 } }, stop);
+                    new { format = "png", optimizeForSpeed = true, clip = new { x = 0, y = 0, width = StageWidth, height = Height / Scale, scale = 1 } }, stop);
                 Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels);
                 writer.Write(pixels);
             }
