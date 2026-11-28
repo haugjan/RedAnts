@@ -415,7 +415,7 @@ public sealed record BoardFunctions(bool Sound, bool Clock, bool Livestream, boo
             else if (special == SpecialKey.AutoBreakMusic) { uses.Add(SoundId); uses.Add(ClockId); }
             else if (SpecialKey.ChoosesPlayer(special) || special.StartsWith("spieler-") || special.StartsWith("bestplayer-") || special.StartsWith("starting6-"))
             {
-                if (action.Livestream) uses.Add(LivestreamId);
+                if (action.Livestream && !SpecialKey.OnLedOnly(special)) uses.Add(LivestreamId);
                 if (action.Led) uses.Add(LedId);
                 if (uses.Overlaps([LivestreamId, LedId])) uses.Add(PlayersId);
             }

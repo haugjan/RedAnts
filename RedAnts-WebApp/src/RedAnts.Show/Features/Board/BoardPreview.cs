@@ -31,6 +31,43 @@ public sealed record PreviewTeams(string Home, string Away, string HomeShort, st
         team.ShortName is { Length: > 0 } name ? name : team.LongName.Length > 0 ? GameTeam.ShortNameOf(team.LongName) : fallback;
 }
 
+public sealed record PreviewPick(string Purpose, string Side, bool Live, bool OnLed, Player? Suggested = null, string Penalty = "")
+{
+    public const string ScorerLive = "scorer-live";
+    public const string ScorerLed = "scorer-led";
+    public const string AssistLed = "assist-led";
+    public const string PenaltyLive = "penalty-live";
+    public const string PenaltyLed = "penalty-led";
+    public const string Best = "best";
+    public const string Starting6 = "starting6";
+    public const string PlayerLed = "player-led";
+
+    public bool Many => Purpose == Starting6;
+
+    public bool AsksPenalty => Purpose is PenaltyLive or PenaltyLed;
+
+    public string? Without => Purpose switch
+    {
+        ScorerLive or ScorerLed => BoardPreview.OwnGoal,
+        AssistLed => "Kein Assist",
+        _ => null,
+    };
+
+    public string Prompt(PreviewTeams teams) => Purpose switch
+    {
+        ScorerLive => $"Tor {teams.Of(Side)}: Torschützin für den Livestream?",
+        ScorerLed => $"Tor {teams.Of(Side)}: Torschützin für die LED-Wand?",
+        AssistLed => $"Assist {teams.Of(Side)} für die LED-Wand?",
+        PenaltyLive => $"Strafe {teams.Of(Side)}: Dauer und Spielerin für den Livestream",
+        PenaltyLed => $"Strafe {teams.Of(Side)}: Spielerin für die LED-Wand",
+        Best => $"Best Player {teams.Of(Side)}?",
+        Starting6 => $"Starting Six {teams.Of(Side)}: der Reihe nach antippen",
+        _ => $"Spielerin {teams.Of(Side)} auf die LED-Wand?",
+    };
+}
+
+public sealed record PreviewMemory(Player? Scorer = null, Player? Penalized = null, string Penalty = "");
+
 public sealed record BoardPreview(
     PreviewTitle? Title = null,
     bool Scoreboard = true,
@@ -38,29 +75,60 @@ public sealed record BoardPreview(
     string LedText = "",
     int Home = 0,
     int Away = 0,
-    PreviewTeams? Names = null)
+    PreviewTeams? Names = null,
+    PreviewMemory? HomeMemory = null,
+    PreviewMemory? AwayMemory = null)
 {
+    public const string OwnGoal = "Eigentor";
+
     public static readonly BoardPreview Start = new();
 
-    public static readonly IReadOnlyList<string> Penalties = ["2'", "2+2'", "5'", "10'"];
+    public static readonly IReadOnlyList<string> Penalties = ["2'", "2'+2'", "10'", "Spieldauer"];
 
     public PreviewTeams Teams => Names ?? PreviewTeams.Sample;
+
+    public PreviewMemory MemoryOf(string side) => (side == "away" ? AwayMemory : HomeMemory) ?? new PreviewMemory();
+
+    BoardPreview Remember(string side, PreviewMemory memory) =>
+        side == "away" ? this with { AwayMemory = memory } : this with { HomeMemory = memory };
 
     public static Player SamplePlayer(string side) =>
         side == "away" ? new Player(9, "Spielerin Gegner") : new Player(17, "Spielerin Red Ants");
 
-    public static bool Picks(ButtonAction action) =>
-        action.Kind == KeyKinds.Special && SpecialKey.ChoosesPlayer(action.Special);
-
     public static string SideOf(ButtonAction action) =>
         action.Special is { } special && special.EndsWith("-gast", StringComparison.Ordinal) ? "away" : "home";
 
-    public BoardPreview Press(ButtonAction action, BoardFunctions functions)
+    public (BoardPreview Preview, PreviewPick? Pick) Press(ButtonAction action, BoardFunctions functions)
     {
         var next = Run(Phases(action)[0].Steps, functions);
-        if (action.Kind == KeyKinds.Special && action.Special is { } special && !Picks(action))
-            next = next.Special(special, functions);
-        return next;
+        if (action.Kind != KeyKinds.Special || action.Special is not { } special) return (next, null);
+        var side = SideOf(action);
+        var live = functions.Livestream && action.Livestream;
+        var led = functions.Led && action.Led;
+        var memory = next.MemoryOf(side);
+        PreviewPick? Ask(string purpose, bool shows, Player? suggested = null, string penalty = "") =>
+            functions.Players && shows ? new PreviewPick(purpose, side, live, led, suggested, penalty) : null;
+        switch (special)
+        {
+            case SpecialKey.GoalHome or SpecialKey.GoalAway:
+                var scored = side == "away" ? next with { Away = next.Away + 1 } : next with { Home = next.Home + 1 };
+                return (scored, Ask(PreviewPick.ScorerLive, live));
+            case SpecialKey.GoalSpeakerHome or SpecialKey.GoalSpeakerAway:
+                return (next, Ask(PreviewPick.ScorerLed, led, memory.Scorer));
+            case SpecialKey.PenaltyHome or SpecialKey.PenaltyAway:
+                return (next, Ask(PreviewPick.PenaltyLive, live, penalty: Penalties[0]));
+            case SpecialKey.PenaltySpeakerHome or SpecialKey.PenaltySpeakerAway:
+                return (next, Ask(PreviewPick.PenaltyLed, led, memory.Penalized, memory.Penalty.Length > 0 ? memory.Penalty : Penalties[0]));
+            case SpecialKey.BestPlayerHome or SpecialKey.BestPlayerAway:
+                return (next, Ask(PreviewPick.Best, live || led));
+            case SpecialKey.PlayerHome or SpecialKey.PlayerAway:
+                return (next, Ask(PreviewPick.PlayerLed, led));
+            case SpecialKey.Starting6Home or SpecialKey.Starting6Away:
+                var opened = led && side == "away" ? next.WithLed("gast", next.Teams.Away) : next;
+                return (opened, Ask(PreviewPick.Starting6, live || led));
+            default:
+                return (next.Special(special, functions), null);
+        }
     }
 
     public BoardPreview Run(IEnumerable<KeyStep> steps, BoardFunctions functions) =>
@@ -86,36 +154,45 @@ public sealed record BoardPreview(
         return phases;
     }
 
-    public BoardPreview Picked(ButtonAction action, Player player, BoardFunctions functions, string penalty = "2'")
+    public (BoardPreview Preview, PreviewPick? Next) Choose(PreviewPick pick, Player? player)
     {
-        var side = SideOf(action);
-        var number = player.Number > 0 ? player.Number.ToString() : "";
+        var side = pick.Side;
         var team = Teams.Of(side);
-        var live = functions.Livestream && action.Livestream;
-        var led = functions.Led && action.Led;
+        var number = player is { Number: > 0 } ? player.Number.ToString() : "";
+        var name = player?.Name ?? pick.Without ?? "";
+        var shown = $"{number}|{name}";
         var own = side == "home";
-        var shown = $"{number}|{player.Name}";
-        switch (action.Special)
+        var memory = MemoryOf(side);
+        switch (pick.Purpose)
         {
-            case SpecialKey.GoalHome or SpecialKey.GoalAway:
-                var scored = side == "away" ? this with { Away = Away + 1 } : this with { Home = Home + 1 };
-                if (live) scored = scored with { Title = new PreviewTitle("player_event", side, player.Name, number, "TOR", team) };
-                return led && own ? scored.WithLed("tor", shown) : scored;
-            case SpecialKey.PenaltyHome or SpecialKey.PenaltyAway:
-                return live ? this with { Title = new PreviewTitle("penalty", side, player.Name, number, penalty, $"Strafe · {team}") } : this;
-            case SpecialKey.BestPlayerHome or SpecialKey.BestPlayerAway:
-                var best = live ? this with { Title = new PreviewTitle("bestplayer", side, player.Name, number, "MVP", $"Best Player · {team}") } : this;
-                return led && own ? best.WithLed("spielerin", shown) : best;
-            case SpecialKey.PlayerHome or SpecialKey.PlayerAway:
-                return led && own ? WithLed("spielerin", shown) : this;
-            case SpecialKey.Starting6Home or SpecialKey.Starting6Away:
-                var six = live ? this with { Title = new PreviewTitle("starting6", side, player.Name, number, "", $"Starting Six · {team}") } : this;
-                if (!led) return six;
-                return own ? six.WithLed("einlauf", shown) : six.WithLed("gast", Teams.Away);
+            case PreviewPick.ScorerLive:
+                var goal = pick.Live ? this with { Title = new PreviewTitle("player_event", side, name, number, "TOR", team) } : this;
+                return (goal.Remember(side, memory with { Scorer = player }), null);
+            case PreviewPick.ScorerLed:
+                var onLed = pick.OnLed ? WithLed(own ? "tor" : "tor-gast", shown) : this;
+                var remembered = onLed.Remember(side, memory with { Scorer = player });
+                return (remembered, player is null ? null : pick with { Purpose = PreviewPick.AssistLed, Suggested = null });
+            case PreviewPick.AssistLed:
+                return (player is null || !pick.OnLed ? this : WithLed("assist", shown), null);
+            case PreviewPick.PenaltyLive:
+                var penalty = pick.Live ? this with { Title = new PreviewTitle("penalty", side, name, number, pick.Penalty, $"Strafe · {team}") } : this;
+                return (penalty.Remember(side, memory with { Penalized = player, Penalty = pick.Penalty }), null);
+            case PreviewPick.PenaltyLed:
+                var punished = pick.OnLed ? WithLed("strafe", $"{shown}|{pick.Penalty}") : this;
+                return (punished.Remember(side, memory with { Penalized = player, Penalty = pick.Penalty }), null);
+            case PreviewPick.Best:
+                var best = pick.Live ? this with { Title = new PreviewTitle("bestplayer", side, name, number, "MVP", $"Best Player · {team}") } : this;
+                return (pick.OnLed && own ? best.WithLed("spielerin", shown) : best, null);
+            case PreviewPick.Starting6:
+                var six = pick.Live ? this with { Title = new PreviewTitle("starting6", side, name, number, "", $"Starting Six · {team}") } : this;
+                return (pick.OnLed && own ? six.WithLed("einlauf", shown) : six, pick);
             default:
-                return this;
+                return (pick.OnLed ? WithLed("spielerin", shown) : this, null);
         }
     }
+
+    public BoardPreview Finish(PreviewPick pick) =>
+        pick.Purpose == PreviewPick.Starting6 && Title?.Kind == "starting6" ? this with { Title = null } : this;
 
     BoardPreview Step(KeyStep step, BoardFunctions functions)
     {

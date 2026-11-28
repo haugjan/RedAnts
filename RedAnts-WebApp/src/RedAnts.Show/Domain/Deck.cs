@@ -77,6 +77,10 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string GoalSpeakerHome = "tor-speaker-heim";
+    public const string GoalSpeakerAway = "tor-speaker-gast";
+    public const string PenaltySpeakerHome = "strafe-speaker-heim";
+    public const string PenaltySpeakerAway = "strafe-speaker-gast";
 
     public static IReadOnlyList<SpecialKey> All { get; } =
     [
@@ -104,9 +108,21 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(SponsorNext, "Nächster Sponsor", "Spiel", "sponsor-gold"),
     ];
 
-    public static SpecialKey? Of(string? id) => All.FirstOrDefault(s => s.Id == id);
+    public static IReadOnlyList<SpecialKey> Speaker { get; } =
+    [
+        new(GoalSpeakerHome, "Tor Speaker Heim", "Spiel", "ball"),
+        new(GoalSpeakerAway, "Tor Speaker Gast", "Spiel", "ball"),
+        new(PenaltySpeakerHome, "Strafe Speaker Heim", "Spiel", "strafe"),
+        new(PenaltySpeakerAway, "Strafe Speaker Gast", "Spiel", "strafe"),
+    ];
 
-    public static bool ChoosesPlayer(string? id) => id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
+    public static IReadOnlyList<SpecialKey> TabBoard { get; } = [.. All, .. Speaker];
+
+    public static SpecialKey? Of(string? id) => TabBoard.FirstOrDefault(s => s.Id == id);
+
+    public static bool OnLedOnly(string? id) => id is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
+
+    public static bool ChoosesPlayer(string? id) => OnLedOnly(id) || id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away;
 
     public static bool NeedsVmix(string id) => id is GoalHome or GoalAway or PenaltyHome or PenaltyAway

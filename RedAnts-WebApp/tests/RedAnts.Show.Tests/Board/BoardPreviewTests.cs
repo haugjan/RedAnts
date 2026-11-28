@@ -8,40 +8,180 @@ public class BoardPreviewTests
 {
     static readonly BoardFunctions All = new(true, true, true, true, true);
 
+    static readonly Player Anna = new(23, "Anna Beispiel");
+    static readonly Player Lea = new(7, "Lea Muster");
+
     static ButtonAction Steps(params KeyStep[] steps) => new(KeyKinds.Steps, Steps: steps);
 
-    [Fact]
-    public void A_goal_from_the_speaker_shows_the_scorer_counts_the_goal_and_puts_her_number_on_the_led()
-    {
-        var goal = new ButtonAction(KeyKinds.Special, Special: SpecialKey.GoalHome);
-        var pressed = BoardPreview.Start.Press(goal, All);
-        var preview = pressed.Picked(goal, new Player(23, "Anna Beispiel"), All);
+    static ButtonAction Special(string special, params KeyStep[] steps) => new(KeyKinds.Special, Special: special, Steps: steps);
 
-        Assert.True(BoardPreview.Picks(goal));
+    static readonly ButtonAction GoalNow = Special(SpecialKey.GoalHome,
+        new KeyStep(KeyActions.MusicPlay, "tor"), new KeyStep(KeyActions.LedStart, "led:tor-heim"));
+
+    [Fact]
+    public void The_first_goal_key_shows_the_goal_on_the_led_and_asks_for_the_scorer_of_the_livestream()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(GoalNow, All);
+
+        Assert.Equal("tor-heim", pressed.Led);
         Assert.Null(pressed.Title);
-        Assert.Equal("player_event", preview.Title?.Kind);
-        Assert.Equal("Anna Beispiel", preview.Title?.Name);
-        Assert.Equal("23", preview.Title?.Number);
-        Assert.Equal("TOR", preview.Title?.Event);
-        Assert.Equal(1, preview.Home);
-        Assert.Equal("tor", preview.Led);
+        Assert.Equal(1, pressed.Home);
+        Assert.Equal(PreviewPick.ScorerLive, pick?.Purpose);
+
+        var (shown, next) = pressed.Choose(pick!, Anna);
+
+        Assert.Equal("player_event", shown.Title?.Kind);
+        Assert.Equal("Anna Beispiel", shown.Title?.Name);
+        Assert.Equal("23", shown.Title?.Number);
+        Assert.Null(next);
     }
 
     [Fact]
-    public void A_guest_goal_stays_off_the_led_wall()
+    public void The_speaker_key_puts_scorer_and_assist_on_the_led_and_suggests_the_first_scorer()
     {
-        var goal = new ButtonAction(KeyKinds.Special, Special: SpecialKey.GoalAway);
-        var preview = BoardPreview.Start.Picked(goal, BoardPreview.SamplePlayer("away"), All);
+        var (afterFirst, first) = BoardPreview.Start.Press(GoalNow, All);
+        var (scored, _) = afterFirst.Choose(first!, Anna);
 
-        Assert.Equal(1, preview.Away);
-        Assert.Null(preview.Led);
+        var (pressed, pick) = scored.Press(Special(SpecialKey.GoalSpeakerHome), All);
+
+        Assert.Equal(PreviewPick.ScorerLed, pick?.Purpose);
+        Assert.Equal(Anna, pick?.Suggested);
+        Assert.Equal("Eigentor", pick?.Without);
+
+        var (scorer, assist) = pressed.Choose(pick!, Anna);
+
+        Assert.Equal("tor", scorer.Led);
+        Assert.Equal("23|Anna Beispiel", scorer.LedText);
+        Assert.Equal(PreviewPick.AssistLed, assist?.Purpose);
+        Assert.Equal("Kein Assist", assist?.Without);
+
+        var (assisted, done) = scorer.Choose(assist!, Lea);
+
+        Assert.Equal("assist", assisted.Led);
+        Assert.Equal("7|Lea Muster", assisted.LedText);
+        Assert.Null(done);
+    }
+
+    [Fact]
+    public void An_own_goal_needs_no_assist()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.GoalSpeakerHome), All);
+
+        var (shown, next) = pressed.Choose(pick!, null);
+
+        Assert.Equal("|Eigentor", shown.LedText);
+        Assert.Null(next);
+    }
+
+    [Fact]
+    public void Without_assist_the_scorer_stays_on_the_led()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.GoalSpeakerHome), All);
+        var (scorer, assist) = pressed.Choose(pick!, Anna);
+
+        var (shown, _) = scorer.Choose(assist!, null);
+
+        Assert.Equal("tor", shown.Led);
+    }
+
+    [Fact]
+    public void A_guest_goal_shows_the_guest_scorer_on_the_guest_goal_screen()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.GoalSpeakerAway), All);
+
+        var (shown, _) = pressed.Choose(pick!, Lea);
+
+        Assert.Equal("tor-gast", shown.Led);
+    }
+
+    [Fact]
+    public void A_penalty_goes_to_the_livestream_first_and_to_the_led_with_the_speaker()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.PenaltyAway, new KeyStep(KeyActions.MusicPlay, "strafe")), All);
+
+        Assert.Equal(PreviewPick.PenaltyLive, pick?.Purpose);
+        Assert.True(pick!.AsksPenalty);
+
+        var (live, _) = pressed.Choose(pick with { Penalty = "10'" }, Lea);
+
+        Assert.Equal("penalty", live.Title?.Kind);
+        Assert.Equal("10'", live.Title?.Event);
+
+        var (speaker, ledPick) = live.Press(Special(SpecialKey.PenaltySpeakerAway), All);
+
+        Assert.Equal(Lea, ledPick?.Suggested);
+        Assert.Equal("10'", ledPick?.Penalty);
+
+        var (onLed, _) = speaker.Choose(ledPick!, Lea);
+
+        Assert.Equal("strafe", onLed.Led);
+        Assert.Equal("7|Lea Muster|10'", onLed.LedText);
+    }
+
+    [Fact]
+    public void Starting_six_shows_each_chosen_player_and_hides_the_title_when_done()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.Starting6Home), All);
+
+        Assert.True(pick!.Many);
+
+        var (first, again) = pressed.Choose(pick, Anna);
+
+        Assert.Equal("starting6", first.Title?.Kind);
+        Assert.Equal("einlauf", first.Led);
+        Assert.Equal(pick, again);
+        Assert.Null(first.Finish(pick).Title);
+    }
+
+    [Fact]
+    public void Starting_six_of_the_guests_shows_their_logo_and_asks_for_their_players()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.Starting6Away), All);
+
+        Assert.Equal("gast", pressed.Led);
+        Assert.Equal(PreviewPick.Starting6, pick?.Purpose);
+    }
+
+    [Fact]
+    public void Best_player_asks_for_the_player()
+    {
+        var (pressed, pick) = BoardPreview.Start.Press(Special(SpecialKey.BestPlayerHome), All);
+
+        var (shown, _) = pressed.Choose(pick!, Anna);
+
+        Assert.Equal("bestplayer", shown.Title?.Kind);
+    }
+
+    [Fact]
+    public void Without_the_player_function_no_player_is_asked()
+    {
+        var (_, pick) = BoardPreview.Start.Press(GoalNow, All with { Players = false });
+
+        Assert.Null(pick);
+    }
+
+    [Fact]
+    public void The_speaker_key_asks_nothing_when_the_led_wall_is_off()
+    {
+        var (_, pick) = BoardPreview.Start.Press(Special(SpecialKey.GoalSpeakerHome), All with { Led = false });
+
+        Assert.Null(pick);
+    }
+
+    [Fact]
+    public void The_speaker_key_needs_the_led_wall_not_the_livestream()
+    {
+        var uses = BoardFunctions.Uses(Special(SpecialKey.GoalSpeakerHome));
+
+        Assert.Contains(BoardFunctions.LedId, uses);
+        Assert.DoesNotContain(BoardFunctions.LivestreamId, uses);
     }
 
     [Fact]
     public void Led_steps_change_the_led_and_stop_goes_back_to_the_screen()
     {
-        var on = BoardPreview.Start.Press(Steps(new KeyStep(KeyActions.LedStart, "led:intro")), All);
-        var off = on.Press(Steps(new KeyStep(KeyActions.LedStop)), All);
+        var (on, _) = BoardPreview.Start.Press(Steps(new KeyStep(KeyActions.LedStart, "led:intro")), All);
+        var (off, _) = on.Press(Steps(new KeyStep(KeyActions.LedStop)), All);
 
         Assert.Equal("intro", on.Led);
         Assert.Null(off.Led);
@@ -50,11 +190,9 @@ public class BoardPreviewTests
     [Fact]
     public void A_switched_off_function_leaves_its_screen_alone()
     {
-        var noLed = All with { Led = false, Livestream = false };
-
-        var preview = BoardPreview.Start.Press(Steps(
+        var (preview, _) = BoardPreview.Start.Press(Steps(
             new KeyStep(KeyActions.LedStart, "led:intro"),
-            new KeyStep(KeyActions.VmixShow, "title:timeout", Side: "home")), noLed);
+            new KeyStep(KeyActions.VmixShow, "title:timeout", Side: "home")), All with { Led = false, Livestream = false });
 
         Assert.Null(preview.Led);
         Assert.Null(preview.Title);
@@ -68,7 +206,7 @@ public class BoardPreviewTests
             new KeyStep(KeyActions.Wait, Ms: 5000),
             new KeyStep(KeyActions.VmixHide, "title:timeout"));
 
-        var shown = BoardPreview.Start.Press(action, All);
+        var (shown, _) = BoardPreview.Start.Press(action, All);
         var phases = BoardPreview.Phases(action);
         var hidden = shown.Run(phases[1].Steps, All);
 
@@ -80,17 +218,7 @@ public class BoardPreviewTests
 
     [Fact]
     public void The_clock_key_hides_only_the_livestream_scoreboard() =>
-        Assert.False(BoardPreview.Start.Press(new ButtonAction(KeyKinds.Special, Special: SpecialKey.ClockToggle), All).Scoreboard);
-
-    [Fact]
-    public void Starting_six_of_the_guests_shows_their_logo_on_the_led() =>
-        Assert.Equal("gast", BoardPreview.Start.Picked(new ButtonAction(KeyKinds.Special, Special: SpecialKey.Starting6Away),
-            BoardPreview.SamplePlayer("away"), All).Led);
-
-    [Fact]
-    public void A_penalty_shows_the_chosen_length() =>
-        Assert.Equal("5'", BoardPreview.Start.Picked(new ButtonAction(KeyKinds.Special, Special: SpecialKey.PenaltyAway),
-            BoardPreview.SamplePlayer("away"), All, "5'").Title?.Event);
+        Assert.False(BoardPreview.Start.Press(Special(SpecialKey.ClockToggle), All).Preview.Scoreboard);
 
     [Fact]
     public void Red_ants_are_always_the_left_side_even_when_they_play_away()

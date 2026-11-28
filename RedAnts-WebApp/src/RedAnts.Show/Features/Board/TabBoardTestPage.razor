@@ -125,17 +125,17 @@ else
         {
             <section class="tw-pick">
                 <header>
-                    <strong>@PickPrompt(pick)</strong>
+                    <strong>@pick.Prompt(_preview.Teams)</strong>
                     <span class="spacer"></span>
-                    <button class="tw-pick-done" @onclick="() => _pick = null">@(pick.Many ? "Fertig" : "Abbrechen")</button>
+                    <button class="tw-pick-done" @onclick="ClosePick">@(pick.Many ? "Fertig" : "Abbrechen")</button>
                 </header>
-                @if (pick.Action.Special is SpecialKey.PenaltyHome or SpecialKey.PenaltyAway)
+                @if (pick.AsksPenalty)
                 {
                     <div class="tw-penalties">
                         @foreach (var length in BoardPreview.Penalties)
                         {
                             var chosen = length;
-                            <button class="tw-tab @(chosen == _penalty ? "on" : "")" @onclick="() => _penalty = chosen">@chosen</button>
+                            <button class="tw-tab @(chosen == pick.Penalty ? "on" : "")" @onclick="() => _pick = pick with { Penalty = chosen }">@chosen</button>
                         }
                     </div>
                 }
@@ -143,12 +143,24 @@ else
                 {
                     <p class="hint">Kein Spiel gewählt oder keine Spielerinnen erfasst. Auf dem Regie-PC kommen sie aus dem Spiel.</p>
                 }
-                <div class="tw-players">
+                <div class="tw-players @pick.Side">
+                    @if (pick.Suggested is { } last)
+                    {
+                        <button class="tw-player suggested" @key="@("last")" @onclick="() => Choose(pick, last)">
+                            <b>@(last.Number > 0 ? last.Number : "–")</b><span>@last.Name<small>wie beim ersten Knopf</small></span>
+                        </button>
+                    }
                     @foreach (var player in Roster(pick))
                     {
                         var chosen = player;
-                        <button class="tw-player @(pick.Done.Contains(chosen.Number) ? "done" : "")" @key="chosen.Number" @onclick="() => Pick(pick, chosen)">
+                        <button class="tw-player @(_done.Contains(chosen.Number) ? "done" : "")" @key="chosen.Number" @onclick="() => Choose(pick, chosen)">
                             <b>@(chosen.Number > 0 ? chosen.Number : "–")</b><span>@chosen.Name</span>
+                        </button>
+                    }
+                    @if (pick.Without is { } without)
+                    {
+                        <button class="tw-player without" @key="@("without")" @onclick="() => Choose(pick, null)">
+                            <b>–</b><span>@without</span>
                         </button>
                     }
                 </div>
@@ -157,7 +169,7 @@ else
         else
         {
         <section class="deck">
-            <div class="grid" style="--cols:@current.Columns">
+            <div class="grid" style="--cols:@current.Columns;--rows:@current.Rows">
                 @for (var n = 1; n <= current.Count; n++)
                 {
                     var number = n;
@@ -265,42 +277,38 @@ else
     private string _gameId = "";
     private Game? _game;
     private IReadOnlyList<Player> _roster = [];
-    private PlayerPick? _pick;
-    private string _penalty = "2'";
-
-    private sealed record PlayerPick(ButtonAction Action, string Side, bool Many)
-    {
-        public HashSet<int> Done { get; } = [];
-    }
+    private PreviewPick? _pick;
+    private readonly HashSet<int> _done = [];
 
     private static string GameLabel(GameRow game) =>
         $"{(game.Date is { } date ? date.ToString("dd.MM.yyyy") + " · " : "")}{game.Home} – {game.Away}";
 
-    private string PickPrompt(PlayerPick pick) => pick.Action.Special switch
-    {
-        SpecialKey.GoalHome or SpecialKey.GoalAway => $"Torschützin {_preview.Teams.Of(pick.Side)}?",
-        SpecialKey.PenaltyHome or SpecialKey.PenaltyAway => $"Strafe {_preview.Teams.Of(pick.Side)}: wer?",
-        SpecialKey.BestPlayerHome or SpecialKey.BestPlayerAway => $"Best Player {_preview.Teams.Of(pick.Side)}?",
-        SpecialKey.Starting6Home or SpecialKey.Starting6Away => $"Starting Six {_preview.Teams.Of(pick.Side)}: der Reihe nach antippen",
-        _ => $"Spielerin {_preview.Teams.Of(pick.Side)}?",
-    };
-
-    private IReadOnlyList<Player> Roster(PlayerPick pick)
+    private IReadOnlyList<Player> Roster(PreviewPick pick)
     {
         if (_game is not { } game) return [BoardPreview.SamplePlayer(pick.Side)];
         var team = PreviewTeams.Team(game, pick.Side);
         if (team.Players.Count == 0) return [BoardPreview.SamplePlayer(pick.Side)];
-        var starting = pick.Action.Special is SpecialKey.Starting6Home or SpecialKey.Starting6Away && team.HasStarting6
+        var starting = pick.Many && team.HasStarting6
             ? team.Starting6.Select(n => team.Find(n)!).ToList()
             : [];
-        return starting.Count > 0 ? starting : team.Players.OrderBy(p => p.Number).ToList();
+        var taken = pick.Purpose == PreviewPick.AssistLed ? _preview.MemoryOf(pick.Side).Scorer : null;
+        return starting.Count > 0 ? starting : team.Players.Where(p => p.Number != taken?.Number).OrderBy(p => p.Number).ToList();
     }
 
-    private void Pick(PlayerPick pick, Player player)
+    private void Choose(PreviewPick pick, Player? player)
     {
-        _preview = _preview.Picked(pick.Action, player, _functions, _penalty);
-        pick.Done.Add(player.Number);
-        if (!pick.Many) _pick = null;
+        var (preview, next) = _preview.Choose(pick, player);
+        _preview = preview;
+        if (player is not null && pick.Many) _done.Add(player.Number);
+        if (next is null || next.Purpose != pick.Purpose) _done.Clear();
+        _pick = next;
+    }
+
+    private void ClosePick()
+    {
+        if (_pick is { } pick) _preview = _preview.Finish(pick);
+        _done.Clear();
+        _pick = null;
     }
     private int _press;
 
@@ -340,16 +348,7 @@ else
 
     private async Task PressAsync(ResolvedKey? key, WebKey web, MusicItem? music)
     {
-        if (key is not null)
-        {
-            _ = PreviewAsync(key.Action);
-            if (BoardPreview.Picks(key.Action) && _functions.Players)
-            {
-                _penalty = BoardPreview.Penalties[0];
-                _pick = new PlayerPick(key.Action, BoardPreview.SideOf(key.Action),
-                    key.Action.Special is SpecialKey.Starting6Home or SpecialKey.Starting6Away);
-            }
-        }
+        if (key is not null) PreviewPress(key.Action);
         if (music is not null)
         {
             if (_playing == music.Id)
@@ -371,10 +370,17 @@ else
         await JS.InvokeVoidAsync("hallBoard.control", what);
     }
 
-    private async Task PreviewAsync(ButtonAction action)
+    private void PreviewPress(ButtonAction action)
     {
-        var press = ++_press;
-        _preview = _preview.Press(action, _functions);
+        var (preview, pick) = _preview.Press(action, _functions);
+        _preview = preview;
+        _done.Clear();
+        _pick = pick;
+        _ = LaterAsync(action, ++_press);
+    }
+
+    private async Task LaterAsync(ButtonAction action, int press)
+    {
         foreach (var (ms, steps) in BoardPreview.Phases(action).Skip(1))
         {
             await Task.Delay(ms);

@@ -94,8 +94,19 @@ public static class TabBoardPhases
         Rename("best-player-heim", BestHome, "Best Player Red Ants", Categories.After);
         Rename("best-player-gast", BestAway, "Best Player Gegner", Categories.After);
 
-        foreach (var id in new[] { GoalSpeaker(true), GoalSpeaker(false), PenaltySpeaker(true), PenaltySpeaker(false) })
-            Rework(id, b => b with { Action = Silent(b.Action), PerLeague = b.PerLeague?.ToDictionary(v => v.Key, v => Silent(v.Value)) });
+        foreach (var home in new[] { true, false })
+        {
+            Rework(GoalSpeaker(home), b => b with
+            {
+                Action = new ButtonAction(KeyKinds.Special, Special: home ? SpecialKey.GoalSpeakerHome : SpecialKey.GoalSpeakerAway),
+                PerLeague = null,
+            });
+            Rework(PenaltySpeaker(home), b => b with
+            {
+                Action = new ButtonAction(KeyKinds.Special, Special: home ? SpecialKey.PenaltySpeakerHome : SpecialKey.PenaltySpeakerAway),
+                PerLeague = null,
+            });
+        }
 
         foreach (var home in new[] { true, false })
         {
@@ -114,10 +125,12 @@ public static class TabBoardPhases
         {
             var side = home ? "Red Ants" : "Gegner";
             Add(new BoardButton(GoalNow(home), $"Tor sofort {side}", home ? Home : Away,
-                Steps(Some(Play($"Tor {side}"), new KeyStep(KeyActions.LedStart, home ? "led:tor-heim" : "led:tor-gast"))),
+                new ButtonAction(KeyKinds.Special, Special: home ? SpecialKey.GoalHome : SpecialKey.GoalAway,
+                    Steps: Some(Play($"Tor {side}"), new KeyStep(KeyActions.LedStart, home ? "led:tor-heim" : "led:tor-gast"))),
                 Category: Categories.During));
             Add(new BoardButton(PenaltyNow(home), $"Strafe sofort {side}", home ? Home : Away,
-                Steps(Some(Play($"Strafe {side}"))), Category: Categories.During));
+                new ButtonAction(KeyKinds.Special, Special: home ? SpecialKey.PenaltyHome : SpecialKey.PenaltyAway,
+                    Steps: Some(Play($"Strafe {side}"))), Category: Categories.During));
             Add(new BoardButton(EmptyNet(home), $"Empty Net {side}", Open, Steps(), Category: Categories.During));
         }
 
@@ -129,9 +142,6 @@ public static class TabBoardPhases
         action.Kind == KeyKinds.Music && action.MusicId is { } id
             ? new ButtonAction(KeyKinds.Special, Special: special, Steps: [new KeyStep(KeyActions.MusicPlay, id)])
             : action;
-
-    private static ButtonAction Silent(ButtonAction action) =>
-        action with { Steps = action.Sequence.Where(s => s.Action != KeyActions.MusicPlay).ToList() };
 
     private static string Last(string name) => name.Split(" · ").Last().Trim();
 

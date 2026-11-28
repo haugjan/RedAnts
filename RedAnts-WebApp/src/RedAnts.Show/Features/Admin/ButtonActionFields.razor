@@ -27,7 +27,7 @@
         <label>Funktion
             <select class="sa-input" value="@(Action.Special ?? "")" @onchange="e => Set(a => a with { Special = Blank(e.Value) })">
                 <option value="">bitte wählen</option>
-                @foreach (var group in SpecialKey.All.GroupBy(s => s.Group))
+                @foreach (var group in SpecialKey.TabBoard.GroupBy(s => s.Group))
                 {
                     <optgroup label="@group.Key">
                         @foreach (var special in group)

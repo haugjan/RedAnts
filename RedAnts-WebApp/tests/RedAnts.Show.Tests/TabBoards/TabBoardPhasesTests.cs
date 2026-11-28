@@ -20,6 +20,8 @@ public class TabBoardPhasesTests
             [
                 new DeckKey(1, KeyKinds.Special, "Tor", Special: SpecialKey.GoalHome, Steps: [new KeyStep(KeyActions.MusicPlay, "tor-ra")]),
                 new DeckKey(2, KeyKinds.Special, "Tor", Special: SpecialKey.GoalAway),
+                new DeckKey(3, KeyKinds.Special, "Strafe", Special: SpecialKey.PenaltyHome),
+                new DeckKey(4, KeyKinds.Special, "Strafe", Special: SpecialKey.PenaltyAway),
             ]),
             new DeckPage("vor-lupl", "Vor Spiel L-UPL", DeckPage.HomeId,
             [
@@ -75,9 +77,19 @@ public class TabBoardPhasesTests
     public void Only_the_immediate_key_plays_the_goal_music()
     {
         var speaker = Board().Button(TabBoardPhases.GoalSpeaker(true))!;
+        var now = Board().Button(TabBoardPhases.GoalNow(true))!;
 
-        Assert.Equal(SpecialKey.GoalHome, speaker.Action.Special);
-        Assert.DoesNotContain(speaker.Action.Sequence, s => s.Action == KeyActions.MusicPlay);
+        Assert.Equal(SpecialKey.GoalSpeakerHome, speaker.Action.Special);
+        Assert.Empty(speaker.Action.Sequence);
+        Assert.Equal(SpecialKey.GoalHome, now.Action.Special);
+        Assert.Contains(now.Action.Sequence, s => s.Action == KeyActions.MusicPlay);
+    }
+
+    [Fact]
+    public void The_penalty_keys_ask_for_the_player()
+    {
+        Assert.Equal(SpecialKey.PenaltyAway, Board().Button(TabBoardPhases.PenaltyNow(false))!.Action.Special);
+        Assert.Equal(SpecialKey.PenaltySpeakerAway, Board().Button(TabBoardPhases.PenaltySpeaker(false))!.Action.Special);
     }
 
     [Fact]

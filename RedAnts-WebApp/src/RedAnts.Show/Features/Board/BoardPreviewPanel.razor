@@ -111,25 +111,40 @@
                     {
                         case "goal":
                             <span class="led-big">TOR!</span>
-                            @if (LedNumber.Length > 0)
+                            @if (LedName.Length > 0)
                             {
                                 <span class="led-number">@LedNumber</span>
                                 <span class="led-name">@LedName</span>
                             }
                             else
                             {
-                                <span class="led-name">@Preview.Teams.Home</span>
+                                <span class="led-team">@Preview.Teams.Home</span>
                             }
                             break;
                         case "guest-goal":
-                            <span class="led-mid">Tor @Preview.Teams.Away</span>
+                            <span class="led-mid">Tor</span>
+                            <span class="led-team">@Preview.Teams.Away</span>
+                            @if (LedName.Length > 0)
+                            {
+                                <span class="led-name">@(LedNumber.Length > 0 ? $"#{LedNumber} " : "")@LedName</span>
+                            }
+                            break;
+                        case "assist":
+                            <span class="led-mid">Assist</span>
+                            <span class="led-number">@LedNumber</span>
+                            <span class="led-name">@LedName</span>
+                            break;
+                        case "penalty":
+                            <span class="led-mid">Strafe @LedExtra</span>
+                            <span class="led-number">@LedNumber</span>
+                            <span class="led-name">@LedName</span>
                             break;
                         case "player":
                             <span class="led-number">@LedNumber</span>
                             <span class="led-name">@LedName</span>
                             break;
                         case "guest":
-                            <span class="led-mid">@Preview.Teams.Away</span>
+                            <span class="led-team">@Preview.Teams.Away</span>
                             <span class="led-small">Gästelogo</span>
                             break;
                         case "intro":
@@ -195,16 +210,22 @@
 
     [Parameter] public string? Playing { get; set; }
 
-    private string LedNumber => Preview.LedText.Split('|') is [var number, _] ? number : "";
+    private string[] LedParts => Preview.LedText.Split('|');
 
-    private string LedName => Preview.LedText.Split('|') is [_, var name] ? name : "";
+    private string LedNumber => LedParts is [var number, _, ..] ? number : "";
+
+    private string LedName => LedParts is [_, var name, ..] ? name : "";
+
+    private string LedExtra => LedParts is [_, _, var extra, ..] ? extra : "";
 
     private string LedLook => Preview.Led switch
     {
         null or "" or "logo" => "screen",
         "tor-heim" or "tor" => "goal",
         "tor-gast" => "guest-goal",
-        "spielerin" or "einlauf" or "assist" => "player",
+        "spielerin" or "einlauf" => "player",
+        "assist" => "assist",
+        "strafe" => "penalty",
         "intro" => "intro",
         "pause" or "intermission" or "led-pausenloop" => "pause",
         "sponsoren" => "sponsors",

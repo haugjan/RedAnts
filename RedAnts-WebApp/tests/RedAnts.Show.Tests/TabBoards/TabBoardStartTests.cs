@@ -147,7 +147,7 @@ public class TabBoardStartTests
             new DeckKey(1, KeyKinds.Special, "Tor", Special: SpecialKey.GoalHome),
             new DeckKey(2, KeyKinds.Special, "Tor", Special: SpecialKey.GoalAway)), NoHalls);
 
-        Assert.Equal(["Tor Speaker Red Ants", "Tor Speaker Gegner"], board.Buttons.Where(b => b.Action.Special is SpecialKey.GoalHome or SpecialKey.GoalAway).Select(b => b.Label));
+        Assert.Equal(["Tor Speaker Red Ants", "Tor Speaker Gegner"], board.Buttons.Where(b => b.Action.Special is SpecialKey.GoalSpeakerHome or SpecialKey.GoalSpeakerAway).Select(b => b.Label));
     }
 
     [Theory]
