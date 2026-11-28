@@ -1,9 +1,11 @@
+@using Microsoft.Extensions.Logging
 @using RedAnts.Show.Features.Players
 @inject GetRoster.Handler RosterQuery
 @inject SaveRoster.Handler RosterSave
 @inject GetRosterPictures.Handler PicturesQuery
 @inject UploadRosterPicture.Handler PictureUpload
 @inject ImportRosterPackage.Handler PackageImport
+@inject ILogger<PlayersTab> Log
 
 <section class="sa-card pl">
     <h2>Spielerinnen <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
@@ -298,7 +300,11 @@
             Notify($"Import fertig: {result.Added} neu, {result.Updated} aktualisiert, {result.Pictures} Bilder in Umbraco abgelegt.{missing}");
         }
         catch (DomainException ex) { Fail(ex.Message); }
-        catch (IOException ex) { Fail($"Import abgebrochen: {ex.Message}"); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Import des Kader-Pakets {File} fehlgeschlagen", e.File.Name);
+            Fail($"Import fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
+        }
         finally { _importing = false; }
     }
 
@@ -374,7 +380,11 @@
             Notify($"«{file.Name}» in Umbraco abgelegt. Speichern nicht vergessen.");
         }
         catch (DomainException ex) { Fail(ex.Message); }
-        catch (IOException ex) { Fail($"Hochladen abgebrochen: {ex.Message}"); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Hochladen von {File} fehlgeschlagen", file.Name);
+            Fail($"Hochladen fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
+        }
         finally { _busy.Remove(target); }
     }
 

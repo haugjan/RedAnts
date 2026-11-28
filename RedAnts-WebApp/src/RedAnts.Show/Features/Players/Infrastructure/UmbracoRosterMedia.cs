@@ -1,11 +1,20 @@
 using System.Text.Json;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Strings;
+using Umbraco.Extensions;
 
 namespace RedAnts.Show.Features.Players.Infrastructure;
 
-public sealed class UmbracoRosterMedia(IMediaService media, IMediaImportService import) : IRosterMedia
+public sealed class UmbracoRosterMedia(
+    IMediaService media,
+    MediaFileManager files,
+    MediaUrlGeneratorCollection urlGenerators,
+    IShortStringHelper strings,
+    IContentTypeBaseServiceProvider contentTypes) : IRosterMedia
 {
     public const string RootFolder = "Spielerinnen";
     public const string LooseFolder = "Ohne Verein";
@@ -18,8 +27,19 @@ public sealed class UmbracoRosterMedia(IMediaService media, IMediaImportService 
         using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer);
         buffer.Position = 0;
-        var item = await import.ImportAsync(fileName, buffer, parent.Key, null, Constants.Security.SuperUserKey);
-        return item.Key.ToString();
+
+        var type = Path.GetExtension(fileName).Equals(".svg", StringComparison.OrdinalIgnoreCase)
+            ? Constants.Conventions.MediaTypes.VectorGraphicsAlias
+            : Constants.Conventions.MediaTypes.Image;
+        // Umbraco writes to the blob storage synchronously; inside the Blazor circuit's
+        // synchronization context that blocks forever, so the write runs on the thread pool.
+        return await Task.Run(() =>
+        {
+            var item = media.CreateMedia(Path.GetFileNameWithoutExtension(fileName), parent.Id, type);
+            item.SetValue(files, urlGenerators, strings, contentTypes, Constants.Conventions.Media.File, fileName, buffer);
+            media.Save(item);
+            return item.Key.ToString();
+        });
     }
 
     public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys)
@@ -38,8 +58,11 @@ public sealed class UmbracoRosterMedia(IMediaService media, IMediaImportService 
         await FolderLock.WaitAsync();
         try
         {
-            var root = Folder(RootFolder, media.GetRootMedia(), Constants.System.Root);
-            return Folder(clubName, media.GetPagedChildren(root.Id, 0, 1000, out _), root.Id);
+            return await Task.Run(() =>
+            {
+                var root = Folder(RootFolder, media.GetRootMedia(), Constants.System.Root);
+                return Folder(clubName, media.GetPagedChildren(root.Id, 0, 1000, out _), root.Id);
+            });
         }
         finally { FolderLock.Release(); }
     }
