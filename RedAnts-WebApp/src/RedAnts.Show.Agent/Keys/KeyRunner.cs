@@ -11,8 +11,8 @@ public sealed class KeyRunner(
     ShowStates states,
     VmixLink vmix,
     SednaLink led,
-    LedAnimator animator,
-    ILogger<KeyRunner> log)
+    ILogger<KeyRunner> log,
+    LedAnimator? animator = null)
 {
     public const string TitlePrefix = "title:";
     public const string LedPrefix = "led:";
@@ -133,7 +133,7 @@ public sealed class KeyRunner(
     public async Task LedAsync(string playlist, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
-        animator.CancelReturn();
+        animator?.CancelReturn();
         var name = playlist.StartsWith(LedPrefix, StringComparison.OrdinalIgnoreCase) ? playlist[LedPrefix.Length..] : playlist;
         if (payload.Hall.LedCommand(name) is not { Length: > 0 } command)
         {
@@ -151,7 +151,7 @@ public sealed class KeyRunner(
     public async Task LedStopAsync(CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
-        animator.CancelReturn();
+        animator?.CancelReturn();
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
         states.Set(ShowStates.Led, "aus", "gestoppt");
         states.Set(ShowStates.Sponsors, "aus", "gestoppt");
@@ -203,12 +203,13 @@ public sealed class KeyRunner(
     string Offered(params string[] names) =>
         names.FirstOrDefault(name => payload.Hall.LedCommand(name) is { Length: > 0 }) ?? "";
 
-    public bool Animates => animator.Enabled && animator.Sending;
+    public bool Animates => animator is { Enabled: true, Sending: true };
 
-    public void NotePenalty(KeyContext ctx) => animator.NotePenalty(ctx);
+    public void NotePenalty(KeyContext ctx) => animator?.NotePenalty(ctx);
 
     async Task<bool> AnimateAsync(KeyContext ctx, CancellationToken stop)
     {
+        if (animator is null) return false;
         try
         {
             return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop);
