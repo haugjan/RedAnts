@@ -582,7 +582,8 @@ public sealed class Deck
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
-                if (Own(side)) Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", $"Starting 6 {Team(side)}", key));
+                if (Own(side) || (_runner.Animates && _payload.Game.Side(side).HasStarting6))
+                    Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", $"Starting 6 {Team(side)}", key));
                 else await _runner.ShowGuestLogoOnLedAsync(new KeyContext(side), CancellationToken.None);
                 break;
             case SpecialKeys.MusicStop:
@@ -821,7 +822,10 @@ public sealed class Deck
             _ => "name",
         };
         Home(deckId);
+        if (flow.Event == "penalty") _runner.NotePenalty(ctx);
         if (OnLivestream(flow)) await Quietly(() => _runner.ShowTitleAsync(kind, ctx, CancellationToken.None));
+        if (player is not null && _runner.Animates && OnLed(flow) && flow.Event is "penalty" or "bestplayer")
+            await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
 
     async Task ShowSixAsync(string deckId, Flow flow, int position)

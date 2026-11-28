@@ -1,0 +1,81 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using RedAnts.Show.Agent.Cloud;
+
+namespace RedAnts.Show.Agent.Animations;
+
+public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
+{
+    static readonly Lazy<string> TemplateVersion = new(ReadTemplateVersion);
+
+    public IReadOnlyList<ClipJob> All()
+    {
+        var game = payload.Game;
+        var own = game.OwnSide(payload.Hall.TeamId);
+        var jobs = new List<ClipJob>();
+        foreach (var side in new[] { "home", "away" })
+        {
+            var team = game.Side(side);
+            var home = side == own;
+            foreach (var player in team.Players.Where(p => p.Number > 0))
+                foreach (var (clip, penalty) in ClipKinds.For(home))
+                    jobs.Add(Job(side, home, team, player, clip, penalty));
+        }
+        return jobs;
+    }
+
+    public ClipJob? For(string side, Player player, string occasion, string penalty)
+    {
+        if (player.Number <= 0) return null;
+        var game = payload.Game;
+        var home = side.Equals(game.OwnSide(payload.Hall.TeamId), StringComparison.OrdinalIgnoreCase);
+        if (ClipKinds.Of(occasion, home, penalty) is not { } kind) return null;
+        return Job(side, home, game.Side(side), player, kind.Clip, kind.Penalty);
+    }
+
+    ClipJob Job(string side, bool home, GameTeam team, Player player, string clip, string penalty)
+    {
+        var match = RosterLookup.Find(payload.Current.Roster, team, player, home);
+        var rostered = match?.Player;
+        var (first, last) = rostered is { } r ? (r.FirstName, r.LastName) : Split(player.Name);
+        var photo = File(rostered?.Portrait);
+        var sponsors = home && rostered is { } sponsored
+            ? sponsored.Sponsors.Select(File).OfType<string>().Take(3).ToList()
+            : [];
+        var club = match?.Club.Name is { Length: > 0 } name ? name : team.LongName;
+        var logo = home ? null : File(match?.Club.Logo);
+        var job = new ClipJob("", clip, penalty, side, player.Number, first, last, photo, sponsors, club, logo);
+        return job with { Key = KeyOf(job) };
+    }
+
+    string? File(string? url) => pictures.LocalPath(url) is { } path ? Path.GetFileName(path) : null;
+
+    static (string First, string Last) Split(string name)
+    {
+        var trimmed = name.Trim();
+        var space = trimmed.IndexOf(' ');
+        return space < 1 ? ("", trimmed) : (trimmed[..space], trimmed[(space + 1)..].Trim());
+    }
+
+    static string KeyOf(ClipJob job)
+    {
+        var text = TemplateVersion.Value + JsonSerializer.Serialize(job with { Key = "" });
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
+        return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
+    }
+
+    static string ReadTemplateVersion()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "wwwroot", "animation");
+        if (!Directory.Exists(folder)) return AgentConfig.Version;
+        using var sha = SHA256.Create();
+        foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly).Order(StringComparer.Ordinal))
+        {
+            var bytes = System.IO.File.ReadAllBytes(file);
+            sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
+        }
+        sha.TransformFinalBlock([], 0, 0);
+        return Convert.ToHexString(sha.Hash!)[..16];
+    }
+}

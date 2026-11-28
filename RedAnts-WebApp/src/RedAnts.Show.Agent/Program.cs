@@ -56,6 +56,12 @@ builder.Services.AddSingleton<MusicCache>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MusicCache>());
 builder.Services.AddSingleton<RosterPictures>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RosterPictures>());
+builder.Services.AddSingleton<ClipLibrary>();
+builder.Services.AddSingleton<ClipCatalog>();
+builder.Services.AddSingleton<ClipRenderer>();
+builder.Services.AddSingleton<LedAnimator>();
+builder.Services.AddSingleton<ClipBuilder>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ClipBuilder>());
 builder.Services.AddHostedService<BreakMusic>();
 builder.Services.AddSingleton<DeckPublisher>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DeckPublisher>());
@@ -95,6 +101,59 @@ app.MapGet("/favicon.ico", () => Results.File(Path.Combine(AppContext.BaseDirect
 app.MapGet("/status", () => Results.Json(reporter.Status(), PayloadJson.Options));
 
 app.MapCompanionDownload();
+
+var animator = app.Services.GetRequiredService<LedAnimator>();
+animator.Open();
+var clips = app.Services.GetRequiredService<ClipLibrary>();
+var clipBuilder = app.Services.GetRequiredService<ClipBuilder>();
+
+app.MapGet("/animation/job/{key}", (string key) => clips.Job(key) is { } job
+    ? Results.Json(new
+    {
+        clip = job.Clip,
+        penalty = job.Penalty,
+        first = job.FirstName,
+        last = job.LastName,
+        number = job.Number.ToString(),
+        photo = Picture(job.Photo),
+        sponsors = job.Sponsors.Select(Picture).ToList(),
+        club = job.Club,
+        logo = Picture(job.Logo),
+    })
+    : Results.NotFound());
+
+app.MapGet("/animation/file/{name}", (string name) =>
+{
+    if (name.IndexOfAny(['/', '\\']) >= 0 || name.Contains("..")) return Results.NotFound();
+    var file = Path.Combine(RosterPictures.Folder, name);
+    return File.Exists(file) ? Results.File(file, ImageType(file)) : Results.NotFound();
+});
+
+app.MapGet("/animation/status", () => Results.Json(new
+{
+    enabled = animator.Enabled,
+    source = animator.Source,
+    sending = animator.Sending,
+    clips = clipBuilder.Status,
+    running = clipBuilder.Running,
+}));
+
+app.MapPost("/animation/build", (string? mode) =>
+{
+    clipBuilder.Request(mode ?? AgentConfig.BuildMissing);
+    return Results.Json(new { ok = true });
+});
+
+static string ImageType(string file) => Path.GetExtension(file).ToLowerInvariant() switch
+{
+    ".jpg" or ".jpeg" => "image/jpeg",
+    ".webp" => "image/webp",
+    ".svg" => "image/svg+xml",
+    ".gif" => "image/gif",
+    _ => "image/png",
+};
+
+static string? Picture(string? name) => name is { Length: > 0 } ? "/animation/file/" + Uri.EscapeDataString(name) : null;
 
 var music = app.Services.GetRequiredService<MusicCache>();
 
