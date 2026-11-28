@@ -1,5 +1,6 @@
 @using RedAnts.Show.Domain
 @using RedAnts.Show.Features.Games
+@using RedAnts.Show.Features.Halls
 @using RedAnts.Show.Features.Music
 @using RedAnts.Show.Features.TabBoards
 @implements IDisposable
@@ -7,6 +8,7 @@
 @inject GetMusic.Handler MusicQuery
 @inject GetGames.Handler GamesQuery
 @inject GetGame.Handler GameQuery
+@inject GetHalls.Handler HallsQuery
 @inject IJSRuntime JS
 
 <div class="hb">
@@ -20,6 +22,10 @@
         <span class="hall">Tab-Bord · Test im Web</span>
     }
     <span class="spacer"></span>
+    @if (HallId is not null)
+    {
+        <button class="setup @(_setup ? "on" : "")" @onclick="() => _setup = !_setup" title="Spieltag und Spielkonfiguration">⚙ Spiel</button>
+    }
     @if (_started)
     {
     @if (_board.Decks.Count > 1)
@@ -86,6 +92,10 @@
                 }
             </div>
             <h2>4. Spiel <span class="tw-why">für die Spielerinnen-Auswahl, freiwillig</span></h2>
+            @if (HallId is not null)
+            {
+                <p class="hint">Mit <button class="tw-inline" @onclick="() => _setup = true">⚙ Spiel</button> liest du die Spielkonfiguration der Halle ein oder bearbeitest sie. Das aktive Spiel der Halle ist dann hier gewählt.</p>
+            }
             <select class="tw-game" @bind="_gameId">
                 <option value="">Kein Spiel, Beispiel-Spielerinnen</option>
                 @foreach (var game in _games)
@@ -210,6 +220,19 @@ else
    <BoardPreviewPanel Preview="_preview" Functions="_functions" LedInHall="LedInHall" Playing="@(_playing is null ? null : _label)" />
   </div>
 }
+@if (_setup && HallId is { } setupHall)
+{
+    <div class="sheet" @onclick="() => _setup = false">
+        <section class="panel" @onclick:stopPropagation="true">
+            <header class="panelbar">
+                <strong>Spieltag @VenueName</strong>
+                <span class="spacer"></span>
+                <button class="ctl" @onclick="() => _setup = false">Schliessen</button>
+            </header>
+            <GameSetup HallId="@setupHall" Changed="GameChangedAsync" />
+        </section>
+    </div>
+}
 </div>
 
 @code {
@@ -234,6 +257,34 @@ else
     {
         _venue = id;
         Defaults();
+        if (HallRowOf(id) is { ActiveGameId: { Length: > 0 } active }) _gameId = active;
+    }
+
+    private IReadOnlyList<HallRow> _halls = [];
+    private bool _setup;
+
+    private string? HallId => Venue is { } venue ? HallRowOf(venue.Id)?.Id : null;
+
+    private HallRow? HallRowOf(string venue)
+    {
+        var matching = _halls.Where(h => h.Id.Equals(venue, StringComparison.OrdinalIgnoreCase)
+            || h.Id.StartsWith(venue + "-", StringComparison.OrdinalIgnoreCase)).ToList();
+        return matching.FirstOrDefault(h => h.AgentConnected)
+            ?? matching.FirstOrDefault(h => h.Id.Equals(venue, StringComparison.OrdinalIgnoreCase))
+            ?? matching.FirstOrDefault();
+    }
+
+    private async Task GameChangedAsync()
+    {
+        _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
+        _games = (await GamesQuery.HandleAsync(new GetGames.Query())).Take(40).ToList();
+        if (Venue is null || HallRowOf(Venue.Id) is not { ActiveGameId: { Length: > 0 } active }) return;
+        _gameId = active;
+        if (!_started) return;
+        var game = await GameQuery.HandleAsync(new GetGame.Query(active));
+        _game = game;
+        _roster = game is null ? [] : PreviewTeams.Team(game, "home").Players.Concat(PreviewTeams.Team(game, "away").Players).ToList();
+        _preview = _preview with { Names = game is null ? null : PreviewTeams.From(game) };
     }
 
     private void ChooseLeague(string id)
@@ -355,6 +406,7 @@ else
         _board = await BoardQuery.HandleAsync(new GetTabBoard.Query());
         _music = await MusicQuery.HandleAsync(new GetMusic.Query());
         _games = (await GamesQuery.HandleAsync(new GetGames.Query())).Take(40).ToList();
+        _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
         _deckId = _board.Decks.FirstOrDefault(d => d.FollowsTab)?.Id ?? _board.Decks.FirstOrDefault()?.Id ?? "";
         _league = "";
     }

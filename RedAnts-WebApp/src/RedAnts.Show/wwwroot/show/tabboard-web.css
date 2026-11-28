@@ -85,3 +85,4 @@
 .pick-key.head, .pick-key.taken, .pick-key.empty { cursor: default; opacity: 1; }
 .pick-key.taken { opacity: .55; }
 .pick-key .label { white-space: normal; }
+.tw-inline { padding: 2px 8px; border-radius: 4px; border: 1px solid #343442; background: #262631; color: #e9edf1; font: inherit; cursor: pointer; }
