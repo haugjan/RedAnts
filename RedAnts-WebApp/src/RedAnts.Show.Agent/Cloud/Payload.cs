@@ -138,9 +138,16 @@ public static class SpecialKeys
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string GoalSpeakerHome = "tor-speaker-heim";
+    public const string GoalSpeakerAway = "tor-speaker-gast";
+    public const string PenaltySpeakerHome = "strafe-speaker-heim";
+    public const string PenaltySpeakerAway = "strafe-speaker-gast";
 
     public static bool ChoosesPlayer(string special) => special is GoalHome or GoalAway or PenaltyHome or PenaltyAway
-        or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away;
+        or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
+        or GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
+
+    public static bool IsSpeaker(string? special) => special is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
 
     public static bool NeedsVmix(string special) => special is OverlayToggle or ClockToggle or Spectators or SponsorNext;
 
