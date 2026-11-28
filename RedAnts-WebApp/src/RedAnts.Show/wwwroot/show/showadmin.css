@@ -339,3 +339,5 @@ a { color: var(--sa-accent); }
 .pl-sponsors { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .pl-sponsor { position: relative; width: 84px; height: 46px; border-radius: 3px; background: #fff; border: 1px solid var(--sa-border); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .pl-sponsor img { max-width: 92%; max-height: 88%; object-fit: contain; }
+.pl-teams { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+aside .pl-row { margin-top: 0.4rem; }

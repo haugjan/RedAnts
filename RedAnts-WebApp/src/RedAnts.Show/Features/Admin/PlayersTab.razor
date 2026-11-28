@@ -3,6 +3,7 @@
 @inject SaveRoster.Handler RosterSave
 @inject GetRosterPictures.Handler PicturesQuery
 @inject UploadRosterPicture.Handler PictureUpload
+@inject ImportRosterPackage.Handler PackageImport
 
 <section class="sa-card pl">
     <h2>Spielerinnen <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
@@ -28,7 +29,17 @@
                     </li>
                 }
             </ul>
-            <button class="sa-btn small" @onclick="AddClub">+ Verein</button>
+            <div class="pl-row">
+                <button class="sa-btn small" @onclick="AddClub">+ Verein</button>
+                <label class="sa-btn small pl-upload" title="ZIP mit manifest.json, Portraits, Logos und Sponsorlogos">
+                    @(_importing ? "Importiert…" : "Paket importieren")
+                    <InputFile class="pl-file" accept=".zip" OnChange="ImportAsync" disabled="@_importing" />
+                </label>
+            </div>
+            @if (_dirty && !_importing)
+            {
+                <p class="sa-hint">Vor dem Import speichern, sonst gehen ungespeicherte Änderungen verloren.</p>
+            }
         </aside>
 
         <div>
@@ -76,12 +87,30 @@
                     </div>
                 </div>
 
+                @if (TeamsOf(_club).Count > 0)
+                {
+                    <div class="sa-chips pl-teams">
+                        <button class="sa-btn small @(_teamFilter.Length == 0 ? "primary" : "")" @onclick="@(() => _teamFilter = "")">Alle (@_club.Players.Count)</button>
+                        @foreach (var team in TeamsOf(_club))
+                        {
+                            <button class="sa-btn small @(_teamFilter == team ? "primary" : "")" @onclick="() => _teamFilter = team">@team (@_club.Players.Count(player => player.Team == team))</button>
+                        }
+                    </div>
+                }
+                <datalist id="pl-team-names">
+                    @foreach (var team in TeamsOf(_club))
+                    {
+                        <option value="@team"></option>
+                    }
+                </datalist>
+
                 <table class="sa-table pl-table">
                     <thead>
                         <tr>
                             <th style="width:96px">Portrait</th>
                             <th>Vorname</th>
                             <th>Nachname</th>
+                            <th style="width:110px">Team</th>
                             <th style="width:80px">Stamm-Nr.</th>
                             <th style="width:130px">Swiss-Unihockey-ID</th>
                             <th style="width:300px">Sponsoren (max. @RosterPlayer.MaxSponsors)</th>
@@ -89,7 +118,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var player in _club.Players)
+                        @foreach (var player in _club.Players.Where(player => _teamFilter.Length == 0 || player.Team == _teamFilter))
                         {
                             <tr @key="player">
                                 <td>
@@ -115,6 +144,7 @@
                                 </td>
                                 <td><input class="sa-input" @bind="player.FirstName" @bind:after="Touch" /></td>
                                 <td><input class="sa-input" @bind="player.LastName" @bind:after="Touch" /></td>
+                                <td><input class="sa-input" list="pl-team-names" placeholder="z.B. L-UPL" @bind="player.Team" @bind:after="Touch" /></td>
                                 <td><input class="sa-input sa-num" inputmode="numeric" @bind="player.Number" @bind:after="Touch" /></td>
                                 <td><input class="sa-input mono" inputmode="numeric" placeholder="optional" @bind="player.SwissUnihockeyId" @bind:after="Touch" /></td>
                                 <td>
@@ -190,6 +220,7 @@
         public string? SwissUnihockeyId;
         public string? Portrait;
         public List<string> Sponsors = [];
+        public string? Team;
     }
 
     private List<ClubRow> _clubs = [];
@@ -199,6 +230,8 @@
     private bool _dirty;
     private bool _saving;
     private bool _confirmDelete;
+    private bool _importing;
+    private string _teamFilter = "";
     private string? _status;
     private bool _statusIsError;
 
@@ -225,6 +258,7 @@
                     SwissUnihockeyId = player.SwissUnihockeyId,
                     Portrait = player.Portrait,
                     Sponsors = player.SponsorLogos.ToList(),
+                    Team = player.Team,
                 }).ToList(),
             })
             .ToList();
@@ -247,6 +281,27 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    private static List<string> TeamsOf(ClubRow club) =>
+        club.Players.Select(player => player.Team?.Trim()).OfType<string>().Where(team => team.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(team => team, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        _status = null;
+        _importing = true;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(ImportRosterPackage.MaxBytes);
+            var result = await PackageImport.HandleAsync(new ImportRosterPackage.Command(e.File.Name, e.File.Size, stream));
+            Load(await RosterQuery.HandleAsync(new GetRoster.Query()));
+            var missing = result.Missing.Count > 0 ? $" Im Paket fehlten: {string.Join(", ", result.Missing.Take(5))}{(result.Missing.Count > 5 ? " …" : "")}." : "";
+            Notify($"Import fertig: {result.Added} neu, {result.Updated} aktualisiert, {result.Pictures} Bilder in Umbraco abgelegt.{missing}");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        catch (IOException ex) { Fail($"Import abgebrochen: {ex.Message}"); }
+        finally { _importing = false; }
+    }
+
     private string? UrlOf(string? key) => key is not null && _urls.TryGetValue(key, out var url) ? url : null;
 
     private bool Busy(object target) => _busy.Contains(target);
@@ -255,6 +310,7 @@
 
     private void Select(ClubRow club)
     {
+        if (club != _club) _teamFilter = "";
         _club = club;
         _confirmDelete = false;
     }
@@ -278,7 +334,7 @@
 
     private void AddPlayer()
     {
-        _club?.Players.Add(new PlayerRow { Id = Roster.NewId() });
+        _club?.Players.Add(new PlayerRow { Id = Roster.NewId(), Team = _teamFilter.Length > 0 ? _teamFilter : null });
         Touch();
     }
 
@@ -340,7 +396,8 @@
                     player.Number,
                     player.SwissUnihockeyId,
                     player.Portrait,
-                    player.Sponsors.ToList())).ToList())).ToList());
+                    player.Sponsors.ToList(),
+                    player.Team)).ToList())).ToList());
             Load(await RosterSave.HandleAsync(new SaveRoster.Command(roster)));
             Notify("Gespeichert.");
         }

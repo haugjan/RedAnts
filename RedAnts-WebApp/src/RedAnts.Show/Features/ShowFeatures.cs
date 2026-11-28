@@ -51,6 +51,7 @@ public static class ShowFeatures
         typeof(SaveRoster.Handler),
         typeof(GetRosterPictures.Handler),
         typeof(UploadRosterPicture.Handler),
+        typeof(ImportRosterPackage.Handler),
         typeof(SaveShowSetup.Handler),
         typeof(GetTabBoard.Handler),
         typeof(SaveTabBoard.Handler),

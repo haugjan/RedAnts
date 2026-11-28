@@ -7,7 +7,8 @@ public sealed record RosterPlayer(
     string? Number = null,
     string? SwissUnihockeyId = null,
     string? Portrait = null,
-    IReadOnlyList<string>? Sponsors = null)
+    IReadOnlyList<string>? Sponsors = null,
+    string? Team = null)
 {
     public const int MaxSponsors = 3;
 
@@ -35,6 +36,14 @@ public sealed record Roster(IReadOnlyList<RosterClub>? Clubs = null)
     public IReadOnlyList<RosterClub> Teams => Clubs ?? [];
 
     public RosterClub? Club(string id) => Teams.FirstOrDefault(club => club.Id == id);
+
+    public RosterClub? ClubNamed(string name) => Teams.FirstOrDefault(club => string.Equals(club.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public static string NameKey(string firstName, string lastName) =>
+        new string($"{firstName}{lastName}".Normalize(System.Text.NormalizationForm.FormD)
+            .Where(letter => char.IsLetter(letter) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(letter) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Select(char.ToLowerInvariant)
+            .ToArray());
 
     public static string NewId() => Guid.NewGuid().ToString("N")[..12];
 
@@ -93,6 +102,7 @@ public sealed record Roster(IReadOnlyList<RosterClub>? Clubs = null)
         SwissUnihockeyId = Blank(player.SwissUnihockeyId),
         Portrait = Blank(player.Portrait),
         Sponsors = player.SponsorLogos.Select(Blank).OfType<string>().ToList(),
+        Team = Blank(player.Team),
     };
 
     private static bool IsNumber(string number) => number.Length is > 0 and <= 3 && number.All(char.IsAsciiDigit);
