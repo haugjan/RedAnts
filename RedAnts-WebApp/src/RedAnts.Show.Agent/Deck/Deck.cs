@@ -282,6 +282,16 @@ public sealed class Deck
         catch (Exception e) { _log.LogWarning("PANIC: {Message}", e.Message); }
     }
 
+    async Task Reported(string what, Func<Task> work)
+    {
+        try { await work(); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _log.LogWarning("{What} zurücksetzen ging nicht: {Message}", what, e.Message);
+            NoteFault($"{what}: {e.Message}");
+        }
+    }
+
     public Task MusicControlAsync(string what)
     {
         switch (what)
@@ -622,6 +632,14 @@ public sealed class Deck
                 break;
             case SpecialKeys.SponsorNext:
                 await _runner.NextSponsorAsync(CancellationToken.None);
+                break;
+            case SpecialKeys.LedReset:
+                // The LED half of PANIC: clear the wall and show the hall's standard picture.
+                await Reported("LED", () => _runner.LedBackToGameAsync(CancellationToken.None));
+                break;
+            case SpecialKeys.VmixReset:
+                // The vMix half of PANIC: every overlay channel out except the clock's.
+                await Reported("Livestream", () => _runner.HideAllAsync(CancellationToken.None));
                 break;
         }
         Bump();

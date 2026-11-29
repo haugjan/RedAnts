@@ -138,6 +138,8 @@ public static class SpecialKeys
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string LedReset = "led-zuruecksetzen";
+    public const string VmixReset = "vmix-zuruecksetzen";
     public const string GoalSpeakerHome = "tor-speaker-heim";
     public const string GoalSpeakerAway = "tor-speaker-gast";
     public const string PenaltySpeakerHome = "strafe-speaker-heim";

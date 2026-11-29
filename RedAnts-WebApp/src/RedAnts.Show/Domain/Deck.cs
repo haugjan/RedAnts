@@ -77,6 +77,8 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string LedReset = "led-zuruecksetzen";
+    public const string VmixReset = "vmix-zuruecksetzen";
     public const string GoalSpeakerHome = "tor-speaker-heim";
     public const string GoalSpeakerAway = "tor-speaker-gast";
     public const string PenaltySpeakerHome = "strafe-speaker-heim";
@@ -106,6 +108,8 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(MusicPause, "Pause und Weiter", "Musik", "⏸"),
         new(Spectators, "Zuschauerzähler", "Spiel"),
         new(SponsorNext, "Nächster Sponsor", "Spiel", "sponsor-gold"),
+        new(LedReset, "LED zurücksetzen", "Zurücksetzen", "↺"),
+        new(VmixReset, "vMix zurücksetzen", "Zurücksetzen", "↺"),
     ];
 
     public static IReadOnlyList<SpecialKey> Speaker { get; } =
@@ -127,7 +131,7 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
 
     public static bool NeedsVmix(string id) => id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
-        or OverlayToggle or ClockToggle or Spectators or SponsorNext;
+        or OverlayToggle or ClockToggle or Spectators or SponsorNext or VmixReset;
 
     public static bool NeedsSound(string id) => id is MusicToggle or AutoBreakMusic or MusicStop
         or MusicFade or MusicNext or MusicPrevious or MusicPause;
