@@ -44,12 +44,11 @@ public sealed class UmbracoRosterMedia(
 
     public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) => Detached<IReadOnlyDictionary<string, string>>(() =>
     {
+        // One query for all pictures: a roster holds a few hundred of them, one lookup each took seconds.
         var urls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in keys)
-        {
-            if (!Guid.TryParse(key, out var id) || media.GetById(id) is not { } item) continue;
-            if (Url(item.GetValue<string>(Constants.Conventions.Media.File)) is { } url) urls[key] = url;
-        }
+        var ids = keys.Select(key => Guid.TryParse(key, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        foreach (var item in media.GetByIds(ids))
+            if (Url(item.GetValue<string>(Constants.Conventions.Media.File)) is { } url) urls[item.Key.ToString()] = url;
         return urls;
     });
 
