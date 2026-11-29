@@ -5,6 +5,14 @@ namespace RedAnts.Show.Agent.Tests;
 public class ClipKindsTests
 {
     [Fact]
+    public void Only_goalies_get_the_big_save_and_goals_come_before_long_penalties()
+    {
+        Assert.DoesNotContain((ClipKinds.BigSave, ""), ClipKinds.For(home: true, goalie: false));
+        Assert.Contains((ClipKinds.BigSave, ""), ClipKinds.For(home: true, goalie: true));
+        Assert.True(ClipKinds.Priority(ClipKinds.Goal, "") < ClipKinds.Priority(ClipKinds.PenaltyHome, "10"));
+        Assert.Equal(ClipKinds.Priority(ClipKinds.Goal, ""), ClipKinds.Priority(ClipKinds.PenaltyAway, ClipKinds.DefaultPenalty));
+    }
+    [Fact]
     public void Home_players_get_goal_assist_four_penalties_six_best_player_squad_and_big_save()
     {
         var clips = ClipKinds.For(home: true).ToList();
@@ -38,7 +46,6 @@ public class ClipKindsTests
     [InlineData("kader", false, "", ClipKinds.SquadAway, "")]
     [InlineData("bigsave", true, "", ClipKinds.BigSave, "")]
     [InlineData("owngoal", true, "", ClipKinds.OwnGoal, "")]
-    [InlineData("noise", true, "", ClipKinds.Noise, "")]
     public void An_occasion_picks_its_clip(string occasion, bool home, string penalty, string clip, string expectedPenalty)
     {
         Assert.Equal((clip, expectedPenalty), ClipKinds.Of(occasion, home, penalty));
@@ -57,7 +64,7 @@ public class ClipKindsTests
     [Fact]
     public void Only_our_team_has_the_own_goal_clip_and_only_once()
     {
-        Assert.Equal([ClipKinds.OwnGoal, ClipKinds.Noise], ClipKinds.ForTeam(home: true));
+        Assert.Equal([ClipKinds.OwnGoal], ClipKinds.ForTeam(home: true));
         Assert.Empty(ClipKinds.ForTeam(home: false));
         Assert.DoesNotContain(ClipKinds.For(home: false), clip => clip.Clip == ClipKinds.BigSave);
     }

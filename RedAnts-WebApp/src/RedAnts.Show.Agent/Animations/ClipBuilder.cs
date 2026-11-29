@@ -65,7 +65,7 @@ public sealed class ClipBuilder(
         if (payload.Current.Roster is { } roster) await pictures.SyncAsync(roster, stop);
         if (mode == AgentConfig.BuildAll) library.Clear();
 
-        var jobs = catalog.All().Where(job => !library.Has(job)).ToList();
+        var jobs = catalog.All().Where(job => !library.Has(job)).OrderBy(job => ClipKinds.Priority(job.Clip, job.Penalty)).ToList();
         if (jobs.Count == 0)
         {
             Report("Clips: alle vorhanden", false);
@@ -75,7 +75,7 @@ public sealed class ClipBuilder(
         var done = 0;
         var failed = 0;
         var watch = Stopwatch.StartNew();
-        var workers = Math.Clamp(Environment.ProcessorCount / 4, 1, 4);
+        var workers = Math.Clamp(Environment.ProcessorCount / 2, 1, 8);
         Report($"Clips: 0 / {jobs.Count}", true);
         log.LogInformation("Erzeuge {Count} Clips mit {Workers} Browsern", jobs.Count, workers);
         await Task.WhenAll(Enumerable.Range(0, workers).Select(async _ =>
@@ -83,6 +83,7 @@ public sealed class ClipBuilder(
             await using var session = await HeadlessBrowser.StartAsync(browser, stop);
             while (queue.TryDequeue(out var job))
             {
+                if (library.Has(job)) continue;
                 try { await renderer.RenderAsync(session, job, stop); }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {

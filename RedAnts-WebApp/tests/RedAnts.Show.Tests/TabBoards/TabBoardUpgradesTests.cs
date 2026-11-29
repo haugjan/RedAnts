@@ -63,6 +63,38 @@ public class TabBoardUpgradesTests
     }
 
     [Fact]
+    public void Make_some_noise_becomes_a_button_that_shows_the_led_medium_and_keeps_its_place()
+    {
+        var start = Start();
+        var former = new BoardButton("make-some-noise", "Make Some Noise", "#7a0b0f",
+            new ButtonAction(KeyKinds.Special, Special: "make-some-noise", Livestream: false,
+                Steps: [new KeyStep(KeyActions.MusicPlay, "einlauf")]), Icon: "📣");
+        var before = start with { Buttons = [.. start.Buttons, former] };
+
+        var board = TabBoardUpgrades.NoiseAsMedium(before).Validated();
+
+        var noise = board.Button("make-some-noise")!;
+        Assert.Equal(KeyKinds.Steps, noise.Action.Kind);
+        Assert.Equal([KeyActions.LedMedium, KeyActions.MusicPlay], noise.Action.Sequence.Select(s => s.Action));
+        Assert.Equal(KeyActions.MediumPrefix + TabBoardUpgrades.NoiseMedium, noise.Action.Sequence[0].Target);
+        Assert.Equal(before.Buttons.Count, board.Buttons.Count);
+    }
+
+    [Fact]
+    public void Without_a_former_button_make_some_noise_is_added_once()
+    {
+        var once = TabBoardUpgrades.NoiseAsMedium(Start());
+        var twice = TabBoardUpgrades.NoiseAsMedium(once);
+
+        Assert.Equal(Start().Buttons.Count + 1, once.Buttons.Count);
+        Assert.Equal(once.Buttons.Count, twice.Buttons.Count);
+    }
+
+    [Fact]
+    public void The_medium_id_of_make_some_noise_follows_its_name() =>
+        Assert.Equal(TabBoardUpgrades.NoiseMedium, LedMediaLibrary.Empty.NewId("Make Some Noise"));
+
+    [Fact]
     public void Resetting_the_led_needs_the_led_wall_and_resetting_vmix_the_livestream()
     {
         Assert.Equal([BoardFunctions.LedId], BoardFunctions.Uses(new ButtonAction(KeyKinds.Special, Special: SpecialKey.LedReset)));
