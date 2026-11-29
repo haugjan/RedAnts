@@ -125,7 +125,7 @@ else if (Deck is not { } current)
 }
 else
 {
-  <div class="tw-split">
+  <div class="tw-split @(Previewed ? "" : "solo")">
    <div class="tw-board">
     <nav class="tw-tabs">
         @if (current.FollowsTab)
@@ -229,7 +229,10 @@ else
         <button class="ctl stop" @onclick="@(() => ControlAsync("stop"))">Stopp</button>
     </footer>
    </div>
+   @if (Previewed)
+   {
    <BoardPreviewPanel Preview="_preview" Functions="_functions" LedInHall="LedInHall" Playing="@(_playing is null ? null : _label)" />
+   }
   </div>
 }
 @if (_setup && HallId is { } setupHall)
@@ -435,6 +438,8 @@ else
     private int _press;
 
     private bool LedInHall => Venue is not { } venue || BoardFunctions.Available(venue).Led;
+
+    private bool Previewed => Venue is not { } venue || BoardFunctions.Available(venue) is { Livestream: true } or { Led: true };
     private string? _label;
     private DotNetObjectReference<ShowBoardPage>? _self;
 
