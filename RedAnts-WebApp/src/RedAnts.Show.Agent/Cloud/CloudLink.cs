@@ -27,6 +27,7 @@ public sealed class CloudLink(AgentConfig config, PayloadStore payload, Deck.Dec
         hub.On<string, int>("Press", async (deckId, number) => await deck.PressAsync(deckId, number));
         hub.On<string>("Musik", async musicId => await deck.ToggleMusicAsync(musicId));
         hub.On<string, string>("Bord", (league, tab) => tabs.Follow(league, tab));
+        hub.On<bool>("Icons", tabs.ShowIcons);
         hub.Reconnecting += e =>
         {
             Fault = e?.Message ?? "Verbindung unterbrochen";

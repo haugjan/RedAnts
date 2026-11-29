@@ -33,10 +33,14 @@ public static class KeyActions
     public const string VmixHide = "vmix.aus";
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
+    public const string LedMedium = "led.medium";
     public const string Wait = "warten";
 
+    // Target of LedMedium: this prefix and the medium's id.
+    public const string MediumPrefix = "medium:";
+
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, Wait];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, Wait];
 
     public static string Label(string action) => action switch
     {
@@ -48,6 +52,7 @@ public static class KeyActions
         VmixHide => "Einblender ausblenden",
         LedStart => "LED-Playlist starten",
         LedStop => "LED-Playlist stoppen",
+        LedMedium => "LED: Bild oder Clip zeigen",
         Wait => "Warten",
         _ => action,
     };
@@ -77,10 +82,15 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string LedReset = "led-zuruecksetzen";
+    public const string VmixReset = "vmix-zuruecksetzen";
     public const string GoalSpeakerHome = "tor-speaker-heim";
     public const string GoalSpeakerAway = "tor-speaker-gast";
     public const string PenaltySpeakerHome = "strafe-speaker-heim";
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
+    public const string BigSaveHome = "bigsave-heim";
+    public const string SquadIntroHome = "kadervorstellung-heim";
+    public const string MakeSomeNoise = "make-some-noise";
 
     public static IReadOnlyList<SpecialKey> All { get; } =
     [
@@ -106,6 +116,9 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(MusicPause, "Pause und Weiter", "Musik", "⏸"),
         new(Spectators, "Zuschauerzähler", "Spiel"),
         new(SponsorNext, "Nächster Sponsor", "Spiel", "sponsor-gold"),
+        new(LedReset, "LED zurücksetzen", "Zurücksetzen", "↺"),
+        new(VmixReset, "vMix zurücksetzen", "Zurücksetzen", "↺"),
+        new(MakeSomeNoise, "Make Some Noise (LED)", "Spiel", "📣"),
     ];
 
     public static IReadOnlyList<SpecialKey> Speaker { get; } =
@@ -114,20 +127,23 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(GoalSpeakerAway, "Tor Speaker Gast", "Spiel", "ball"),
         new(PenaltySpeakerHome, "Strafe Speaker Heim", "Spiel", "strafe"),
         new(PenaltySpeakerAway, "Strafe Speaker Gast", "Spiel", "strafe"),
+        new(BigSaveHome, "Big Save Heim", "Spiel", "spieler"),
+        new(SquadIntroHome, "Kadervorstellung Heim", "Spiel", "aufstellung"),
     ];
 
     public static IReadOnlyList<SpecialKey> TabBoard { get; } = [.. All, .. Speaker];
 
     public static SpecialKey? Of(string? id) => TabBoard.FirstOrDefault(s => s.Id == id);
 
-    public static bool OnLedOnly(string? id) => id is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
+    public static bool OnLedOnly(string? id) => id is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway
+        or BigSaveHome or SquadIntroHome;
 
     public static bool ChoosesPlayer(string? id) => OnLedOnly(id) || id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away;
 
     public static bool NeedsVmix(string id) => id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
-        or OverlayToggle or ClockToggle or Spectators or SponsorNext;
+        or OverlayToggle or ClockToggle or Spectators or SponsorNext or VmixReset;
 
     public static bool NeedsSound(string id) => id is MusicToggle or AutoBreakMusic or MusicStop
         or MusicFade or MusicNext or MusicPrevious or MusicPause;

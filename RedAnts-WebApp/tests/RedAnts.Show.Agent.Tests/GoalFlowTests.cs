@@ -253,6 +253,98 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public async Task The_goal_speaker_asks_for_the_assist_after_the_scorer()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "12\nLea Muster");
+
+        Assert.Contains("Assist RA\nauf LED", Labels(deck));
+        Assert.Contains("Kein Assist", Labels(deck));
+        Assert.False(deck.Slots(DeckId).Single(s => s.Label == "12\nLea Muster").Pressable);
+
+        await PressLabel(deck, "9\nIda Sundberg");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
+    public async Task Big_save_asks_for_the_player_once_and_is_then_done()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.BigSaveHome, "Big Save")), RedAnts);
+
+        await PressLabel(deck, "Big Save");
+        Assert.Contains("Big Save RA\nauf LED", Labels(deck));
+
+        await PressLabel(deck, "30\nGoalie Eins");
+
+        Assert.Contains("Big Save", Labels(deck));
+    }
+
+    [Fact]
+    public async Task The_squad_intro_keeps_the_choice_open_and_marks_the_last_player()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.SquadIntroHome, "Kader")), RedAnts);
+
+        await PressLabel(deck, "Kader");
+        await PressLabel(deck, "12\nLea Muster");
+        await PressLabel(deck, "9\nIda Sundberg");
+
+        Assert.Contains("Kader RA\nauf LED", Labels(deck));
+        var shown = deck.Slots(DeckId).Single(s => s.Label == "9\nIda Sundberg");
+        Assert.True(shown.Pressable);
+        Assert.Equal(0xFFD400, shown.Color);
+        Assert.NotEqual(0xFFD400, deck.Slots(DeckId).Single(s => s.Label == "12\nLea Muster").Color);
+    }
+
+    [Fact]
+    public async Task The_goal_speaker_offers_the_opponents_own_goal_and_then_is_done()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "Eigentor");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
+    public async Task The_guests_goal_speaker_has_no_own_goal_key()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerAway, "Tor Speaker Gast")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker Gast");
+
+        Assert.DoesNotContain("Eigentor", Labels(deck));
+    }
+
+    [Fact]
+    public async Task Make_some_noise_is_one_press_and_needs_the_led_wall()
+    {
+        var withLed = Build(Grid(8, 4, Special(2, SpecialKeys.MakeSomeNoise, "Noise")), RedAnts);
+        var withoutLed = Build(Grid(8, 4, Special(2, SpecialKeys.MakeSomeNoise, "Noise")), RedAnts, led: false);
+
+        await PressLabel(withLed, "Noise");
+
+        Assert.Contains("Noise", Labels(withLed));
+        Assert.True(withLed.Slots(DeckId).Single(s => s.Label == "Noise").Pressable);
+        Assert.DoesNotContain(withoutLed.Slots(DeckId), s => s.Label == "Noise" && s.Pressable);
+    }
+
+    [Fact]
+    public async Task The_goal_speaker_can_end_without_an_assist()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "12\nLea Muster");
+        await PressLabel(deck, "Kein Assist");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
     public async Task A_goal_key_without_led_skips_assist_and_speaker()
     {
         var key = Special(2, SpecialKeys.GoalHome, "Tor") with { Led = false };

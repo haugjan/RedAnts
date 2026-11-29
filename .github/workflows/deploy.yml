@@ -56,6 +56,8 @@ jobs:
           ' ./publish/RedAnts.deps.json > /tmp/deps.tmp \
             && mv /tmp/deps.tmp ./publish/RedAnts.deps.json
           echo "PdfSharp companions stripped from deps.json"
+      - name: Ship an empty uSync folder, so uSync skips its full first-boot export (minutes against Azure SQL) at the migration run and at every app start
+        run: mkdir -p ./publish/uSync/v17 && touch ./publish/uSync/v17/.keep
       - name: Package
         run: cd ./publish && zip -r ../app.zip . && cd ..
       - name: Upload build artifact

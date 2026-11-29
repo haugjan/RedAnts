@@ -3,6 +3,7 @@ using RedAnts.Show.Features.Agents;
 using RedAnts.Show.Features.Board;
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
+using RedAnts.Show.Features.LedMedia;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.Players;
 using RedAnts.Show.Features.Setup;
@@ -49,6 +50,9 @@ public static class ShowFeatures
         typeof(GetRosterPictures.Handler),
         typeof(UploadRosterPicture.Handler),
         typeof(ImportRosterPackage.Handler),
+        typeof(GetLedMedia.Handler),
+        typeof(SaveLedMedia.Handler),
+        typeof(UploadLedMedium.Handler),
         typeof(SaveShowSetup.Handler),
         typeof(UploadLedPreview.Handler),
         typeof(GetLedPreviews.Handler),

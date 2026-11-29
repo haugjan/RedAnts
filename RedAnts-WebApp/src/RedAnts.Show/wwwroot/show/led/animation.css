@@ -123,3 +123,17 @@ figcaption .tag.mutig{background:#7A0B0F;color:#fff}
 .away.ppbig .pp small{font-size:32px;letter-spacing:.08em}
 .stage .fx .drop{width:3px;border-radius:2px;background:linear-gradient(180deg,#4a474200,#4a4742a6);box-shadow:1px 0 0 #ffffff59}
 html,body{margin:0;background:#000}
+.stage.nohead .band,.stage.nohead .head,.stage.nohead .hl{visibility:hidden}
+/* Farben wie «Strafe Red Ants»: Banderole Bordeaux mit weisser Schrift auch bei Tor, Starting Six, Kader und Best Player */
+.home .band{background:var(--bord);box-shadow:0 12px 26px -14px #3a0507}
+.home .band .head,.home .band .bsub{color:#fff}
+.home.bp .band{background:var(--bord)}
+.home.bp .band .head{color:#fff}
+/* Grosses «TOOOR!» am Anfang im dunkleren Rot, die Vorwelle darunter rot */
+.home:not(.bp) .flood{background:var(--bord)}
+.home:not(.bp) .flood2{background:var(--red)}
+/* «Powerplay Red Ants» im dunkleren Rot */
+.away .pp{background:var(--bord);box-shadow:0 10px 22px -12px #3a0507}
+/* «Big Save!» ist länger als «Tooor!» */
+.home.bigsave .flood .ftext{font-size:148px}
+.home.bigsave .band .head{font-size:104px}

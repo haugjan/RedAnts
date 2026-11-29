@@ -162,9 +162,8 @@ public static class HallChooser
 
     static string Options(AgentConfig config)
     {
-        static string Checked(bool on) => on ? " checked" : "";
         return new StringBuilder("<fieldset class=\"opts\"><legend>LED-Animationen</legend>")
-            .Append($"<label class=\"row\"><input type=\"checkbox\" name=\"animations\" value=\"on\"{Checked(config.Animations)}> Spielerinnen als Animation über NDI auf die LED-Wand (sonst wie bisher über die LED-Vorlagen)</label>")
+            .Append("<small>Ob die Spielerinnen als Animation über NDI auf die LED-Wand kommen, stellt die Halle im Admin unter «Hallen» ein.</small>")
             .Append("<div class=\"row\">Clips beim Start erzeugen: ")
             .Append("<label><input type=\"radio\" name=\"clips\" value=\"\" checked> nein</label>")
             .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildMissing}\"> nur fehlende</label>")
@@ -183,7 +182,6 @@ public static class HallChooser
         var clips = form["clips"].ToString();
         return config with
         {
-            Animations = form["animations"].ToString() == "on",
             ClipBuild = clips is AgentConfig.BuildMissing or AgentConfig.BuildAll ? clips : "",
             NdiMachine = Text(form["ndiMachine"].ToString(), AgentConfig.DefaultNdiMachine),
             NdiSource = Text(form["ndiSource"].ToString(), AgentConfig.DefaultNdiSource),

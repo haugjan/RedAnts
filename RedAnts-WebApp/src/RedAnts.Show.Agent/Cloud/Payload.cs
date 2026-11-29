@@ -111,7 +111,10 @@ public static class KeyActions
     public const string VmixHide = "vmix.aus";
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
+    public const string LedMedium = "led.medium";
     public const string Wait = "warten";
+
+    public const string MediumPrefix = "medium:";
 }
 
 public static class SpecialKeys
@@ -138,14 +141,22 @@ public static class SpecialKeys
     public const string MusicPause = "musik-pause";
     public const string Spectators = "zuschauer";
     public const string SponsorNext = "sponsor-vor";
+    public const string LedReset = "led-zuruecksetzen";
+    public const string VmixReset = "vmix-zuruecksetzen";
     public const string GoalSpeakerHome = "tor-speaker-heim";
     public const string GoalSpeakerAway = "tor-speaker-gast";
     public const string PenaltySpeakerHome = "strafe-speaker-heim";
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
+    public const string BigSaveHome = "bigsave-heim";
+    public const string SquadIntroHome = "kadervorstellung-heim";
+    public const string MakeSomeNoise = "make-some-noise";
 
     public static bool ChoosesPlayer(string special) => special is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
-        or GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
+        or GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway or BigSaveHome or SquadIntroHome;
+
+    // Keys that only bring a player onto the LED wall, with no livestream title.
+    public static bool LedOnly(string? special) => IsSpeaker(special) || special is BigSaveHome or SquadIntroHome;
 
     public static bool IsSpeaker(string? special) => special is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
 
@@ -156,8 +167,11 @@ public static class SpecialKeys
 
     public static bool NeedsClock(string special) => special is AutoBreakMusic or ClockToggle;
 
+    public static bool NeedsLed(string special) => special is MakeSomeNoise or LedReset;
+
     public static bool Offered(string special, HallCapabilities offers) =>
-        (!NeedsSound(special) || offers.Sound) && (!NeedsClock(special) || offers.Clock) && (!NeedsVmix(special) || offers.Vmix);
+        (!NeedsSound(special) || offers.Sound) && (!NeedsClock(special) || offers.Clock) && (!NeedsVmix(special) || offers.Vmix)
+        && (!NeedsLed(special) || offers.Led);
 
     public static bool PicksPlayer(string special, HallCapabilities offers) =>
         ChoosesPlayer(special) && offers.Players && !ShowsWithoutPlayer(special);
@@ -243,7 +257,8 @@ public sealed record Hall(
     HallCapabilities? Offered = null,
     string BreakMusicId = "",
     string DefaultScreen = "",
-    PersonalSponsors? Sponsors = null)
+    PersonalSponsors? Sponsors = null,
+    bool PlayerAnimations = false)
 {
     public static readonly Hall Offline = new("", "Keine Halle", 0, 0, new HallDevices(), [], []);
 
@@ -357,7 +372,15 @@ public sealed record AgentPayload(
     DateTimeOffset SentAt,
     IReadOnlyList<MusicItem>? Music = null,
     TabBoardPayload? Tabs = null,
-    RosterPayload? Roster = null);
+    RosterPayload? Roster = null,
+    IReadOnlyList<LedMediumPayload>? Media = null);
+
+public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
+{
+    public const string Clip = "clip";
+
+    public bool IsClip => Kind == Clip;
+}
 
 public sealed record TabChoice(string Id, string Name);
 

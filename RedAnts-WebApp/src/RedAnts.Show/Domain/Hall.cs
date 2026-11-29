@@ -45,7 +45,8 @@ public sealed partial record Hall(
     string BreakMusicId = "",
     bool Hidden = false,
     string DefaultScreen = "",
-    PersonalSponsors? Sponsors = null)
+    PersonalSponsors? Sponsors = null,
+    bool PlayerAnimations = false)
 {
     public HallCapabilities Offers => Offered ?? HallCapabilities.Default;
 

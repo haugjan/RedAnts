@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Animations;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Keys;
 using RedAnts.Show.Agent.Led;
@@ -211,7 +212,7 @@ public sealed class Deck
     {
         var deck = Layout(deckId);
         if (deck is null) return [];
-        var builder = new Builder(deck.Columns, deck.Rows);
+        var builder = new Builder(deck.Columns, deck.Rows, _tabs?.Icons ?? true);
         var flow = _flow.TryGetValue(deckId, out var current) ? current : Flow.None;
 
         if (flow.Kind is FlowKind.Players or FlowKind.LedPlayers) Players(builder, deck, deckId, flow);
@@ -280,6 +281,16 @@ public sealed class Deck
     {
         try { await work(); }
         catch (Exception e) { _log.LogWarning("PANIC: {Message}", e.Message); }
+    }
+
+    async Task Reported(string what, Func<Task> work)
+    {
+        try { await work(); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _log.LogWarning("{What} zurücksetzen ging nicht: {Message}", what, e.Message);
+            NoteFault($"{what}: {e.Message}");
+        }
     }
 
     public Task MusicControlAsync(string what)
@@ -584,12 +595,25 @@ public sealed class Deck
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 (Player Player, string Penalty)? penalized;
                 lock (_gate) penalized = _penalized.TryGetValue(side, out var last) ? last : null;
-                Open(deckId, new Flow(FlowKind.LedPlayers, side, "penalty", $"Strafe {Team(side)}", key,
-                    Penalty: penalized?.Penalty ?? "2", Scorer: penalized?.Player));
+                Open(deckId, new Flow(FlowKind.Penalty, side, "penalty", $"Strafe {Team(side)}", key,
+                    Penalty: penalized?.Penalty ?? "", Scorer: penalized?.Player));
                 break;
             case SpecialKeys.PlayerHome:
             case SpecialKeys.PlayerAway:
                 Open(deckId, new Flow(FlowKind.LedMenu, side, "", $"LED {Team(side)}", key));
+                break;
+            case SpecialKeys.BigSaveHome:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, ClipKinds.BigSaveEvent, $"Big Save {Team(side)}", key));
+                break;
+            case SpecialKeys.MakeSomeNoise:
+                // The key's steps run first (typically the entrance music), then the team animation.
+                await _runner.RunAsync(key.Sequence, KeyContext.None, CancellationToken.None);
+                await _runner.ShowTeamOnLedAsync(new KeyContext(_payload.Game.OwnSide(_payload.Hall.TeamId), Event: ClipKinds.NoiseEvent), CancellationToken.None);
+                break;
+            case SpecialKeys.SquadIntroHome:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, SquadEvent, $"Kader {Team(side)}", key));
                 break;
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
@@ -623,6 +647,14 @@ public sealed class Deck
             case SpecialKeys.SponsorNext:
                 await _runner.NextSponsorAsync(CancellationToken.None);
                 break;
+            case SpecialKeys.LedReset:
+                // The LED half of PANIC: clear the wall and show the hall's standard picture.
+                await Reported("LED", () => _runner.LedBackToGameAsync(CancellationToken.None));
+                break;
+            case SpecialKeys.VmixReset:
+                // The vMix half of PANIC: every overlay channel out except the clock's.
+                await Reported("Livestream", () => _runner.HideAllAsync(CancellationToken.None));
+                break;
         }
         Bump();
     }
@@ -646,14 +678,19 @@ public sealed class Deck
             _ => flow.Title,
         };
         if (led) extras.Clear();
-        if (led && SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Scorer is { } last)
+        var speaker = led && SpecialKeys.IsSpeaker(flow.Key?.Special);
+        var assist = speaker && flow.Event == AssistEvent;
+        if (assist) extras.Add(("Kein Assist", () => NoAssistAsync(deckId)));
+        else if (speaker && flow.Scorer is { } last)
             extras.Insert(0, ($"✓ {last.Display}\n{Short(last.Name)}", () => LedPickAsync(deckId, flow, last)));
+        if (speaker && flow.Event == GoalEvent && Own(flow.Side)) extras.Add(("Eigentor", () => OwnGoalLedAsync(deckId, flow)));
+        var shown = led && flow.Event is OpeningEvent or SquadEvent ? flow.Scorer : null;
         Picker(builder, deck, deckId, flow, prompt, extras,
-            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player));
+            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player), taken: assist ? flow.Scorer : null, shown: shown);
     }
 
     void Picker(Builder builder, DeckLayout deck, string deckId, Flow flow, string prompt,
-        IReadOnlyList<(string Label, Func<Task> Press)> extras, Func<Player, Task> pick, int? tint = null, Player? taken = null)
+        IReadOnlyList<(string Label, Func<Task> Press)> extras, Func<Player, Task> pick, int? tint = null, Player? taken = null, Player? shown = null)
     {
         var team = _payload.Game.Side(flow.Side);
         var color = tint ?? (flow.Side == "away" ? CAway : CHome);
@@ -677,7 +714,7 @@ public sealed class Deck
                     ? $"{TopScorerLabel}\n{Short(chosen.Name)}"
                     : $"{chosen.Display}\n{Short(chosen.Name)}";
                 if (chosen.Number == taken?.Number) builder.Label(rest[index++], label, CActive);
-                else builder.Action(rest[index++], label, color, () => pick(chosen));
+                else builder.Action(rest[index++], label, chosen.Number == shown?.Number ? CActive : color, () => pick(chosen));
             }
             foreach (var (label, press) in extras)
             {
@@ -716,9 +753,10 @@ public sealed class Deck
         for (var i = 0; i < options.Length && i < places.Count; i++)
         {
             var (label, value, icon) = options[i];
-            builder.Action(places[i], label, color, () =>
+            var led = SpecialKeys.IsSpeaker(flow.Key?.Special);
+            builder.Action(places[i], label, led && value == flow.Penalty ? CActive : color, () =>
             {
-                Open(deckId, flow with { Kind = FlowKind.Players, Penalty = value });
+                Open(deckId, flow with { Kind = led ? FlowKind.LedPlayers : FlowKind.Players, Penalty = value });
                 return Task.CompletedTask;
             }, Picture(icon));
         }
@@ -746,15 +784,20 @@ public sealed class Deck
 
     public const string OpeningEvent = "einlauf";
 
+    public const string SquadEvent = "kader";
+
     static readonly (string Label, string Event)[] LedOccasions =
     [
         ("Tor", GoalEvent),
-        ("Assist", "assist"),
+        ("Assist", AssistEvent),
         ("Strafe", "penalty"),
         ("Opening", OpeningEvent),
+        ("Kader", SquadEvent),
     ];
 
     const string GoalEvent = "goal";
+
+    const string AssistEvent = "assist";
 
     void LedMenu(Builder builder, DeckLayout deck, string deckId, Flow flow)
     {
@@ -779,11 +822,32 @@ public sealed class Deck
     async Task LedPickAsync(string deckId, Flow flow, Player player)
     {
         var ctx = new KeyContext(flow.Side, player, flow.Penalty, Event: flow.Event);
-        if (flow.Event == "assist") await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
+        if (flow.Event == "penalty" && flow.Penalty.Length > 0)
+        {
+            _runner.NotePenalty(ctx);
+            lock (_gate) _penalized[flow.Side] = (player, flow.Penalty);
+        }
+        if (flow.Event == AssistEvent) await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
         else await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
-        if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
-        else if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
+        if (SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Event == GoalEvent)
+            Open(deckId, flow with { Event = AssistEvent, Title = $"Assist {Team(flow.Side)}", Scorer = player, Entry = "" });
+        else if (SpecialKeys.IsSpeaker(flow.Key?.Special) || flow.Key?.Special == SpecialKeys.BigSaveHome) Home(deckId);
+        // Opening and squad: the choice stays open, so one player after the other can be shown.
+        else if (flow.Event is OpeningEvent or SquadEvent) Open(deckId, flow with { Entry = "", Scorer = player });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
+    }
+
+    // The opponent's own goal: a team animation without a player, then back to the start page.
+    async Task OwnGoalLedAsync(string deckId, Flow flow)
+    {
+        Home(deckId);
+        await _runner.ShowTeamOnLedAsync(new KeyContext(flow.Side, Event: ClipKinds.OwnGoalEvent), CancellationToken.None);
+    }
+
+    Task NoAssistAsync(string deckId)
+    {
+        Home(deckId);
+        return Task.CompletedTask;
     }
 
     void Starting6(Builder builder, DeckLayout deck, string deckId, Flow flow)
@@ -973,7 +1037,7 @@ public sealed class Deck
         public static readonly Flow None = new(FlowKind.None, "", "", "", null);
     }
 
-    sealed class Builder(int columns, int rows)
+    sealed class Builder(int columns, int rows, bool icons = true)
     {
         readonly Dictionary<int, DeckSlot> _slots = [];
 
@@ -983,15 +1047,20 @@ public sealed class Deck
         {
             if (number < 1 || number > Count) return;
             var fg = forceText ?? Fg(bg);
-            var image = top.Length > 0 ? DeckIcons.Key("", label, fg, top) : icon is null ? null : DeckIcons.Key(icon, label, fg);
-            _slots[number] = new DeckSlot(number, label, image, bg, fg, true, press, active, musicId, symbol, subtitle, top);
+            var image = top.Length > 0 ? DeckIcons.Key("", label, fg, top)
+                : !icons ? BigText(label, fg)
+                : icon is null ? null : DeckIcons.Key(icon, label, fg);
+            _slots[number] = new DeckSlot(number, label, image, bg, fg, true, press, active, musicId, icons ? symbol : "", subtitle, top);
         }
 
         public void Label(int number, string label, int bg)
         {
             if (number < 1 || number > Count) return;
-            _slots[number] = new DeckSlot(number, label, null, bg, Fg(bg), false, null);
+            var fg = Fg(bg);
+            _slots[number] = new DeckSlot(number, label, icons ? null : BigText(label, fg), bg, fg, false, null);
         }
+
+        static string? BigText(string label, int fg) => label.Length > 0 ? DeckIcons.TextKey(label, fg) : null;
 
         public void Empty(int number)
         {

@@ -32,6 +32,14 @@ public sealed class KeyRunner(
 
     public string ShownSide { get; private set; } = "";
 
+    public string LedOnAir { get; private set; } = "";
+
+    public KeyContext TitleContext { get; private set; } = KeyContext.None;
+
+    public string LedShown { get; private set; } = "";
+
+    public KeyContext LedContext { get; private set; } = KeyContext.None;
+
     public const string SponsorImage = "ImgSponsor.Source";
 
     public int SponsorCount { get; private set; }
@@ -81,6 +89,7 @@ public sealed class KeyRunner(
         Shown = "";
         ShownSide = "";
         OnAir = "";
+        TitleContext = KeyContext.None;
         ForgetSponsors();
         states.Set(ShowStates.Overlay, "aus", "ausgeblendet");
         Changed?.Invoke();
@@ -102,6 +111,7 @@ public sealed class KeyRunner(
         Shown = kind;
         ShownSide = ctx.Side;
         OnAir = OnAirText(kind, ctx);
+        TitleContext = ctx;
         _sponsorTitle = title;
         _sponsorCtx = ctx;
         SponsorCount = Templates.SponsorCount(ctx.Side, ctx.Player, payload.Game.Side(ctx.Side), payload.Hall.SponsorLogos, kind);
@@ -119,7 +129,7 @@ public sealed class KeyRunner(
         if (payload.Hall.Title(kind) is not { } title || !Offers(title)) return;
         if (shown != 0 && shown != _shown) return;
         await vmix.HideTitleAsync(title, stop);
-        if (Shown == kind) { Shown = ""; ShownSide = ""; OnAir = ""; ForgetSponsors(); }
+        if (Shown == kind) { Shown = ""; ShownSide = ""; OnAir = ""; TitleContext = KeyContext.None; ForgetSponsors(); }
         states.Set(Scoreboard(kind) ? ShowStates.ClockVisible : ShowStates.Overlay, "aus", kind);
         Changed?.Invoke();
     }
@@ -141,6 +151,9 @@ public sealed class KeyRunner(
             return;
         }
         await led.SendAsync(Templates.Expand(command, ctx, payload.Game, live), stop);
+        LedOnAir = ctx.Player is { } player ? $"{name}\n{player.Display} {player.Name}" : name;
+        LedShown = name;
+        LedContext = ctx;
         states.Set(ShowStates.Led, "läuft", name);
         if (name.Equals("sponsoren", StringComparison.OrdinalIgnoreCase)) states.Set(ShowStates.Sponsors, "an", name);
         Changed?.Invoke();
@@ -153,6 +166,9 @@ public sealed class KeyRunner(
         if (!payload.Hall.Offers.Led) return;
         animator?.CancelReturn();
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
+        LedOnAir = "";
+        LedShown = "";
+        LedContext = KeyContext.None;
         states.Set(ShowStates.Led, "aus", "gestoppt");
         states.Set(ShowStates.Sponsors, "aus", "gestoppt");
         Changed?.Invoke();
@@ -167,6 +183,9 @@ public sealed class KeyRunner(
         if (payload.Hall.LedCommand(screen) is not { Length: > 0 })
         {
             log.LogWarning("Keine LED-Vorlage für das Standardbild {Event}", screen);
+            LedOnAir = "";
+            LedShown = "";
+            LedContext = KeyContext.None;
             states.Set(ShowStates.Led, "aus", "PANIC");
             Changed?.Invoke();
             return;
@@ -176,6 +195,14 @@ public sealed class KeyRunner(
 
     public Task ShowPlayerOnLedAsync(KeyContext ctx, CancellationToken stop) =>
         PlayerLedAsync(PlayerLed(ctx.Event), ctx, stop);
+
+    // A clip of the whole team (the opponent's own goal); there is no older LED way for it.
+    public async Task ShowTeamOnLedAsync(KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led) return;
+        if (!await AnimateAsync(ctx with { Player = null }, stop))
+            Fail($"Für «{ctx.Event}» liegt noch kein Clip bereit, bitte die fehlenden Clips erzeugen");
+    }
 
     public Task ShowAssistOnLedAsync(KeyContext ctx, CancellationToken stop) =>
         PlayerLedAsync(Offered(AssistPlaylist, PlayerPlaylist, EntryPlaylist), ctx, stop);
@@ -212,7 +239,8 @@ public sealed class KeyRunner(
         if (animator is null) return false;
         try
         {
-            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop);
+            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop,
+                afterRunning: ctx.Event.Equals(AssistPlaylist, StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -220,6 +248,41 @@ public sealed class KeyRunner(
             Failed?.Invoke(e.Message);
             return false;
         }
+    }
+
+    // A picture or clip from the LED media: it stays on the wall until the next LED action or a reset.
+    async Task MediumAsync(string? target, KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led) return;
+        var id = target is { Length: > 0 } t && t.StartsWith(KeyActions.MediumPrefix, StringComparison.OrdinalIgnoreCase)
+            ? t[KeyActions.MediumPrefix.Length..]
+            : target ?? "";
+        if (payload.MediumOf(id) is not { } medium)
+        {
+            Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
+            return;
+        }
+        if (animator is null)
+        {
+            Fail("LED-Medien brauchen die NDI-Ausgabe des Agenten");
+            return;
+        }
+        try
+        {
+            await animator.ShowMediumAsync(medium, screen => LedAsync(screen, ctx, stop), stop);
+            states.Set(ShowStates.Led, "läuft", medium.Name);
+            Changed?.Invoke();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"«{medium.Name}» ging nicht an die LED-Wand: {e.Message}");
+        }
+    }
+
+    void Fail(string message)
+    {
+        log.LogWarning("{Message}", message);
+        Failed?.Invoke(message);
     }
 
     async Task PlayerLedAsync(string playlist, KeyContext ctx, CancellationToken stop)
@@ -319,6 +382,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedStop:
                 await LedStopAsync(stop);
+                break;
+            case KeyActions.LedMedium:
+                await MediumAsync(step.Target, ctx, stop);
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);

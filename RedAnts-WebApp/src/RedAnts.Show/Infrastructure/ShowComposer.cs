@@ -7,6 +7,8 @@ using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Games.Infrastructure;
 using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.Halls.Infrastructure;
+using RedAnts.Show.Features.LedMedia;
+using RedAnts.Show.Features.LedMedia.Infrastructure;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.Music.Infrastructure;
 using RedAnts.Show.Features.Players;
@@ -43,6 +45,8 @@ public sealed class ShowComposer : IComposer
         builder.Services.AddSingleton<IRosterRepository, RosterRepository>();
         builder.Services.AddScoped<IRosterMedia, UmbracoRosterMedia>();
         builder.Services.AddScoped<ILedPreviews, UmbracoLedPreviews>();
+        builder.Services.AddSingleton<ILedMediaRepository, LedMediaRepository>();
+        builder.Services.AddScoped<ILedMediaFiles, UmbracoLedMediaFiles>();
         builder.Services.AddSingleton<IAgentConnections, AgentConnections>();
         builder.Services.AddSingleton<IAgentReports, AgentReports>();
         builder.Services.AddSingleton<IAgentChannel, AgentChannel>();

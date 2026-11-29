@@ -1,5 +1,6 @@
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
+using RedAnts.Show.Features.LedMedia;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.Players;
 using RedAnts.Show.Domain;
@@ -17,6 +18,8 @@ public sealed class AgentSync(
     ITabBoardRepository boards,
     IRosterRepository rosters,
     IRosterMedia rosterMedia,
+    ILedMediaRepository ledMedia,
+    ILedMediaFiles ledFiles,
     IAgentChannel channel,
     IAgentConnections connections)
 {
@@ -34,7 +37,18 @@ public sealed class AgentSync(
             LedTemplates = show.Led,
             Decks = board.Decks.Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync());
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync(), await MediaAsync());
+    }
+
+    private async Task<IReadOnlyList<LedMediumPayload>> MediaAsync()
+    {
+        var library = await ledMedia.GetAsync();
+        if (library.Items.Count == 0) return [];
+        var urls = await ledFiles.UrlsAsync(library.Items.Select(m => m.File).Distinct().ToList());
+        return library.Items
+            .Where(m => urls.ContainsKey(m.File))
+            .Select(m => new LedMediumPayload(m.Id, m.Name, m.Kind, urls[m.File]))
+            .ToList();
     }
 
     private async Task<RosterPayload> RosterAsync()

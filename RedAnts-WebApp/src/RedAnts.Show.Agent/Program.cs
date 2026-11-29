@@ -15,7 +15,8 @@ var stored = AgentConfig.Load();
 var config = stored.WithArgs(args);
 if (config != stored) config.Save();
 var hostArgs = args.Where(arg => arg != AgentConfig.ChooseHall).ToArray();
-if (args.Contains(AgentConfig.ChooseHall) || !config.IsComplete)
+var hallChosen = args.Contains(AgentConfig.ChooseHall) || !config.IsComplete;
+if (hallChosen)
 {
     if (await HallChooser.RunAsync(config, hostArgs) is not { } chosen) return 0;
     config = chosen;
@@ -56,6 +57,8 @@ builder.Services.AddSingleton<MusicCache>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MusicCache>());
 builder.Services.AddSingleton<RosterPictures>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RosterPictures>());
+builder.Services.AddSingleton<LedMediaFiles>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<LedMediaFiles>());
 builder.Services.AddSingleton<ClipLibrary>();
 builder.Services.AddSingleton<ClipCatalog>();
 builder.Services.AddSingleton<ClipRenderer>();
@@ -67,6 +70,7 @@ builder.Services.AddSingleton<StatusReporter>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<StatusReporter>());
 
 var app = builder.Build();
+if (hallChosen) app.Services.GetRequiredService<TabSession>().Stop();
 if (clockOnOwnPort) app.UseClockRoot(config.ClockPort);
 app.UseAntiforgery();
 app.UseBoardGate(config.BoardPassword, $"Halle {config.HallId}");
@@ -102,6 +106,7 @@ app.MapCompanionDownload();
 
 var animator = app.Services.GetRequiredService<LedAnimator>();
 animator.Open();
+app.Services.GetRequiredService<PayloadStore>().Changed += animator.Open;
 var clips = app.Services.GetRequiredService<ClipLibrary>();
 var clipBuilder = app.Services.GetRequiredService<ClipBuilder>();
 
@@ -124,8 +129,13 @@ app.MapGet("/animation/file/{name}", (string name) =>
 {
     if (name.IndexOfAny(['/', '\\']) >= 0 || name.Contains("..")) return Results.NotFound();
     var file = Path.Combine(RosterPictures.Folder, name);
+    if (!File.Exists(file)) file = Path.Combine(DeckIcons.Dir, name);
     return File.Exists(file) ? Results.File(file, ImageType(file)) : Results.NotFound();
 });
+
+app.MapGet("/animation/wall/{since:long}", (long since) => animator.OnWall is { } wall && File.Exists(wall.File)
+    ? Results.File(wall.File, wall.Clip ? "video/mp4" : ImageType(wall.File), enableRangeProcessing: true)
+    : Results.NotFound());
 
 app.MapGet("/animation/status", () => Results.Json(new
 {

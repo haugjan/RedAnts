@@ -49,7 +49,7 @@ public class GameFromAgentTests
     {
         public Task SyncAsync(string hallId, AgentPayload payload) => Task.CompletedTask;
         public Task PanicAsync(string hallId) => Task.CompletedTask;
-        public Task BoardAsync(string hallId, string league, string tab) => Task.CompletedTask;
+        public Task BoardAsync(string hallId, string league, string tab, bool icons) => Task.CompletedTask;
         public void Register(AgentConnection connection) { }
         public string? Remove(string connectionId) => null;
         public bool IsConnected(string hallId) => false;
@@ -72,6 +72,16 @@ public class GameFromAgentTests
             Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
     }
 
+    private sealed class NoMedia : RedAnts.Show.Features.LedMedia.ILedMediaRepository, RedAnts.Show.Features.LedMedia.ILedMediaFiles
+    {
+        public Task<LedMediaLibrary> GetAsync() => Task.FromResult(LedMediaLibrary.Empty);
+        public Task SaveAsync(LedMediaLibrary library) => Task.CompletedTask;
+        public Task<string> ImportAsync(string fileName, Stream content) => Task.FromResult("");
+        public (int Width, int Height)? SizeOf(Stream picture) => null;
+        public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+    }
+
     private static Game Loaded() =>
         Game.Manual("4711", "Red Ants – Piranha") with { Commentator1 = "alt" };
 
@@ -81,7 +91,7 @@ public class GameFromAgentTests
         var games = new Games(Loaded());
         var halls = new Halls(hall);
         var silent = new Silent();
-        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), new NoRoster(), new NoRoster(), silent, silent);
+        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), new NoRoster(), new NoRoster(), new NoMedia(), new NoMedia(), silent, silent);
         return (new SaveGameFromAgent.Handler(halls, games, sync, NullLogger<SaveGameFromAgent.Handler>.Instance), games);
     }
 

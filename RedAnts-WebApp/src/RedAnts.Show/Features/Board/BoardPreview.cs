@@ -254,6 +254,8 @@ public sealed record BoardPreview(
         SpecialKey.GuestLogo when functions.Led => WithLed("gast", Teams.Away),
         SpecialKey.OverlayToggle when functions.Livestream => this with { Title = null },
         SpecialKey.ClockToggle when functions.Livestream => this with { Scoreboard = !Scoreboard },
+        SpecialKey.LedReset when functions.Led => this with { Led = null, LedText = "" },
+        SpecialKey.VmixReset when functions.Livestream => this with { Title = null },
         _ => this,
     };
 

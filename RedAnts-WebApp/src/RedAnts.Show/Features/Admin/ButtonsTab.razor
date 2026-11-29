@@ -2,6 +2,7 @@
 @using RedAnts.Show.Features.Setup
 @inject GetMusic.Handler MusicQuery
 @inject GetShowSetup.Handler SetupQuery
+@inject RedAnts.Show.Features.LedMedia.GetLedMedia.Handler MediaQuery
 
 <section class="sa-card">
     <h2>Buttons <StatusLine Text="@Status" IsError="@StatusIsError" /></h2>
@@ -114,7 +115,7 @@
 
                 <h4>Aktion</h4>
                 <ButtonActionFields Action="current.Action" ActionChanged="a => Change(b => b with { Action = a })"
-                                    Music="_music" Titles="_titles" Led="_led" />
+                                    Music="_music" Titles="_titles" Led="_led" Media="_media" />
 
                 <h4>Ligen</h4>
                 @if (Board.Leagues.Count == 0)
@@ -170,7 +171,7 @@
                                 @if (variant is not null)
                                 {
                                     <ButtonActionFields Action="variant" ActionChanged="a => SetVariant(leagueId, a)"
-                                                        Music="_music" Titles="_titles" Led="_led" />
+                                                        Music="_music" Titles="_titles" Led="_led" Media="_media" />
                                 }
                                 else
                                 {
@@ -224,6 +225,7 @@
     private IReadOnlyList<MusicItem> _music = [];
     private IReadOnlyList<OverlayTitle> _titles = [];
     private IReadOnlyList<LedTemplate> _led = [];
+    private IReadOnlyList<LedMedium> _media = [];
     private List<BoardButton> _buttons = [];
     private string? _selectedId;
     private string _search = "";
@@ -241,6 +243,7 @@
         var setup = await SetupQuery.HandleAsync(new GetShowSetup.Query());
         _titles = setup.Titles;
         _led = setup.Led;
+        _media = (await MediaQuery.HandleAsync(new RedAnts.Show.Features.LedMedia.GetLedMedia.Query())).Library.Items;
         await base.OnInitializedAsync();
     }
 

@@ -5,7 +5,7 @@ using RedAnts.Show.Agent.Cloud;
 namespace RedAnts.Show.Agent;
 
 public sealed record AgentConfig(string CloudUrl = "", string HallId = "", string Key = "", int DeckPort = 5150, string Bind = "localhost", string BoardPassword = "", string CloudPassword = "", string HallName = "", int ClockPort = 80,
-    bool Animations = false, string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "")
+    string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "")
 {
     public const string DefaultCloud = "https://show.redants.ch";
 

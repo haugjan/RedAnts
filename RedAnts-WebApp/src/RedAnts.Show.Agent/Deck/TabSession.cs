@@ -3,7 +3,8 @@ using RedAnts.Show.Agent.Cloud;
 
 namespace RedAnts.Show.Agent.Deck;
 
-public sealed record TabState(bool Active = false, string League = "", string Tab = "");
+// Icons false: keys show only their label, drawn much larger (chosen when the board starts).
+public sealed record TabState(bool Active = false, string League = "", string Tab = "", bool Icons = true);
 
 public sealed class TabSession
 {
@@ -61,11 +62,15 @@ public sealed class TabSession
         get { lock (_gate) return _state; }
     }
 
-    public void Start(string league) => Set(new TabState(true, league, Board?.Tabs.FirstOrDefault()?.Id ?? ""));
+    public bool Icons => State.Icons;
+
+    public void Start(string league) => Set(State with { Active = true, League = league, Tab = Board?.Tabs.FirstOrDefault()?.Id ?? "" });
 
     public void Stop() => Set(State with { Active = false });
 
-    public void Follow(string league, string tab) => Set(new TabState(true, league, tab));
+    public void Follow(string league, string tab) => Set(State with { Active = true, League = league, Tab = tab });
+
+    public void ShowIcons(bool icons) => Set(State with { Icons = icons });
 
     public void Choose(string tab) => Set(State with { Tab = tab });
 

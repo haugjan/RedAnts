@@ -49,6 +49,7 @@
                     <label class="sa-check"><input type="checkbox" @bind="_led" @bind:after="Touch" /> LED-Wand</label>
                     <label class="sa-check"><input type="checkbox" @bind="_light" @bind:after="Touch" /> Lichtshow</label>
                     <label class="sa-check"><input type="checkbox" @bind="_players" @bind:after="Touch" /> Spielerinnen</label>
+                    <label class="sa-check"><input type="checkbox" @bind="_animations" @bind:after="Touch" /> Spielerinnen als Animation über NDI auf die LED-Wand</label>
                 </div>
                 <p class="sa-hint">
                     Ohne <strong>Spielerinnen</strong> fragt keine Taste mehr nach einer Person: Tor und Strafe spielen
@@ -172,7 +173,7 @@
     private string _newId = "", _newName = "";
     private string _name = "", _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
     private int _teamId, _season, _vmixPort, _sednaPort, _clockPort, _periodMinutes;
-    private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden;
+    private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden, _animations;
     private string _breakSound = "";
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
     private bool _sponsorOnGoal = true, _sponsorOnPenalty = true, _sponsorOnName = true, _sponsorOnBestPlayer = true;
@@ -208,6 +209,7 @@
         _led = Hall.Offers.Led;
         _light = Hall.Offers.Light;
         _players = Hall.Offers.Players;
+        _animations = Hall.PlayerAnimations;
         _hidden = Hall.Hidden;
         _screen = Hall.DefaultScreen;
         _breakSound = Hall.BreakMusicId;
@@ -248,6 +250,7 @@
         },
         Offered = new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players),
         Hidden = _hidden,
+        PlayerAnimations = _animations,
         DefaultScreen = _screen.Trim(),
         BreakMusicId = _breakSound,
         Sponsors = PersonalSponsors.Parse(_sponsorCounts) with

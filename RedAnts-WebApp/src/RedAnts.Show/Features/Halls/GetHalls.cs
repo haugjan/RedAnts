@@ -2,7 +2,7 @@ using RedAnts.Show.Features.Agents;
 
 namespace RedAnts.Show.Features.Halls;
 
-public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool MusicOnly = false, bool Hidden = false);
+public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool MusicOnly = false, bool Hidden = false, bool Players = true);
 
 public static class GetHalls
 {

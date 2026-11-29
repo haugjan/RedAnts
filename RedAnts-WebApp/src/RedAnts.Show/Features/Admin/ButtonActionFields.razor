@@ -118,6 +118,16 @@
                         }
                     </select>
                 }
+                else if (step.Action == KeyActions.LedMedium)
+                {
+                    <select class="sa-input" value="@(step.Target ?? "")" @onchange="e => SetStep(index, s => s with { Target = Blank(e.Value) })">
+                        <option value="">Bild oder Clip wählen</option>
+                        @foreach (var (value, label) in MediaChoices(step.Target))
+                        {
+                            <option value="@value">@label</option>
+                        }
+                    </select>
+                }
                 <button class="sa-btn small" title="nach oben" disabled="@(index == 0)" @onclick="() => MoveStep(index, -1)">↑</button>
                 <button class="sa-btn small" title="nach unten" disabled="@(index == Action.Sequence.Count - 1)" @onclick="() => MoveStep(index, 1)">↓</button>
                 <button class="sa-btn small danger" title="Befehl entfernen" @onclick="() => RemoveStep(index)">✕</button>
@@ -149,6 +159,7 @@
     [Parameter] public IReadOnlyList<MusicItem> Music { get; set; } = [];
     [Parameter] public IReadOnlyList<OverlayTitle> Titles { get; set; } = [];
     [Parameter] public IReadOnlyList<LedTemplate> Led { get; set; } = [];
+    [Parameter] public IReadOnlyList<LedMedium> Media { get; set; } = [];
 
     private Task Set(Func<ButtonAction, ButtonAction> change) => ActionChanged.InvokeAsync(change(Action));
 
@@ -204,6 +215,9 @@
 
     private IReadOnlyList<(string Value, string Label)> LedChoices(string? current) =>
         Choices(Led.Select(led => ("led:" + led.Event, $"{led.Event} · {Playlist(led.Command)}")), current);
+
+    private IReadOnlyList<(string Value, string Label)> MediaChoices(string? current) =>
+        Choices(Media.Select(m => (KeyActions.MediumPrefix + m.Id, $"{m.Name} · {LedMediaKinds.Label(m.Kind)}")), current);
 
     private static IReadOnlyList<(string Value, string Label)> Choices(IEnumerable<(string Value, string Label)> known, string? current)
     {
