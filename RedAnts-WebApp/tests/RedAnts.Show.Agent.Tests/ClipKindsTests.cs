@@ -9,7 +9,8 @@ public class ClipKindsTests
     {
         var clips = ClipKinds.For(home: true).ToList();
 
-        Assert.Equal(8, clips.Count);
+        Assert.Equal(9, clips.Count);
+        Assert.Contains((ClipKinds.SquadHome, ""), clips);
         Assert.Contains((ClipKinds.Goal, ""), clips);
         Assert.Contains((ClipKinds.Assist, ""), clips);
         Assert.Contains((ClipKinds.PenaltyHome, "match"), clips);
@@ -20,7 +21,8 @@ public class ClipKindsTests
     {
         var clips = ClipKinds.For(home: false).ToList();
 
-        Assert.Equal(7, clips.Count);
+        Assert.Equal(8, clips.Count);
+        Assert.Contains((ClipKinds.SquadAway, ""), clips);
         Assert.Contains((ClipKinds.GoalAgainst, ""), clips);
         Assert.DoesNotContain(clips, clip => clip.Clip == ClipKinds.Assist);
     }
@@ -32,6 +34,7 @@ public class ClipKindsTests
     [InlineData("penalty", false, "", ClipKinds.PenaltyAway, "2")]
     [InlineData("bestplayer", false, "", ClipKinds.BestAway, "")]
     [InlineData("3", true, "", ClipKinds.SixHome, "")]
+    [InlineData("kader", false, "", ClipKinds.SquadAway, "")]
     public void An_occasion_picks_its_clip(string occasion, bool home, string penalty, string clip, string expectedPenalty)
     {
         Assert.Equal((clip, expectedPenalty), ClipKinds.Of(occasion, home, penalty));

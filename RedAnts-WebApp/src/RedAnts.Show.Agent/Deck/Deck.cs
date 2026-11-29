@@ -768,12 +768,15 @@ public sealed class Deck
 
     public const string OpeningEvent = "einlauf";
 
+    public const string SquadEvent = "kader";
+
     static readonly (string Label, string Event)[] LedOccasions =
     [
         ("Tor", GoalEvent),
         ("Assist", AssistEvent),
         ("Strafe", "penalty"),
         ("Opening", OpeningEvent),
+        ("Kader", SquadEvent),
     ];
 
     const string GoalEvent = "goal";
@@ -813,7 +816,7 @@ public sealed class Deck
         if (SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Event == GoalEvent)
             Open(deckId, flow with { Event = AssistEvent, Title = $"Assist {Team(flow.Side)}", Scorer = player, Entry = "" });
         else if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
-        else if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
+        else if (flow.Event is OpeningEvent or SquadEvent) Open(deckId, flow with { Entry = "" });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
     }
 
