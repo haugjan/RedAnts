@@ -6,8 +6,9 @@ namespace RedAnts.Show.Agent.Animations;
 public sealed class NdiOutput : IAsyncDisposable
 {
     const int IdleRate = 5;
+    public const int SignalHeight = 1080;
     const int Width = ClipRenderer.Width;
-    const int Height = ClipRenderer.Height;
+    const int Height = SignalHeight;
 
     readonly ILogger log;
     readonly IntPtr name;

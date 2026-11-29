@@ -42,11 +42,15 @@ internal sealed class ClipPlayback
             RateN = reader.RateN;
             RateD = reader.RateD;
             var produced = 0;
+            var height = Math.Max(reader.Height, NdiOutput.SignalHeight);
+            var bytes = reader.Width * height * 3 / 2;
+            var decoded = height == reader.Height ? null : new byte[reader.FrameBytes];
             while (!cancel.IsCancellationRequested)
             {
-                var data = spare.TryTake(out var reused) && reused.Length == reader.FrameBytes ? reused : new byte[reader.FrameBytes];
-                if (!reader.Read(data)) break;
-                var frame = new NdiFrame(data, reader.Width, reader.Height);
+                var data = spare.TryTake(out var reused) && reused.Length == bytes ? reused : Nv12Pixels.Black(reader.Width, height);
+                if (decoded is null ? !reader.Read(data) : !reader.Read(decoded)) break;
+                if (decoded is not null) Nv12Pixels.PlaceOnTop(decoded, reader.Height, data, height, reader.Width);
+                var frame = new NdiFrame(data, reader.Width, height);
                 if (produced == 0) First = frame.Copy();
                 frames.Add(frame, cancel.Token);
                 if (++produced == Prebuffer) ready.TrySetResult();

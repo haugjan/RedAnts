@@ -10,6 +10,12 @@ internal static unsafe class Nv12Pixels
         return frame;
     }
 
+    public static void PlaceOnTop(byte[] source, int sourceHeight, byte[] target, int targetHeight, int width)
+    {
+        source.AsSpan(0, width * sourceHeight).CopyTo(target);
+        source.AsSpan(width * sourceHeight, width * sourceHeight / 2).CopyTo(target.AsSpan(width * targetHeight));
+    }
+
     public static void FromBgra(byte* source, byte[] target, int width, int height)
     {
         var bgra = (IntPtr)source;
