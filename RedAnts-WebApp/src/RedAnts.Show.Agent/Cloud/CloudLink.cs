@@ -4,7 +4,7 @@ using RedAnts.Show.Agent.Keys;
 
 namespace RedAnts.Show.Agent.Cloud;
 
-public sealed class CloudLink(AgentConfig config, PayloadStore payload, Deck.Deck deck, ILogger<CloudLink> log) : BackgroundService
+public sealed class CloudLink(AgentConfig config, PayloadStore payload, Deck.Deck deck, Deck.TabSession tabs, ILogger<CloudLink> log) : BackgroundService
 {
     static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
@@ -26,8 +26,7 @@ public sealed class CloudLink(AgentConfig config, PayloadStore payload, Deck.Dec
         hub.On("Panic", async () => await deck.PanicAsync(CancellationToken.None));
         hub.On<string, int>("Press", async (deckId, number) => await deck.PressAsync(deckId, number));
         hub.On<string>("Musik", async musicId => await deck.ToggleMusicAsync(musicId));
-        hub.On<string, object>("View", deckId => deck.View(deckId));
-        hub.On<string, long, object>("ViewSince", (deckId, since) => deck.View(deckId, since));
+        hub.On<string, string>("Bord", (league, tab) => tabs.Follow(league, tab));
         hub.Reconnecting += e =>
         {
             Fault = e?.Message ?? "Verbindung unterbrochen";

@@ -59,11 +59,10 @@
                     <option value="@league.Id">@league.Name</option>
                 }
             </select>
-            <button class="tab quiet" @onclick="Tabs.Stop" title="Zurück zum bisherigen Bord">Bisheriges Bord</button>
         }
         else
         {
-            <span class="tabhint">Neues Tab-Bord</span>
+            <span class="tabhint">Bord nicht gestartet</span>
             <select class="league" @bind="_league" title="Liga">
                 @foreach (var league in tabBoard.Leagues)
                 {

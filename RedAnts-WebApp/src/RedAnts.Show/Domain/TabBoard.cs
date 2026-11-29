@@ -305,9 +305,9 @@ public sealed record TabBoard(
 
 public static class BoardCompiler
 {
-    public static Deck Compile(this TabBoard board, BoardDeck deck, string tab, string league, string? id = null) =>
+    public static Deck Compile(this TabBoard board, BoardDeck deck, string tab, string league) =>
         new(
-            id ?? deck.Id,
+            deck.Id,
             deck.Name,
             deck.Columns,
             deck.Rows,
@@ -326,8 +326,8 @@ public static class BoardCompiler
     public static bool Drives(this TabBoard board, BoardDeck deck, string tab) =>
         board.LayoutOf(deck, tab).ButtonIds.Any() || (deck.Fixed?.ButtonIds.Any() ?? false);
 
-    public static BoardDeck? DeckFitting(this TabBoard board, Deck deck) =>
-        board.Decks.FirstOrDefault(d => d.Columns == deck.Columns && d.Rows == deck.Rows);
+    public static Deck Waiting(BoardDeck deck) =>
+        new(deck.Id, deck.Name, deck.Columns, deck.Rows, [Deck.Empty(DeckPage.HomeId, "Bord nicht gestartet")], deck.Panic, deck.Back);
 
     private static DeckKey ToKey(ResolvedKey key) => new(
         key.Number,

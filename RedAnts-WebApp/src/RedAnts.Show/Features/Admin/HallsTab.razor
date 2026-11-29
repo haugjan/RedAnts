@@ -1,8 +1,6 @@
 @inherits HallTab
 @using RedAnts.Show.Features.Music
-@using RedAnts.Show.Features.Setup
 @inject GetMusic.Handler MusicQuery
-@inject GetShowSetup.Handler SetupQuery
 @inject GetHalls.Handler HallsQuery
 @inject CreateHall.Handler HallCreation
 @inject RenewAgentKey.Handler KeyRenewal
@@ -63,18 +61,6 @@
                     Eine ausgeblendete Halle bleibt vollständig erhalten und hier bearbeitbar, erscheint aber nicht mehr
                     in der Hallenauswahl des Bords.
                 </p>
-
-                <h3>Decks dieser Halle</h3>
-                <p class="sa-hint">Die Decks selbst stehen unter Decks und gelten für alle Hallen. Ohne Auswahl bietet die Halle alle an.</p>
-                <div class="sa-offer">
-                    @foreach (var deck in _library)
-                    {
-                        <label class="sa-check">
-                            <input type="checkbox" checked="@_deckIds.Contains(deck.Id)" @onchange="e => ToggleDeck(deck.Id, e.Value is true)" />
-                            @deck.Name
-                        </label>
-                    }
-                </div>
 
                 @if (_sound)
                 {
@@ -191,15 +177,12 @@
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
     private bool _sponsorOnGoal = true, _sponsorOnPenalty = true, _sponsorOnName = true, _sponsorOnBestPlayer = true;
     private IReadOnlyList<MusicItem> _sounds = [];
-    private IReadOnlyList<Deck> _library = [];
-    private HashSet<string> _deckIds = new(StringComparer.OrdinalIgnoreCase);
 
     private string BaseUrl => new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
 
     protected override async Task OnInitializedAsync()
     {
         _sounds = await MusicQuery.HandleAsync(new GetMusic.Query());
-        _library = (await SetupQuery.HandleAsync(new GetShowSetup.Query())).DeckLibrary;
         await base.OnInitializedAsync();
         await ReloadListAsync();
     }
@@ -237,17 +220,7 @@
         _sponsorOnPenalty = sponsors.OnPenalty;
         _sponsorOnName = sponsors.OnName;
         _sponsorOnBestPlayer = sponsors.OnBestPlayer;
-        _deckIds = Hall.DeckIds is { Count: > 0 } chosen
-            ? chosen.ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : _library.Select(deck => deck.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return Task.CompletedTask;
-    }
-
-    private void ToggleDeck(string id, bool wanted)
-    {
-        if (wanted) _deckIds.Add(id);
-        else _deckIds.Remove(id);
-        Touch();
     }
 
     private async Task ReloadListAsync()
@@ -277,7 +250,6 @@
         Hidden = _hidden,
         DefaultScreen = _screen.Trim(),
         BreakMusicId = _breakSound,
-        DeckIds = _library.Select(deck => deck.Id).Where(_deckIds.Contains).ToList(),
         Sponsors = PersonalSponsors.Parse(_sponsorCounts) with
         {
             HomeFolder = _sponsorHome.Trim(),

@@ -14,7 +14,9 @@ public class TabBoardTests
     static DeckLayout Page(string label, params DeckKey[] keys) =>
         new(DeckId, "XL", 4, 2, [new DeckPage(DeckPage.HomeId, label, null, keys)]);
 
-    static readonly DeckLayout Classic = Page("Startseite", new DeckKey(1, KeyKinds.Music, "Alt", MusicId: "alt"));
+    static readonly DeckLayout Waiting = Page("Bord nicht gestartet");
+
+    const string StartHint = "Bord\nstarten";
 
     static TabDeckVariant Variant(string league, string tab, string label) =>
         new(DeckId, league, tab, Page(tab, new DeckKey(1, KeyKinds.Music, label, MusicId: label)));
@@ -33,7 +35,7 @@ public class TabBoardTests
     static (Deck.Deck Deck, TabSession Tabs) Build(TabBoardPayload? board = null)
     {
         var store = new PayloadStore(NullLogger<PayloadStore>.Instance);
-        var hall = Hall.Offline with { Id = "win4", Name = "Win4", Decks = [Classic] };
+        var hall = Hall.Offline with { Id = "win4", Name = "Win4", Decks = [Waiting] };
         store.Apply(new AgentPayload(hall, Game.None, DateTimeOffset.Now, [], board ?? Board));
         var tabs = new TabSession(store, null);
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
@@ -46,11 +48,11 @@ public class TabBoardTests
     static string FirstLabel(Deck.Deck deck) => deck.Slots(DeckId).First(s => s.Number == 1).Label;
 
     [Fact]
-    public void Until_the_board_is_started_the_deck_stays_as_it_was()
+    public void Until_the_board_is_started_the_deck_asks_for_it()
     {
         var (deck, _) = Build();
 
-        Assert.Equal("Alt", FirstLabel(deck));
+        Assert.Equal(StartHint, FirstLabel(deck));
     }
 
     [Fact]
@@ -77,25 +79,36 @@ public class TabBoardTests
     }
 
     [Fact]
-    public void Stopping_brings_the_previous_deck_back()
+    public void Stopping_asks_for_the_board_again()
     {
         var (deck, tabs) = Build();
         tabs.Start("lupl");
 
         tabs.Stop();
 
-        Assert.Equal("Alt", FirstLabel(deck));
+        Assert.Equal(StartHint, FirstLabel(deck));
     }
 
     [Fact]
-    public void A_cloud_without_tabs_leaves_the_deck_alone()
+    public void A_cloud_without_tabs_leaves_the_deck_empty()
     {
         var (deck, tabs) = Build(Board with { Variants = [] });
 
         tabs.Start("lupl");
 
         Assert.False(tabs.Active);
-        Assert.Equal("Alt", FirstLabel(deck));
+        Assert.Equal("", FirstLabel(deck));
+    }
+
+    [Fact]
+    public void The_web_board_starts_the_deck_on_its_league_and_tab()
+    {
+        var (deck, tabs) = Build();
+
+        tabs.Follow("u21", "spiel");
+
+        Assert.True(tabs.Active);
+        Assert.Equal("Tor U21", FirstLabel(deck));
     }
 
     [Fact]

@@ -28,10 +28,10 @@ public static class TabBoardStart
         (Rennweg, ["rennweg-ipad"]),
     ];
 
-    public static TabBoard Build(ShowSetup show, IReadOnlyDictionary<string, Hall> halls, IReadOnlyList<(string Id, string Name)>? music = null)
+    public static TabBoard Build(IReadOnlyList<Deck> decks, IReadOnlyDictionary<string, Hall> halls, IReadOnlyList<(string Id, string Name)>? music = null)
     {
-        var buttons = TransportButtons().Concat(ButtonsFrom(show)).ToList();
-        return TabBoardPhases.Arrange(new TabBoard(Venues(halls), Leagues, buttons, [], Decks(show)), music ?? []);
+        var buttons = TransportButtons().Concat(ButtonsFrom(decks)).ToList();
+        return TabBoardPhases.Arrange(new TabBoard(Venues(halls), Leagues, buttons, [], Decks(decks)), music ?? []);
     }
 
     public static IReadOnlyList<League> Leagues { get; } =
@@ -88,10 +88,10 @@ public static class TabBoardStart
 
     private sealed record Source(DeckKey Key, string Label, string? League, string Category, ButtonAction Action);
 
-    private static IEnumerable<BoardButton> ButtonsFrom(ShowSetup show)
+    private static IEnumerable<BoardButton> ButtonsFrom(IReadOnlyList<Deck> decks)
     {
-        var sources = show.DeckLibrary
-            .SelectMany(deck => show.PagesOf(deck))
+        var sources = decks
+            .SelectMany(deck => deck.Pages)
             .SelectMany(page => page.Keys.Select(key => (page, key)))
             .Where(pair => ButtonAction.Kinds.Contains(pair.key.Kind))
             .Where(pair => !(pair.key.Kind == KeyKinds.Special && Transport.Contains(pair.key.Special)))
@@ -198,10 +198,10 @@ public static class TabBoardStart
         catch (ValidationException) { return false; }
     }
 
-    private static IReadOnlyList<BoardDeck> Decks(ShowSetup show)
+    private static IReadOnlyList<BoardDeck> Decks(IReadOnlyList<Deck> decks)
     {
-        var xl = show.DeckLibrary.FirstOrDefault(d => d.Columns == 8 && d.Rows == 4);
-        var mk2 = show.DeckLibrary.FirstOrDefault(d => d.Columns == 5 && d.Rows == 3);
+        var xl = decks.FirstOrDefault(d => d.Columns == 8 && d.Rows == 4);
+        var mk2 = decks.FirstOrDefault(d => d.Columns == 5 && d.Rows == 3);
         var tabs = new BoardDeck(XlDeck, "Streamdeck XL (Tabs)", 8, 4, FollowsTab: true,
             PanicKey: xl?.PanicKey ?? 0, BackKey: xl?.BackKey ?? 0);
         tabs = tabs with { Fixed = TransportLayer(tabs) };

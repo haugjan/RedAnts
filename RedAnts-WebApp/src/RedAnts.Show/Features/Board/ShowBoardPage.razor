@@ -1,259 +1,432 @@
 @using RedAnts.Show.Domain
 @using RedAnts.Show.Features.Agents
+@using RedAnts.Show.Features.Games
 @using RedAnts.Show.Features.Halls
 @using RedAnts.Show.Features.Music
-@using RedAnts.Show.Features.Setup
-@implements IAsyncDisposable
-@inject GetHalls.Handler HallsQuery
-@inject GetHall.Handler HallQuery
-@inject GetShowSetup.Handler SetupQuery
-@inject GetAgentPresence.Handler Presence
-@inject GetDeckView.Handler DeckQuery
+@using RedAnts.Show.Features.TabBoards
+@implements IDisposable
+@inject GetTabBoard.Handler BoardQuery
 @inject GetMusic.Handler MusicQuery
-@inject PressDeckKey.Handler KeyPress
-@inject PlayHallMusic.Handler MusicPlay
-@inject PanicHall.Handler Panic
-@inject NavigationManager Navigation
+@inject GetGames.Handler GamesQuery
+@inject GetGame.Handler GameQuery
+@inject GetHalls.Handler HallsQuery
+@inject SwitchHallBoard.Handler HallBoard
 @inject IJSRuntime JS
-@inject ShowBoardFeed Feed
-@inject ShowBoardMusic Playback
 
 <div class="hb">
 <header class="bar">
-    @if (_halls.Count > 1)
+    @if (_started)
     {
-        <select class="pick" @bind="_hallId" @bind:after="SwitchAsync">
-            @foreach (var row in _halls)
-            {
-                <option value="@row.Id">@row.Name</option>
-            }
-        </select>
+        <button class="hall tw-change" @onclick="() => _started = false" title="Zurück zum Anfang: Halle, Liga und Funktionen neu wählen">@VenueName · @LeagueName ▾</button>
     }
     else
     {
-        <span class="hall">@(_hall?.Name ?? "keine Halle")</span>
-    }
-    <span class="lamp @(Connected ? "on" : "off")" title="@(Connected ? "Agent verbunden" : "kein Agent")"></span>
-    @if (_hall?.Offers.Clock == true)
-    {
-        <span class="score">@Score(true) : @Score(false)</span>
-        <span class="time">@Time()</span>
-        <span class="period">@Period()</span>
+        <span class="hall">Show Bord</span>
     }
     <span class="spacer"></span>
-    @foreach (var state in DefaultStates.All.Where(s => Offered(s.Id)))
+    @if (_started)
     {
-        var value = StateValue(state);
-        <span class="pill @(state.IsOn(value) ? "on" : "")" @key="state.Id">@state.Name: @value</span>
+        <span class="pill @(_followed ? "on" : "")" title="@(_followed ? "Die Streamdecks der Halle zeigen dieselbe Belegung" : "In dieser Halle ist kein Agent verbunden")">Streamdeck @(_followed ? "✓" : "–")</span>
     }
-    @if (_hall is not null)
+    @if (HallId is not null)
     {
         <button class="setup @(_setup ? "on" : "")" @onclick="() => _setup = !_setup" title="Spieltag und Spielkonfiguration">⚙ Spiel</button>
     }
-    <button class="panic" @onclick="PanicAsync">PANIC</button>
+    @if (_started)
+    {
+    @if (_board.Decks.Count > 1)
+    {
+        <select class="pick" @bind="_deckId" title="Deck">
+            @foreach (var deck in _board.Decks)
+            {
+                <option value="@deck.Id">@deck.Name</option>
+            }
+        </select>
+    }
+    }
+    <button class="panic" @onclick="@(() => ControlAsync("stop"))">Stopp</button>
 </header>
 
-@if (_hall is null)
+<p class="tw-warning">
+    Die Musik der Tasten hier läuft in diesem Browser, rechts siehst du eine Vorschau von Livestream und LED-Wand.
+    Ist in der Halle ein Agent verbunden, zeigen die Streamdecks nach dem Start dieselbe Belegung und steuern vMix und LED echt.
+</p>
+
+@if (!_started)
 {
-    <main><p class="hint">@(Online ? "Im Netz lassen sich nur Hallen bedienen, die ausschliesslich Musik spielen. Die anderen laufen auf dem Rechner in der Halle." : "Keine Halle eingerichtet.")</p></main>
+    <main class="tw-start">
+        <h2>1. Halle</h2>
+        <div class="tw-choices">
+            @foreach (var venue in _board.Venues)
+            {
+                var id = venue.Id;
+                <button class="tw-choice @(id == _venue ? "on" : "")" @key="id" @onclick="() => ChooseVenue(id)">@venue.Name</button>
+            }
+        </div>
+
+        @if (Venue is not null)
+        {
+            <h2>2. Liga</h2>
+            <div class="tw-choices">
+                @foreach (var league in _board.Leagues)
+                {
+                    var id = league.Id;
+                    <button class="tw-choice @(id == _league ? "on" : "")" @key="id" @onclick="() => ChooseLeague(id)">@league.Name</button>
+                }
+            </div>
+        }
+
+        @if (Venue is { } venue2 && League is not null)
+        {
+            var available = BoardFunctions.Available(venue2);
+            <h2>3. Funktionen</h2>
+            <p class="hint">Vorgegeben von Halle und Liga, hier für dieses Spiel änderbar.</p>
+            <div class="tw-functions">
+                @foreach (var (id, label) in BoardFunctions.All)
+                {
+                    var function = id;
+                    var possible = available.On(function);
+                    <label class="tw-function @(possible ? "" : "off")" @key="function">
+                        <input type="checkbox" checked="@_functions.On(function)" disabled="@(!possible)"
+                               @onchange="e => _functions = _functions.With(function, e.Value is true)" />
+                        @label
+                        @if (!possible)
+                        {
+                            <span class="tw-why">gibt es in dieser Halle nicht</span>
+                        }
+                    </label>
+                }
+            </div>
+            <h2>4. Spiel <span class="tw-why">für die Spielerinnen-Auswahl, freiwillig</span></h2>
+            @if (HallId is not null)
+            {
+                <p class="hint">Mit <button class="tw-inline" @onclick="() => _setup = true">⚙ Spiel</button> liest du die Spielkonfiguration der Halle ein oder bearbeitest sie. Das aktive Spiel der Halle ist dann hier gewählt.</p>
+            }
+            <select class="tw-game" @bind="_gameId">
+                <option value="">Kein Spiel, Beispiel-Spielerinnen</option>
+                @foreach (var game in _games)
+                {
+                    <option value="@game.Id">@GameLabel(game)</option>
+                }
+            </select>
+            <button class="tw-go" @onclick="StartAsync">Starten</button>
+        }
+    </main>
+}
+else if (Deck is not { } current)
+{
+    <main><p class="hint">Auf dem Bord ist noch kein Deck eingerichtet.</p></main>
 }
 else
 {
-    <main>
-        <div class="decklist">
-            @foreach (var deck in _decks)
-            {
-                var view = View(deck.Id);
-                <section class="deck" @key="deck.Id">
-                    <h2>@deck.Name<span class="page"> · @(view?.Title ?? "")</span></h2>
-                    <div class="grid" style="--cols:@(view?.Columns ?? deck.Columns)">
-                        @foreach (var key in view?.Keys ?? [])
-                        {
-                            var music = MusicOf(key);
-                            <button class="key @(key.Pressable ? "" : "flat") @(Playing(key) ? "playing" : "") @(key.Top.Length > 0 ? "split" : "")"
-                                    style="background:@key.Color; color:@key.TextColor"
-                                    disabled="@(!key.Pressable)"
-                                    data-id="@(key.MusicId is { Length: > 0 } tile ? tile : $"{deck.Id}:{key.Number}")"
-                                    data-play="@(music is null ? null : "songs")"
-                                    data-songs="@music?.SongsJson"
-                                    data-random="@(music is { Random: true } ? "1" : "0")"
-                                    data-multi="@(music is { IsPlaylist: true } ? "1" : null)"
-                                    data-label="@key.Label"
-                                    @onclick="() => PressAsync(deck.Id, key)"
-                                    @key="key.Number">
-                                @if (key.Top is { Length: > 0 } heading)
-                                {
-                                    <span class="split-top">@heading</span>
-                                    <span class="split-bottom">@key.Label</span>
-                                }
-                                else
-                                {
-                                    @if (key.Icon is { Length: > 0 } icon)
-                                    {
-                                        <img src="@DeckIcons.FileOf(icon)" alt="" />
-                                    }
-                                    else if (key.Symbol is { Length: > 0 } symbol)
-                                    {
-                                        <span class="symbol">@symbol</span>
-                                    }
-                                    <span class="label">
-                                        @foreach (var line in key.Label.Split(NewLine))
-                                        {
-                                            <span>@line</span>
-                                        }
-                                    </span>
-                                    @if (key.Subtitle is { Length: > 0 } subtitle)
-                                    {
-                                        <span class="sub">@subtitle</span>
-                                    }
-                                    @if (music is { IsPlaylist: true })
-                                    {
-                                        <span class="badge">@music.Songs @(music.Random ? "🔀" : "🔁")</span>
-                                    }
-                                }
-                                <em>@key.Number</em>
-                            </button>
-                        }
-                    </div>
-                </section>
-            }
-        </div>
-
-        @if (_note is { Length: > 0 } note)
+  <div class="tw-split">
+   <div class="tw-board">
+    <nav class="tw-tabs">
+        @if (current.FollowsTab)
         {
-            <p class="note">@note</p>
+            @foreach (var (id, name) in BoardTabs.All)
+            {
+                var tab = id;
+                <button class="tw-tab @(tab == _tab ? "on" : "")" @key="tab" @onclick="() => ChooseTabAsync(tab)">@name</button>
+            }
         }
-        <p class="hint">
-            @(Connected
-                ? "Agent verbunden: Tasten laufen in der Halle, Musik spielt in diesem Browser."
-                : "Kein Agent verbunden: nur Musik spielt in diesem Browser, Uhr, vMix und LED bleiben still.")
-        </p>
-    </main>
+        else
+        {
+            <span class="tw-own">Eigene Seite, gleich auf jedem Tab</span>
+        }
+    </nav>
 
-    @if (_setup && _hallId is { Length: > 0 } setupHall)
-    {
-        <div class="sheet" @onclick="() => _setup = false">
-            <section class="panel" @onclick:stopPropagation="true">
-                <header class="panelbar">
-                    <strong>Spieltag @(_hall?.Name ?? "")</strong>
-                    <span class="lamp @(Connected ? "on" : "off")" title="@(Connected ? "Agent verbunden" : "kein Agent")"></span>
-                    <span class="spacer"></span>
-                    <button class="ctl" @onclick="() => _setup = false">Schliessen</button>
-                </header>
-                <GameSetup HallId="@setupHall" Changed="RefreshAsync" />
-            </section>
-        </div>
-    }
-
-    @if (_pick.Count > 0)
-    {
-        <div class="sheet" @onclick="ClosePick">
-            <section class="panel pick" @onclick:stopPropagation="true">
-                <header class="panelbar">
-                    <strong>@_pickLabel</strong>
-                    <span class="spacer"></span>
-                    <button class="ctl" @onclick="ClosePick">Schliessen</button>
-                </header>
-                <div class="picklist">
-                    @foreach (var entry in _pick)
+    <main>
+        @if (_pick is { } pick)
+        {
+            <section class="deck">
+                @if (_roster.Count == 0)
+                {
+                    <p class="hint">Kein Spiel gewählt oder keine Spielerinnen erfasst. Auf dem Regie-PC kommen sie aus dem Spiel.</p>
+                }
+                <div class="grid" style="--cols:@current.Columns;--rows:@current.Rows">
+                    @foreach (var slot in PickerSlots(current, pick))
                     {
-                        <button class="pickrow" @onclick="() => PlayOneAsync(entry)">@entry.Label</button>
+                        var pickKey = slot;
+                        <button class="key pick-key @pickKey.Kind @(pickKey.Light ? "light" : "")"
+                                style="background:@pickKey.Color"
+                                disabled="@(!pickKey.Presses)"
+                                @onclick="() => PressPick(pick, pickKey)"
+                                @key="pickKey.Number">
+                            @if (pickKey.Icon is { } icon && DeckIcons.Known(icon))
+                            {
+                                <img src="@DeckIcons.FileOf(icon)" alt="" />
+                            }
+                            <span class="label">
+                                @foreach (var line in pickKey.Lines)
+                                {
+                                    <span>@line</span>
+                                }
+                            </span>
+                            <em>@pickKey.Number</em>
+                        </button>
                     }
                 </div>
             </section>
-        </div>
-    }
+        }
+        else
+        {
+        <section class="deck">
+            <div class="grid" style="--cols:@current.Columns;--rows:@current.Rows">
+                @for (var n = 1; n <= current.Count; n++)
+                {
+                    var number = n;
+                    var key = Keys.GetValueOrDefault(number);
+                    var switchedOff = key is not null && !_functions.Runs(key.Action);
+                    var web = key is null || switchedOff ? WebKey.Nothing : WebKey.Of(key.Action);
+                    var music = web.MusicId is { } musicId ? _music.FirstOrDefault(m => m.Id == musicId) : null;
+                    var reserved = current.Reserved(number);
+                    var works = key is not null && !switchedOff;
+                    <button class="key @(works ? "" : "flat") @(music is not null && music.Id == _playing ? "playing" : "")"
+                            style="background:@(key?.Button.Color ?? (reserved ? "#3a3f47" : "#111"));color:#fff"
+                            disabled="@(!works)"
+                            title="@(switchedOff ? "Für dieses Spiel ausgeschaltet" : key is not null && !web.Works ? "Livestream und LED nur als Vorschau" : "")"
+                            data-play="@(music is null ? null : "songs")"
+                            data-label="@(key?.Button.Label)"
+                            @onclick="() => PressAsync(key, web, music)"
+                            @key="number">
+                        @if (key is not null)
+                        {
+                            @if (key.Button.Icon is { Length: > 0 } icon && DeckIcons.Known(icon))
+                            {
+                                <img src="@DeckIcons.FileOf(icon)" alt="" />
+                            }
+                            else if (key.Button.Icon is { Length: > 0 } symbol)
+                            {
+                                <span class="symbol">@symbol</span>
+                            }
+                            <span class="label"><span>@(key.Position is { } position ? $"{position}. {key.Button.Label}" : key.Button.Label)</span></span>
+                        }
+                        else if (reserved)
+                        {
+                            <span class="label"><span>@(number == current.Panic ? "PANIC" : "Zurück")</span></span>
+                        }
+                        <em>@number</em>
+                    </button>
+                }
+            </div>
+        </section>
+        }
+    </main>
 
     <footer class="now">
-        <div class="np">
-            <span class="np-main">@(_playing is { Length: > 0 } playing ? playing : "keine Musik")</span>
-            @if (_songTitle is { Length: > 0 } song)
-            {
-                <span class="np-song">@song@(_songArtist is { Length: > 0 } artist ? " · " + artist : "")</span>
-            }
-        </div>
-        @if (_length > 0)
-        {
-            <div class="np-bar" @onclick="SeekAsync" title="Klicken, um zu springen">
-                <div class="np-bar-fill" style="width:@Share%"></div>
-            </div>
-            <span class="np-time">-@Remaining</span>
-        }
-        <button class="ctl" @onclick="PauseAsync">Pause</button>
-        <button class="ctl" @onclick="PreviousAsync">◀◀</button>
-        <button class="ctl" @onclick="NextAsync">▶▶</button>
-        <button class="ctl" @onclick="FadeAsync">Fade</button>
-        <button class="ctl stop" @onclick="StopAsync">Stopp</button>
+        <span class="np">@(_label is { Length: > 0 } now ? now : "keine Musik")</span>
+        <button class="ctl" @onclick="@(() => ControlAsync("pause"))">Pause</button>
+        <button class="ctl" @onclick="@(() => ControlAsync("previous"))">◀◀</button>
+        <button class="ctl" @onclick="@(() => ControlAsync("next"))">▶▶</button>
+        <button class="ctl" @onclick="@(() => ControlAsync("fade"))">Fade</button>
+        <button class="ctl stop" @onclick="@(() => ControlAsync("stop"))">Stopp</button>
     </footer>
+   </div>
+   <BoardPreviewPanel Preview="_preview" Functions="_functions" LedInHall="LedInHall" Playing="@(_playing is null ? null : _label)" />
+  </div>
+}
+@if (_setup && HallId is { } setupHall)
+{
+    <div class="sheet" @onclick="() => _setup = false">
+        <section class="panel" @onclick:stopPropagation="true">
+            <header class="panelbar">
+                <strong>Spieltag @VenueName</strong>
+                <span class="spacer"></span>
+                <button class="ctl" @onclick="() => _setup = false">Schliessen</button>
+            </header>
+            <GameSetup HallId="@setupHall" Changed="GameChangedAsync" />
+        </section>
+    </div>
 }
 </div>
 
 @code {
-    private const char NewLine = '\n';
+    private TabBoard _board = TabBoard.Empty;
+    private IReadOnlyList<MusicItem> _music = [];
+    private string _deckId = "";
+    private string _league = "";
+    private string _tab = BoardTabs.Before;
+    private string _venue = "";
+    private bool _started;
+    private BoardFunctions _functions = new(true, true, true, true, true);
 
-    [Parameter] public string? HallId { get; set; }
+    private Venue? Venue => _board.Venues.FirstOrDefault(v => v.Id == _venue);
 
-    [Parameter] public bool Online { get; set; }
+    private League? League => _board.Leagues.FirstOrDefault(l => l.Id == _league);
 
-    private string? _hallId;
-    private string? _given;
+    private string VenueName => Venue?.Name ?? "Halle";
+
+    private string LeagueName => League?.Name ?? "Liga";
+
+    private void ChooseVenue(string id)
+    {
+        _venue = id;
+        Defaults();
+        if (HallRowOf(id) is { ActiveGameId: { Length: > 0 } active }) _gameId = active;
+    }
 
     private IReadOnlyList<HallRow> _halls = [];
-    private Hall? _hall;
-    private AgentPresence _agent = new(false, null, null);
-    private readonly Dictionary<string, DeckView> _views = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, List<(string Id, string Title)>> _trail = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<MusicItem> _music = [];
-    private IReadOnlyList<Deck> _decks = [];
-    private readonly string _board = Guid.NewGuid().ToString("N");
-    private string? _note;
-    private string? _playing;
-    private IReadOnlyList<PickSong> _pick = [];
-    private string _pickId = "";
-    private string _pickLabel = "";
-    private string? _songTitle;
-    private string? _songArtist;
-    private double _position;
-    private double _length;
     private bool _setup;
-    private long _musicOrder = -1;
-    private long _controlOrder = -1;
-    private long _boardMusicOrder = -1;
-    private long _boardControlOrder = -1;
+
+    private string? HallId => Venue is { } venue ? HallRowOf(venue.Id)?.Id : null;
+
+    private HallRow? HallRowOf(string venue)
+    {
+        var matching = _halls.Where(h => h.Id.Equals(venue, StringComparison.OrdinalIgnoreCase)
+            || h.Id.StartsWith(venue + "-", StringComparison.OrdinalIgnoreCase)).ToList();
+        return matching.FirstOrDefault(h => h.AgentConnected)
+            ?? matching.FirstOrDefault(h => h.Id.Equals(venue, StringComparison.OrdinalIgnoreCase))
+            ?? matching.FirstOrDefault();
+    }
+
+    private async Task GameChangedAsync()
+    {
+        _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
+        _games = (await GamesQuery.HandleAsync(new GetGames.Query())).Take(40).ToList();
+        if (Venue is null || HallRowOf(Venue.Id) is not { ActiveGameId: { Length: > 0 } active }) return;
+        _gameId = active;
+        if (!_started) return;
+        var game = await GameQuery.HandleAsync(new GetGame.Query(active));
+        _game = game;
+        _roster = game is null ? [] : PreviewTeams.Team(game, "home").Players.Concat(PreviewTeams.Team(game, "away").Players).ToList();
+        _preview = _preview with { Names = game is null ? null : PreviewTeams.From(game) };
+    }
+
+    private void ChooseLeague(string id)
+    {
+        _league = id;
+        Defaults();
+    }
+
+    private void Defaults()
+    {
+        if (Venue is { } venue && League is { } league) _functions = BoardFunctions.Defaults(venue, league);
+    }
+
+    private async Task StartAsync()
+    {
+        var game = _gameId.Length > 0 ? await GameQuery.HandleAsync(new GetGame.Query(_gameId)) : null;
+        _game = game;
+        _roster = game is null ? [] : PreviewTeams.Team(game, "home").Players.Concat(PreviewTeams.Team(game, "away").Players).ToList();
+        _pick = null;
+        if (Venue is { } venue) _functions = _functions.Within(BoardFunctions.Available(venue));
+        _tab = BoardTabs.Before;
+        _preview = BoardPreview.Start with { Names = game is null ? null : PreviewTeams.From(game) };
+        _started = true;
+        await FollowAsync();
+    }
+
+    private bool _followed;
+
+    private async Task ChooseTabAsync(string tab)
+    {
+        _tab = tab;
+        await FollowAsync();
+    }
+
+    private async Task FollowAsync() =>
+        _followed = HallId is { } hall && await HallBoard.HandleAsync(new SwitchHallBoard.Command(hall, _league, _tab));
+    private string? _playing;
+    private BoardPreview _preview = BoardPreview.Start;
+    private IReadOnlyList<GameRow> _games = [];
+    private string _gameId = "";
+    private Game? _game;
+    private IReadOnlyList<Player> _roster = [];
+    private PreviewPick? _pick;
+    private readonly HashSet<int> _done = [];
+    private string _entry = "";
+
+    private static string GameLabel(GameRow game) =>
+        $"{(game.Date is { } date ? date.ToString("dd.MM.yyyy") + " · " : "")}{game.Home} – {game.Away}";
+
+    private IReadOnlyList<Player> Roster(PreviewPick pick)
+    {
+        if (_game is not { } game) return [BoardPreview.SamplePlayer(pick.Side)];
+        var team = PreviewTeams.Team(game, pick.Side);
+        if (team.Players.Count == 0) return [BoardPreview.SamplePlayer(pick.Side)];
+        var starting = pick.Many && team.HasStarting6
+            ? team.Starting6.Select(n => team.Find(n)!).ToList()
+            : [];
+        return starting.Count > 0 ? starting : team.Players.OrderBy(p => p.Number).ToList();
+    }
+
+    private Player? Taken(PreviewPick pick) =>
+        pick.Purpose == PreviewPick.AssistLed ? _preview.MemoryOf(pick.Side).Scorer : null;
+
+    private IReadOnlyList<PickerKey> PickerSlots(BoardDeck deck, PreviewPick pick)
+    {
+        var keys = PickerKeys.Of(deck, pick, _preview.Teams, Roster(pick), _entry, _done, Taken(pick)).ToDictionary(k => k.Number);
+        return Enumerable.Range(1, deck.Count)
+            .Select(n => keys.GetValueOrDefault(n) ?? new PickerKey(n, PickerKey.Empty, "", "#111"))
+            .ToList();
+    }
+
+    private void PressPick(PreviewPick pick, PickerKey key)
+    {
+        switch (key.Kind)
+        {
+            case PickerKey.Back when pick.AsksPenalty && pick.LengthChosen:
+                _entry = "";
+                _pick = pick with { LengthChosen = false };
+                break;
+            case PickerKey.Back or PickerKey.Done:
+                ClosePick();
+                break;
+            case PickerKey.Length:
+                _pick = pick with { Penalty = key.Value, LengthChosen = true };
+                break;
+            case PickerKey.Digit:
+                _entry = PickerKeys.Type(_entry, key.Value);
+                break;
+            case PickerKey.Erase:
+                _entry = PickerKeys.Type(_entry, null);
+                break;
+            case PickerKey.Without:
+                Choose(pick, null);
+                break;
+            case PickerKey.Choice:
+                Choose(pick, key.Player);
+                break;
+        }
+    }
+
+    private void Choose(PreviewPick pick, Player? player)
+    {
+        var (preview, next) = _preview.Choose(pick, player);
+        _preview = preview;
+        _entry = "";
+        if (player is not null && pick.Many) _done.Add(player.Number);
+        if (next is null || next.Purpose != pick.Purpose) _done.Clear();
+        _pick = next;
+    }
+
+    private void ClosePick()
+    {
+        if (_pick is { } pick) _preview = _preview.Finish(pick);
+        _done.Clear();
+        _entry = "";
+        _pick = null;
+    }
+    private int _press;
+
+    private bool LedInHall => Venue is not { } venue || BoardFunctions.Available(venue).Led;
+    private string? _label;
     private DotNetObjectReference<ShowBoardPage>? _self;
-    private bool _ready;
-    private Timer? _poll;
 
-    private bool Connected => _agent.Connected;
+    private BoardDeck? Deck => _board.Deck(_deckId) ?? _board.Decks.FirstOrDefault();
 
-    private DeckView? View(string deckId) => _views.TryGetValue(deckId, out var view) ? view : null;
-
-    private DeckView? First => _decks.Count > 0 ? View(_decks[0].Id) : null;
+    private IReadOnlyDictionary<int, ResolvedKey> Keys =>
+        Deck is { } deck ? _board.Resolve(deck, _tab, _league).ToDictionary(k => k.Number) : new Dictionary<int, ResolvedKey>();
 
     protected override async Task OnInitializedAsync()
     {
-        try { await ReadAllAsync(); }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            _note = "Die Halle konnte nicht geladen werden. Die Seite versucht es gleich wieder.";
-        }
-        _poll ??= new Timer(_ => _ = PollAsync(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10));
-    }
-
-    private async Task ReadAllAsync()
-    {
-        var all = await HallsQuery.HandleAsync(new GetHalls.Query());
-        _halls = all.Where(h => h.MusicOnly || !Online).ToList();
-        _given = HallId;
-        var wanted = HallId ?? Query("halle");
-        if (wanted is { Length: > 0 } named && _halls.All(h => h.Id != named) && all.FirstOrDefault(h => h.Id == named) is { } asked)
-            _halls = _halls.Append(asked).ToList();
-        _hallId = _halls.FirstOrDefault(h => h.Id == wanted)?.Id ?? _halls.FirstOrDefault()?.Id;
-        if (Query("spiel") is "1" or "true") _setup = true;
+        _board = await BoardQuery.HandleAsync(new GetTabBoard.Query());
         _music = await MusicQuery.HandleAsync(new GetMusic.Query());
-        await LoadHallAsync();
-        Feed.Changed += OnFeed;
-        Playback.Changed += OnPlayback;
+        _games = (await GamesQuery.HandleAsync(new GetGames.Query())).Take(40).ToList();
+        _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
+        _deckId = _board.Decks.FirstOrDefault(d => d.FollowsTab)?.Id ?? _board.Decks.FirstOrDefault()?.Id ?? "";
+        _league = "";
     }
 
     protected override async Task OnAfterRenderAsync(bool first)
@@ -262,378 +435,64 @@ else
         _self = DotNetObjectReference.Create(this);
         try { await JS.InvokeVoidAsync("hallBoard.start", _self); }
         catch (JSException) { }
-        if (_hallId is { Length: > 0 } id)
-        {
-            Playback.Claim(id, _board);
-            var state = Playback.Of(id);
-            _boardMusicOrder = state.MusicOrder;
-            _boardControlOrder = state.ControlOrder;
-        }
-        _ready = true;
-    }
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (HallId == _given) return;
-        _given = HallId;
-        if (HallId is not { Length: > 0 }) return;
-        _hallId = HallId;
-        await SwitchAsync();
     }
 
     [JSInvokable]
     public Task Playing(string label)
     {
-        _playing = label.Length > 0 ? label : null;
-        if (_playing is null) { _songTitle = null; _songArtist = null; _position = 0; _length = 0; }
+        _label = label.Length > 0 ? label : null;
+        if (_label is null) _playing = null;
         return InvokeAsync(StateHasChanged);
     }
 
-    private sealed record PickSong(string Label, string Json);
-
-    [JSInvokable]
-    public Task LongPress(string id, string songsJson, string label)
+    private async Task PressAsync(ResolvedKey? key, WebKey web, MusicItem? music)
     {
-        _pickId = id;
-        _pickLabel = label.Replace(NewLine, ' ');
-        _pick = SongsOf(songsJson);
-        return InvokeAsync(StateHasChanged);
-    }
-
-    private static IReadOnlyList<PickSong> SongsOf(string json)
-    {
-        try
+        if (key is not null) PreviewPress(key.Action);
+        if (music is not null)
         {
-            using var document = System.Text.Json.JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return [];
-            var songs = new List<PickSong>();
-            foreach (var song in document.RootElement.EnumerateArray())
+            if (_playing == music.Id)
             {
-                var title = Text(song, "ti", "title");
-                var artist = Text(song, "ar", "artist");
-                if (title.Length == 0) title = FileName(Text(song, "r", "ref"));
-                if (artist.Length > 0) title = $"{title} · {artist}";
-                songs.Add(new PickSong(title.Length > 0 ? title : $"Stück {songs.Count + 1}", song.GetRawText()));
+                await ControlAsync("fade");
+                _playing = null;
+                return;
             }
-            return songs;
-        }
-        catch (System.Text.Json.JsonException) { return []; }
-    }
-
-    private static string Text(System.Text.Json.JsonElement song, params string[] names)
-    {
-        foreach (var name in names)
-            if (song.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
-                return value.GetString() ?? "";
-        return "";
-    }
-
-    private static string FileName(string reference)
-    {
-        var cut = reference.LastIndexOf('/');
-        var name = cut >= 0 ? reference[(cut + 1)..] : reference;
-        var dot = name.LastIndexOf('.');
-        return dot > 0 ? name[..dot] : name;
-    }
-
-    private void ClosePick()
-    {
-        _pick = [];
-        _pickId = "";
-    }
-
-    private async Task PlayOneAsync(PickSong song)
-    {
-        await JS.InvokeVoidAsync("hallBoard.playOne", _pickId, song.Json, _pickLabel);
-        ClosePick();
-    }
-
-    [JSInvokable]
-    public Task Progress(string title, string artist, double position, double length)
-    {
-        _songTitle = title.Length > 0 ? title : null;
-        _songArtist = artist.Length > 0 ? artist : null;
-        _position = position;
-        _length = length;
-        return InvokeAsync(StateHasChanged);
-    }
-
-    private string Share => (_length <= 0 ? 0 : Math.Clamp(_position / _length * 100, 0, 100))
-        .ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-
-    private string Remaining
-    {
-        get
-        {
-            var left = (int)Math.Max(0, Math.Round(_length - _position));
-            return $"{left / 60}:{left % 60:00}";
-        }
-    }
-
-    private async Task SeekAsync(MouseEventArgs e)
-    {
-        if (_length <= 0) return;
-        await JS.InvokeVoidAsync("hallBoard.seekAt", e.ClientX);
-    }
-
-    private string PlayingId => _hallId is { Length: > 0 } id ? Playback.Of(id).MusicId : "";
-
-    private bool Playing(DeckKeyRow key) =>
-        key.Active
-        || (key.MusicId is { Length: > 0 } id && string.Equals(id, PlayingId, StringComparison.OrdinalIgnoreCase));
-
-    private MusicItem? MusicOf(DeckKeyRow key) =>
-        key.MusicId is { Length: > 0 } id ? _music.FirstOrDefault(m => m.Id == id) : null;
-
-    private async Task LoadHallAsync()
-    {
-        if (_hallId is not { Length: > 0 } id) return;
-        _hall = await HallQuery.HandleAsync(new GetHall.Query(id));
-        var setup = await SetupQuery.HandleAsync(new GetShowSetup.Query());
-        _decks = _hall is null ? [] : setup.DecksOf(_hall);
-    }
-
-    private async Task SwitchAsync()
-    {
-        await LoadHallAsync();
-        await RefreshAsync();
-    }
-
-    private DeckKey? KeyOf(string deckId, DeckKeyRow row) =>
-        _decks.FirstOrDefault(d => d.Id == deckId) is { } deck
-            ? (deck.Page(View(deckId)?.PageId) ?? deck.Home).KeyAt(row.Number)
-            : null;
-
-    private List<(string Id, string Title)> Trail(string deckId)
-    {
-        if (!_trail.TryGetValue(deckId, out var steps)) _trail[deckId] = steps = [];
-        return steps;
-    }
-
-    private async Task<bool> NavigateAsync(string deckId, DeckKeyRow key)
-    {
-        if (_decks.FirstOrDefault(d => d.Id == deckId) is not { } deck) return false;
-        var page = deck.Page(View(deckId)?.PageId) ?? deck.Home;
-        var trail = Trail(deckId);
-        if (key.Number == deck.Back && !page.IsHome)
-        {
-            if (trail.Count > 0) trail.RemoveAt(trail.Count - 1);
-            await RefreshAsync();
-            return true;
-        }
-        if (KeyOf(deckId, key) is { Kind: KeyKinds.Page, PageId: { Length: > 0 } target } opener)
-        {
-            trail.Add((target, opener.Label.Length > 0 ? opener.Label : deck.Page(target)?.Name ?? ""));
-            await RefreshAsync();
-            return true;
-        }
-        return false;
-    }
-
-    private async Task<bool> ControlAsync(string deckId, DeckKeyRow key)
-    {
-        if (KeyOf(deckId, key) is not { Kind: KeyKinds.Special, Special: { Length: > 0 } special }) return false;
-        var what = special switch
-        {
-            SpecialKey.MusicStop or SpecialKey.MusicToggle => "stop",
-            SpecialKey.MusicFade => "fade",
-            SpecialKey.MusicNext => "next",
-            SpecialKey.MusicPrevious => "previous",
-            SpecialKey.MusicPause => "pause",
-            _ => "",
-        };
-        if (what.Length == 0 || _hallId is not { Length: > 0 } id) return false;
-        Playback.Command(id, _board, what);
-        return true;
-    }
-
-    private void OnFeed(string hallId)
-    {
-        if (!string.Equals(hallId, _hallId, StringComparison.OrdinalIgnoreCase)) return;
-        _ = InvokeAsync(async () =>
-        {
-            await ReadDeckAsync();
-            StateHasChanged();
-        });
-    }
-
-    private async Task PollAsync()
-    {
-        try { await RefreshAsync(); }
-        catch (Exception) { }
-    }
-
-    private void OnPlayback(string hallId)
-    {
-        if (!string.Equals(hallId, _hallId, StringComparison.OrdinalIgnoreCase)) return;
-        _ = InvokeAsync(async () =>
-        {
-            await FollowMusicAsync();
-            StateHasChanged();
-        });
-    }
-
-    private async Task ReadDeckAsync()
-    {
-        if (_hallId is not { Length: > 0 } id || _hall is null) return;
-        foreach (var deck in _decks)
-        {
-            var step = Trail(deck.Id).LastOrDefault();
-            if (await DeckQuery.HandleAsync(new GetDeckView.Query(id, deck.Id, step.Id ?? "", step.Title ?? "")) is { } view)
-                _views[deck.Id] = view;
-        }
-        await LearnMusicAsync();
-        await FollowMusicAsync();
-    }
-
-    private async Task LearnMusicAsync()
-    {
-        var unknown = _views.Values
-            .SelectMany(view => view.Keys)
-            .Any(key => key.MusicId is { Length: > 0 } id && _music.All(item => item.Id != id));
-        if (unknown) _music = await MusicQuery.HandleAsync(new GetMusic.Query());
-    }
-
-    private async Task RefreshAsync()
-    {
-        if (_hallId is not { Length: > 0 } id) return;
-        _agent = await Presence.HandleAsync(new GetAgentPresence.Query(id));
-        await ReadDeckAsync();
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task FollowMusicAsync()
-    {
-        if (!_ready || _hallId is not { Length: > 0 } id) return;
-        var state = Playback.Of(id);
-        var mine = state.PlayedBy(_board);
-        if (state.ControlOrder != _boardControlOrder)
-        {
-            _boardControlOrder = state.ControlOrder;
-            if (state.Control.Length > 0) await JS.InvokeVoidAsync("hallBoard.control", state.Control);
-        }
-        if (state.MusicOrder != _boardMusicOrder)
-        {
-            _boardMusicOrder = state.MusicOrder;
-            if (state.MusicId.Length == 0 || !mine) await JS.InvokeVoidAsync("hallBoard.stop");
-            else await PlayAsync(state.MusicId);
-        }
-        if (First?.Live is not { } live) return;
-        if (live.ControlOrder != _controlOrder)
-        {
-            _controlOrder = live.ControlOrder;
-            if (live.Control.Length > 0) await JS.InvokeVoidAsync("hallBoard.control", live.Control);
-        }
-        if (live.MusicOrder == _musicOrder) return;
-        _musicOrder = live.MusicOrder;
-        if (live.MusicId.Length == 0 || !mine)
-        {
-            await JS.InvokeVoidAsync("hallBoard.stop");
+            _playing = music.Id;
+            await JS.InvokeVoidAsync("hallBoard.play", music.Id, music.SongsJson, music.Random, music.Display);
             return;
         }
-        await PlayAsync(live.MusicId);
+        if (web.Control is { } control) await ControlAsync(control);
     }
 
-    private async Task PlayAsync(string musicId)
+    private async Task ControlAsync(string what)
     {
-        if (_music.FirstOrDefault(m => m.Id == musicId) is not { } item) return;
-        await JS.InvokeVoidAsync("hallBoard.play", item.Id, item.SongsJson, item.Random, item.Display);
+        if (what == "stop") _playing = null;
+        await JS.InvokeVoidAsync("hallBoard.control", what);
     }
 
-    private async Task PressAsync(string deckId, DeckKeyRow key)
+    private void PreviewPress(ButtonAction action)
     {
-        _note = null;
-        if (_hallId is { Length: > 0 } mine) Playback.Claim(mine, _board);
-        if (_decks.FirstOrDefault(d => d.Id == deckId) is { } board && key.Number == board.Panic)
+        var (preview, pick) = _preview.Press(action, _functions);
+        _preview = preview;
+        _done.Clear();
+        _entry = "";
+        _pick = pick;
+        _ = LaterAsync(action, ++_press);
+    }
+
+    private async Task LaterAsync(ButtonAction action, int press)
+    {
+        foreach (var (ms, steps) in BoardPreview.Phases(action).Skip(1))
         {
-            await PanicAsync();
-            return;
+            await Task.Delay(ms);
+            if (press != _press) return;
+            _preview = _preview.Run(steps, _functions);
+            await InvokeAsync(StateHasChanged);
         }
-        if (!Connected)
-        {
-            if (await NavigateAsync(deckId, key)) return;
-            if (await ControlAsync(deckId, key)) return;
-        }
-        if (key.MusicId is { Length: > 0 } wanted && _music.All(item => item.Id != wanted))
-            await LearnMusicAsync();
-        if (MusicOf(key) is { } music)
-        {
-            if (_hallId is { Length: > 0 } hall)
-            {
-                if (Playback.Of(hall).MusicId == music.Id) Playback.Command(hall, _board, "fade");
-                else Playback.Play(hall, _board, music.Id);
-                if (Connected) await MusicPlay.HandleAsync(new PlayHallMusic.Command(hall, music.Id));
-            }
-            return;
-        }
-        if (_hallId is not { Length: > 0 } id || !await KeyPress.HandleAsync(new PressDeckKey.Command(id, deckId, key.Number)))
-            _note = "Kein Agent verbunden.";
-        await RefreshAsync();
     }
 
-    private async Task PanicAsync()
+    public void Dispose()
     {
-        await CommandAsync("stop");
-        if (_hallId is not { Length: > 0 } id) return;
-        _note = await Panic.HandleAsync(new PanicHall.Command(id))
-            ? "PANIC: Musik, Einblender und LED-Wand gestoppt."
-            : "PANIC: Musik gestoppt. Ohne Agent bleiben Uhr, vMix und LED unberührt.";
-    }
-
-    private async Task CommandAsync(string what)
-    {
-        if (_hallId is { Length: > 0 } id) Playback.Command(id, _board, what);
-        else await JS.InvokeVoidAsync("hallBoard.control", what);
-    }
-
-    private Task StopAsync() => CommandAsync("stop");
-
-    private Task FadeAsync() => CommandAsync("fade");
-
-    private Task NextAsync() => CommandAsync("next");
-
-    private Task PreviousAsync() => CommandAsync("previous");
-
-    private Task PauseAsync() => CommandAsync("pause");
-
-    private bool Offered(string stateId)
-    {
-        if (_hall is null) return false;
-        return stateId switch
-        {
-            DefaultStates.Music => _hall.Offers.Sound,
-            DefaultStates.AutoBreakMusic => _hall.Offers.Sound && _hall.Offers.Clock,
-            DefaultStates.Led or DefaultStates.Sponsors => _hall.Offers.Led,
-            DefaultStates.Overlay or DefaultStates.ClockVisible => _hall.Offers.Vmix,
-            DefaultStates.ClockRunning => _hall.Offers.Clock,
-            _ => true,
-        };
-    }
-
-    private string StateValue(ShowState state) =>
-        First?.States is { } live && live.TryGetValue(state.Id, out var current) && current.Length > 0
-            ? current
-            : state.First;
-
-    private string Score(bool home) =>
-        (home ? First?.Live?.HomeScore : First?.Live?.AwayScore) is { Length: > 0 } value ? value : "–";
-
-    private string Time() => First?.Live?.Time is { Length: > 0 } time ? time : "--:--";
-
-    private string Period() => First?.Live?.PeriodLabel ?? "";
-
-    private string? Query(string name)
-    {
-        var uri = new Uri(Navigation.Uri);
-        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
-        return query.TryGetValue(name, out var value) ? value.ToString() : null;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        Feed.Changed -= OnFeed;
-        Playback.Changed -= OnPlayback;
-        if (_poll is not null) await _poll.DisposeAsync();
+        _press++;
         _self?.Dispose();
     }
 }

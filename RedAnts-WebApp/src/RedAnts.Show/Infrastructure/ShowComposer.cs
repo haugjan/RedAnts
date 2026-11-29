@@ -3,7 +3,6 @@ using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Agents;
 using RedAnts.Show.Features.Agents.Infrastructure;
 using RedAnts.Show.Features.Board;
-using RedAnts.Show.Features.Board.Infrastructure;
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Games.Infrastructure;
 using RedAnts.Show.Features.Halls;
@@ -46,9 +45,6 @@ public sealed class ShowComposer : IComposer
         builder.Services.AddSingleton<IAgentConnections, AgentConnections>();
         builder.Services.AddSingleton<IAgentReports, AgentReports>();
         builder.Services.AddSingleton<IAgentChannel, AgentChannel>();
-        builder.Services.AddSingleton<ShowBoardFeed>();
-        builder.Services.AddSingleton<ShowBoardMusic>();
-        builder.Services.AddSingleton<IDeckMirror, AgentDeckMirror>();
         builder.Services.AddScoped<AgentSync>();
         builder.Services.AddSingleton<IPackageManifestReader, ShowAdminManifestReader>();
         builder.Services.AddScoped<ShowAdminState>();

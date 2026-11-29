@@ -182,13 +182,6 @@ public sealed class Deck
         };
     }
 
-    public object View(string deckId, long since) =>
-        since > 0 && since == Version
-            ? new { version = Version, live = Live(), states = _states.All }
-            : View(deckId);
-
-    public object LivePayload() => new { live = Live(), states = _states.All };
-
     object Live() => new
     {
         music = _music,
@@ -327,6 +320,8 @@ public sealed class Deck
     {
         var page = CurrentPage(deckId);
         if (page is null) return;
+        if (_tabs is { Available: true, Active: false } && page.IsHome)
+            builder.Label(Enumerable.Range(1, deck.Count).First(n => n != deck.Panic), "Bord\nstarten", CNeutral);
         foreach (var key in page.Keys)
         {
             if (deck.Reserved(key.Number, page.IsHome) || key.IsEmpty) continue;

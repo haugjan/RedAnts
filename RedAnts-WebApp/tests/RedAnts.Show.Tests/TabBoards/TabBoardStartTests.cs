@@ -8,11 +8,11 @@ public class TabBoardStartTests
 {
     private static readonly Dictionary<string, Hall> NoHalls = new();
 
-    private static ShowSetup Setup(params DeckKey[] keys) => new([], [],
+    private static IReadOnlyList<Deck> Setup(params DeckKey[] keys) =>
     [
         new Deck("xl", "Streamdeck XL", 8, 4, [new DeckPage(DeckPage.HomeId, "Start", null, keys)], PanicKey: 25, BackKey: 17),
         new Deck("mk2", "Streamdeck Mk2", 5, 3, [new DeckPage(DeckPage.HomeId, "Start", null, [])], PanicKey: 15, BackKey: 11),
-    ]);
+    ];
 
     [Fact]
     public void The_start_knows_three_halls_and_four_leagues()
@@ -99,12 +99,12 @@ public class TabBoardStartTests
         new DeckKey(1, KeyKinds.Special, "Tor", Special: SpecialKey.GoalHome),
         new DeckKey(2, KeyKinds.Music, "Einlauf", MusicId: "makina")), NoHalls).Validated();
 
-    private static ShowSetup Pages(params (string Name, DeckKey[] Keys)[] pages) => new([], [],
+    private static IReadOnlyList<Deck> Pages(params (string Name, DeckKey[] Keys)[] pages) =>
     [
         new Deck("xl", "Streamdeck XL", 8, 4,
             [new DeckPage(DeckPage.HomeId, "Start", null, []), .. pages.Select((p, i) => new DeckPage($"p{i}", p.Name, DeckPage.HomeId, p.Keys))],
             PanicKey: 25, BackKey: 17),
-    ]);
+    ];
 
     [Fact]
     public void A_page_header_is_left_out() =>

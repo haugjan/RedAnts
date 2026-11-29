@@ -30,22 +30,4 @@ public class DeckFormatTests
         foreach (var deck in DefaultDecks.All)
             Assert.NotNull(DeckFormat.Of(deck));
     }
-
-    [Fact]
-    public void Decks_of_one_size_land_in_one_set()
-    {
-        var mk2 = DeckFormat.Of(DeckFormat.Mk2)!;
-        var xl = DeckFormat.Of(DeckFormat.Xl)!;
-        var page = new DeckPage("werbung", "Werbung", DeckPage.HomeId, []);
-        var first = mk2.Create("a", "A") with { Pages = [new DeckPage(DeckPage.HomeId, "Startseite", null, []), page] };
-        var second = mk2.Create("b", "B");
-        var third = xl.Create("c", "C");
-
-        var shared = DeckSharing.Share([first, second, third]);
-
-        var set = Assert.Single(shared.Sets);
-        Assert.True(set.Fits(second));
-        Assert.False(set.Fits(third));
-        Assert.Equal("werbung", Assert.Single(set.Pages).Id);
-    }
 }

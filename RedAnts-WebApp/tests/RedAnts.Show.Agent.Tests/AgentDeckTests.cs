@@ -290,18 +290,6 @@ public class AgentDeckTests
     }
 
     [Fact]
-    public void An_answer_without_a_change_leaves_the_slots_out()
-    {
-        var board = Keys(out _, out _);
-
-        var json = System.Text.Json.JsonSerializer.Serialize(board.View(DeckId, board.Version), PayloadJson.Options);
-
-        Assert.DoesNotContain("\"slots\"", json);
-        Assert.Contains("\"live\"", json);
-        Assert.Contains("\"states\"", json);
-    }
-
-    [Fact]
     public async Task Pressing_a_key_that_does_not_exist_says_so()
     {
         var board = Keys(out _, out _);

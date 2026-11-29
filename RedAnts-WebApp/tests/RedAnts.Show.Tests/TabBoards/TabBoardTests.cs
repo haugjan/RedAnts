@@ -196,9 +196,9 @@ public class BoardCompilerTests
     [Fact]
     public void A_tab_becomes_an_ordinary_deck_page_for_the_league()
     {
-        var deck = Board().Compile(Xl, BoardTabs.Before, "u21", "xl");
+        var deck = Board().Compile(Xl, BoardTabs.Before, "u21");
 
-        Assert.Equal(("xl", 25, 17), (deck.Id, deck.PanicKey, deck.BackKey));
+        Assert.Equal(("tabs-xl", 25, 17), (deck.Id, deck.PanicKey, deck.BackKey));
         var key = Assert.Single(Assert.Single(deck.Pages).Keys);
         Assert.Equal((9, "1. Bully", "b21"), (key.Number, key.Label, key.MusicId));
     }
@@ -206,6 +206,16 @@ public class BoardCompilerTests
     [Fact]
     public void A_deck_without_anything_on_the_tab_is_left_alone() =>
         Assert.False(Board().Drives(Xl, BoardTabs.After));
+
+    [Fact]
+    public void Before_the_start_a_deck_is_sent_empty_with_its_panic_and_back()
+    {
+        var deck = BoardCompiler.Waiting(Xl);
+
+        Assert.Equal(("tabs-xl", "XL", 8, 4, 25, 17), (deck.Id, deck.Name, deck.Columns, deck.Rows, deck.PanicKey, deck.BackKey));
+        Assert.Empty(Assert.Single(deck.Pages).Keys);
+        deck.Validated();
+    }
 
     [Theory]
     [InlineData("U21", "u21")]

@@ -54,8 +54,6 @@ builder.Services.AddHostedService<GameUpload>();
 builder.Services.AddSingleton<MusicCache>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MusicCache>());
 builder.Services.AddHostedService<BreakMusic>();
-builder.Services.AddSingleton<DeckPublisher>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<DeckPublisher>());
 builder.Services.AddSingleton<StatusReporter>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<StatusReporter>());
 

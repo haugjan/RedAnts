@@ -65,6 +65,8 @@ public sealed class TabSession
 
     public void Stop() => Set(State with { Active = false });
 
+    public void Follow(string league, string tab) => Set(new TabState(true, league, tab));
+
     public void Choose(string tab) => Set(State with { Tab = tab });
 
     public void ChooseLeague(string league) => Set(State with { League = league });

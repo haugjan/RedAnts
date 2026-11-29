@@ -23,27 +23,25 @@ public sealed class AgentSync(
         if (hall is null) return null;
         var game = hall.ActiveGameId is { } id ? await games.GetByIdAsync(id) : null;
         var show = await setup.GetAsync();
+        var board = await boards.GetAsync();
         var configured = hall with
         {
             AgentKey = "",
             OverlayTitles = show.Titles,
             LedTemplates = show.Led,
-            Decks = show.DecksOf(hall),
+            Decks = board.Decks.Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), await TabsAsync(configured.Decks ?? [], game));
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game));
     }
 
-    private async Task<TabBoardPayload?> TabsAsync(IReadOnlyList<Deck> decks, Game? game)
+    private static TabBoardPayload? Tabs(TabBoard board, Game? game)
     {
-        var board = await boards.GetAsync();
         var variants = (
-            from deck in decks
-            let tabs = board.DeckFitting(deck)
-            where tabs is not null
+            from deck in board.Decks
             from league in board.Leagues
             from tab in BoardTabs.All
-            where board.Drives(tabs, tab.Id)
-            select new TabDeckVariant(deck.Id, league.Id, tab.Id, board.Compile(tabs, tab.Id, league.Id, deck.Id)))
+            where board.Drives(deck, tab.Id)
+            select new TabDeckVariant(deck.Id, league.Id, tab.Id, board.Compile(deck, tab.Id, league.Id)))
             .ToList();
         if (variants.Count == 0) return null;
         return new TabBoardPayload(
