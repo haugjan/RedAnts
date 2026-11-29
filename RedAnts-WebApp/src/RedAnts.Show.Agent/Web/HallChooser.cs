@@ -162,7 +162,6 @@ public static class HallChooser
 
     static string Options(AgentConfig config)
     {
-        static string Checked(bool on) => on ? " checked" : "";
         return new StringBuilder("<fieldset class=\"opts\"><legend>LED-Animationen</legend>")
             .Append("<small>Ob die Spielerinnen als Animation über NDI auf die LED-Wand kommen, stellt die Halle im Admin unter «Hallen» ein.</small>")
             .Append("<div class=\"row\">Clips beim Start erzeugen: ")

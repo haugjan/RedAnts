@@ -145,27 +145,7 @@ else
                 </section>
             }
         </div>
-        <aside class="live">
-            @if (Payload.Hall.Offers.Vmix)
-            {
-                <section>
-                    <h3>Livestream</h3>
-                    <p class="row"><span>Scoreboard</span><b>@(States.IsOn(ShowStates.ClockVisible) ? $"{Live.HomeScore} : {Live.AwayScore} · {Live.Time}" : "aus")</b></p>
-                    <p class="onair @(Runner.OnAir.Length > 0 ? "on" : "")">@(Runner.OnAir.Length > 0 ? Runner.OnAir : "kein Einblender")</p>
-                </section>
-            }
-            @if (Payload.Hall.Offers.Led)
-            {
-                <section>
-                    <h3>LED-Wand</h3>
-                    <p class="onair @(States.IsOn(ShowStates.Led) ? "on" : "")">@(States.IsOn(ShowStates.Led) && Runner.LedOnAir.Length > 0 ? Runner.LedOnAir : "aus")</p>
-                </section>
-            }
-            <section>
-                <h3>Musik</h3>
-                <p class="onair @(_playing is { Length: > 0 } ? "on" : "")">@(_playing is { Length: > 0 } song ? song : "keine Musik")</p>
-            </section>
-        </aside>
+        <LivePreview Version="Deck.Version" Playing="@_playing" />
       </div>
         <p class="hint">Musik spielt auf diesem Rechner, Tasten laufen in der Halle. <a class="quiet" href="@CompanionDownload.Path" title="Neustes Companion-Modul fürs Streamdeck herunterladen">Companion-Modul</a></p>
     </main>

@@ -34,6 +34,12 @@ public sealed class KeyRunner(
 
     public string LedOnAir { get; private set; } = "";
 
+    public KeyContext TitleContext { get; private set; } = KeyContext.None;
+
+    public string LedShown { get; private set; } = "";
+
+    public KeyContext LedContext { get; private set; } = KeyContext.None;
+
     public const string SponsorImage = "ImgSponsor.Source";
 
     public int SponsorCount { get; private set; }
@@ -83,6 +89,7 @@ public sealed class KeyRunner(
         Shown = "";
         ShownSide = "";
         OnAir = "";
+        TitleContext = KeyContext.None;
         ForgetSponsors();
         states.Set(ShowStates.Overlay, "aus", "ausgeblendet");
         Changed?.Invoke();
@@ -104,6 +111,7 @@ public sealed class KeyRunner(
         Shown = kind;
         ShownSide = ctx.Side;
         OnAir = OnAirText(kind, ctx);
+        TitleContext = ctx;
         _sponsorTitle = title;
         _sponsorCtx = ctx;
         SponsorCount = Templates.SponsorCount(ctx.Side, ctx.Player, payload.Game.Side(ctx.Side), payload.Hall.SponsorLogos, kind);
@@ -121,7 +129,7 @@ public sealed class KeyRunner(
         if (payload.Hall.Title(kind) is not { } title || !Offers(title)) return;
         if (shown != 0 && shown != _shown) return;
         await vmix.HideTitleAsync(title, stop);
-        if (Shown == kind) { Shown = ""; ShownSide = ""; OnAir = ""; ForgetSponsors(); }
+        if (Shown == kind) { Shown = ""; ShownSide = ""; OnAir = ""; TitleContext = KeyContext.None; ForgetSponsors(); }
         states.Set(Scoreboard(kind) ? ShowStates.ClockVisible : ShowStates.Overlay, "aus", kind);
         Changed?.Invoke();
     }
@@ -144,6 +152,8 @@ public sealed class KeyRunner(
         }
         await led.SendAsync(Templates.Expand(command, ctx, payload.Game, live), stop);
         LedOnAir = ctx.Player is { } player ? $"{name}\n{player.Display} {player.Name}" : name;
+        LedShown = name;
+        LedContext = ctx;
         states.Set(ShowStates.Led, "läuft", name);
         if (name.Equals("sponsoren", StringComparison.OrdinalIgnoreCase)) states.Set(ShowStates.Sponsors, "an", name);
         Changed?.Invoke();
@@ -157,6 +167,8 @@ public sealed class KeyRunner(
         animator?.CancelReturn();
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
         LedOnAir = "";
+        LedShown = "";
+        LedContext = KeyContext.None;
         states.Set(ShowStates.Led, "aus", "gestoppt");
         states.Set(ShowStates.Sponsors, "aus", "gestoppt");
         Changed?.Invoke();
@@ -172,6 +184,8 @@ public sealed class KeyRunner(
         {
             log.LogWarning("Keine LED-Vorlage für das Standardbild {Event}", screen);
             LedOnAir = "";
+            LedShown = "";
+            LedContext = KeyContext.None;
             states.Set(ShowStates.Led, "aus", "PANIC");
             Changed?.Invoke();
             return;

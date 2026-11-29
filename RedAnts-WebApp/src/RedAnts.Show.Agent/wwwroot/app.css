@@ -59,12 +59,5 @@ a { color: #8ecaff; }
 .start .league-choice { border: 1px solid #3a3d46; background: #22242b; color: #e9edf1; border-radius: 8px; padding: 28px 12px; font-size: 22px; font-weight: 900; cursor: pointer; }
 .start .league-choice.suggested { border-color: #c8102e; }
 .start .league-choice:hover { background: #c8102e; border-color: #c8102e; }
-.with-live { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 18vw, 320px); gap: 18px; align-items: start; min-height: 0; }
-.live { display: flex; flex-direction: column; gap: 12px; }
-.live section { background: #15161b; border: 1px solid #2a2c33; border-radius: 6px; padding: 10px 12px; }
-.live h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9aa4ae; }
-.live .row { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 14px; color: #aab1ba; }
-.live .row b { color: #e9edf1; }
-.live .onair { margin: 0; padding: 10px; border-radius: 4px; background: #000; color: #6e7682; font-size: 16px; font-weight: 700; white-space: pre-line; min-height: 2.6em; }
-.live .onair.on { background: #c8102e; color: #fff; }
+.with-live { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 420px); gap: 18px; align-items: start; min-height: 0; }
 @media (max-width: 1100px) { .with-live { grid-template-columns: 1fr; } }
