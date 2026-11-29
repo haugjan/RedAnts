@@ -32,6 +32,8 @@ public sealed class Deck
     readonly object _gate = new();
     readonly Dictionary<string, List<Step>> _trail = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, Flow> _flow = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, Player> _scorers = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, (Player Player, string Penalty)> _penalized = new(StringComparer.OrdinalIgnoreCase);
 
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
@@ -570,6 +572,21 @@ public sealed class Deck
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 Open(deckId, new Flow(FlowKind.Players, side, "bestplayer", $"Best Player {Team(side)}", key));
                 break;
+            case SpecialKeys.GoalSpeakerHome:
+            case SpecialKeys.GoalSpeakerAway:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                Player? scorer;
+                lock (_gate) scorer = _scorers.GetValueOrDefault(side);
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, GoalEvent, $"Tor {Team(side)}", key, Scorer: scorer));
+                break;
+            case SpecialKeys.PenaltySpeakerHome:
+            case SpecialKeys.PenaltySpeakerAway:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                (Player Player, string Penalty)? penalized;
+                lock (_gate) penalized = _penalized.TryGetValue(side, out var last) ? last : null;
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, "penalty", $"Strafe {Team(side)}", key,
+                    Penalty: penalized?.Penalty ?? "2", Scorer: penalized?.Player));
+                break;
             case SpecialKeys.PlayerHome:
             case SpecialKeys.PlayerAway:
                 Open(deckId, new Flow(FlowKind.LedMenu, side, "", $"LED {Team(side)}", key));
@@ -577,7 +594,8 @@ public sealed class Deck
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
-                if (Own(side)) Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", $"Starting 6 {Team(side)}", key));
+                if (Own(side) || (_runner.Animates && _payload.Game.Side(side).HasStarting6))
+                    Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", $"Starting 6 {Team(side)}", key));
                 else await _runner.ShowGuestLogoOnLedAsync(new KeyContext(side), CancellationToken.None);
                 break;
             case SpecialKeys.MusicStop:
@@ -628,6 +646,8 @@ public sealed class Deck
             _ => flow.Title,
         };
         if (led) extras.Clear();
+        if (led && SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Scorer is { } last)
+            extras.Insert(0, ($"✓ {last.Display}\n{Short(last.Name)}", () => LedPickAsync(deckId, flow, last)));
         Picker(builder, deck, deckId, flow, prompt, extras,
             player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player));
     }
@@ -758,10 +778,11 @@ public sealed class Deck
 
     async Task LedPickAsync(string deckId, Flow flow, Player player)
     {
-        var ctx = new KeyContext(flow.Side, player, Event: flow.Event);
+        var ctx = new KeyContext(flow.Side, player, flow.Penalty, Event: flow.Event);
         if (flow.Event == "assist") await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
         else await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
-        if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
+        if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
+        else if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
     }
 
@@ -816,7 +837,16 @@ public sealed class Deck
             _ => "name",
         };
         Home(deckId);
+        if (flow.Event == "penalty") _runner.NotePenalty(ctx);
+        if (player is not null)
+            lock (_gate)
+            {
+                if (flow.Event == GoalEvent) _scorers[flow.Side] = player;
+                if (flow.Event == "penalty") _penalized[flow.Side] = (player, flow.Penalty);
+            }
         if (OnLivestream(flow)) await Quietly(() => _runner.ShowTitleAsync(kind, ctx, CancellationToken.None));
+        if (player is not null && _runner.Animates && OnLed(flow) && flow.Event is "penalty" or "bestplayer")
+            await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
 
     async Task ShowSixAsync(string deckId, Flow flow, int position)

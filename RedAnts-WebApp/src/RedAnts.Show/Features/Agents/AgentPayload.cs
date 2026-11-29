@@ -8,7 +8,8 @@ public sealed record AgentPayload(
     Game? Game,
     DateTimeOffset SentAt,
     IReadOnlyList<MusicItem>? Music = null,
-    TabBoardPayload? Tabs = null);
+    TabBoardPayload? Tabs = null,
+    RosterPayload? Roster = null);
 
 public sealed record TabChoice(string Id, string Name);
 

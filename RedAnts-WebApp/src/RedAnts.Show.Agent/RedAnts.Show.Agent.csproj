@@ -7,6 +7,7 @@
     <AssemblyName>RedAnts.Show.Agent</AssemblyName>
     <Version>1.0.0</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>board.ico</ApplicationIcon>
     <Product>Red Ants Board</Product>
   </PropertyGroup>

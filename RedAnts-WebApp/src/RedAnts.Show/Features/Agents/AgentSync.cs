@@ -1,6 +1,7 @@
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.Music;
+using RedAnts.Show.Features.Players;
 using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Setup;
 using RedAnts.Show.Features.TabBoards;
@@ -14,6 +15,8 @@ public sealed class AgentSync(
     IMusicLibrary music,
     IShowSetup setup,
     ITabBoardRepository boards,
+    IRosterRepository rosters,
+    IRosterMedia rosterMedia,
     IAgentChannel channel,
     IAgentConnections connections)
 {
@@ -31,7 +34,15 @@ public sealed class AgentSync(
             LedTemplates = show.Led,
             Decks = board.Decks.Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game));
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync());
+    }
+
+    private async Task<RosterPayload> RosterAsync()
+    {
+        var roster = await rosters.GetAsync();
+        var keys = RosterPayload.PictureKeys(roster);
+        var urls = keys.Count == 0 ? new Dictionary<string, string>() : await rosterMedia.UrlsAsync(keys);
+        return RosterPayload.From(roster, urls);
     }
 
     private static TabBoardPayload? Tabs(TabBoard board, Game? game)

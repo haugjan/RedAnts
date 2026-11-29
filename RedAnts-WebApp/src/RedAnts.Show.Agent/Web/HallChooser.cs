@@ -24,7 +24,15 @@ public static class HallChooser
         "input{width:100%;padding:.8rem;border:1px solid #2f2f3a;border-radius:8px;background:#0f0f13;color:#fff;font-size:1.1rem;box-sizing:border-box}" +
         ".go{margin-top:14px;width:100%;padding:.8rem;border:0;border-radius:8px;background:#d62d38;color:#fff;font-weight:700;font-size:1.1rem;cursor:pointer}" +
         ".quiet{margin-top:10px;background:#262631}" +
-        ".err{color:#ff9b9b}";
+        ".err{color:#ff9b9b}" +
+        ".opts{margin-top:28px;border:1px solid #272730;border-radius:12px;padding:16px 20px;background:#16161d;color:#c9d0d7}" +
+        ".opts legend{padding:0 6px;font-weight:700;color:#fff}" +
+        ".opts .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0}" +
+        ".opts .row label{display:flex;gap:6px;align-items:center}" +
+        ".opts .cols label{flex-direction:column;align-items:stretch;font-size:.85rem;color:#9aa3ad}" +
+        ".opts .cols input{width:220px;padding:.5rem;font-size:1rem}" +
+        ".opts input[type=checkbox],.opts input[type=radio]{width:auto}" +
+        ".opts small{color:#9aa3ad}";
 
     public static async Task<AgentConfig?> RunAsync(AgentConfig config, string[] args)
     {
@@ -62,19 +70,21 @@ public static class HallChooser
             return Results.Redirect(Path);
         });
 
-        app.MapPost(Path + "/zuletzt", () =>
+        app.MapPost(Path + "/zuletzt", async (HttpContext context) =>
         {
             if (!current.IsComplete) return Results.Redirect(Path);
+            current = WithOptions(current, await context.Request.ReadFormAsync());
+            (current with { ClipBuild = "" }).Save();
             chosen.TrySetResult(current);
             return Html(ConnectingPage(current.HallName.Length > 0 ? current.HallName : current.HallId));
         });
 
-        app.MapPost(Path + "/{id}", async (string id, CancellationToken stop) =>
+        app.MapPost(Path + "/{id}", async (string id, HttpContext context, CancellationToken stop) =>
         {
             var access = await directory.AccessAsync(current, id, stop);
             if (access is null) return Results.Redirect(Path + "?fehler=" + Uri.EscapeDataString(id));
-            current = current with { HallId = access.Id.ToLowerInvariant(), Key = access.Key, HallName = access.Name };
-            current.Save();
+            current = WithOptions(current, await context.Request.ReadFormAsync(stop)) with { HallId = access.Id.ToLowerInvariant(), Key = access.Key, HallName = access.Name };
+            (current with { ClipBuild = "" }).Save();
             chosen.TrySetResult(current);
             return Html(ConnectingPage(access.Name));
         });
@@ -105,17 +115,17 @@ public static class HallChooser
         if (failed is { Length: > 0 })
             body.Append($"<p class=\"err\">Die Halle „{E(failed)}“ konnte nicht verbunden werden. Bitte nochmals versuchen.</p>");
         if (halls.Count == 0) body.Append("<p>In der Cloud ist noch keine Halle erfasst (Backoffice → Show → Hallen).</p>");
+        body.Append($"<form method=\"post\" action=\"{Path}\">");
         body.Append("<div class=\"grid\">");
         foreach (var hall in halls)
         {
             var last = hall.Id == config.HallId;
             var note = last ? "zuletzt benutzt" : hall.AgentOnline ? "dort läuft schon ein Board" : "";
-            body.Append($"<form method=\"post\" action=\"{Path}/{E(Uri.EscapeDataString(hall.Id))}\">")
-                .Append($"<button class=\"hall{(last ? " last" : "")}\" type=\"submit\"{(last ? " autofocus" : "")}>{E(hall.Name)}")
+            body.Append($"<button class=\"hall{(last ? " last" : "")}\" type=\"submit\" formaction=\"{Path}/{E(Uri.EscapeDataString(hall.Id))}\"{(last ? " autofocus" : "")}>{E(hall.Name)}")
                 .Append(note.Length > 0 ? $"<small>{E(note)}</small>" : "")
-                .Append("</button></form>");
+                .Append("</button>");
         }
-        body.Append("</div>");
+        body.Append("</div>").Append(Options(config)).Append("</form>");
         return Page("Welche Halle?", body.ToString());
     }
 
@@ -136,7 +146,7 @@ public static class HallChooser
         if (config.IsComplete)
         {
             var name = config.HallName.Length > 0 ? config.HallName : config.HallId;
-            body.Append($"<form method=\"post\" action=\"{Path}/zuletzt\"><button class=\"go quiet\" type=\"submit\">Ohne Internet in {E(name)} starten</button></form>");
+            body.Append($"<form method=\"post\" action=\"{Path}/zuletzt\"><button class=\"go quiet\" type=\"submit\">Ohne Internet in {E(name)} starten</button>{Options(config)}</form>");
         }
         body.Append("</div>");
         return Page("Keine Verbindung", body.ToString());
@@ -149,6 +159,37 @@ public static class HallChooser
     public static string SwitchingPage() =>
         Page("Halle wechseln", "<h1>Halle wechseln</h1><p>Das Board startet neu, gleich kommt die Hallenwahl …</p>",
             "<script>setTimeout(function poll(){fetch('/info',{cache:'no-store'}).then(function(r){if(r.status===503){location.replace('" + Path + "')}else{setTimeout(poll,700)}}).catch(function(){setTimeout(poll,700)})},1500)</script>");
+
+    static string Options(AgentConfig config)
+    {
+        static string Checked(bool on) => on ? " checked" : "";
+        return new StringBuilder("<fieldset class=\"opts\"><legend>LED-Animationen</legend>")
+            .Append($"<label class=\"row\"><input type=\"checkbox\" name=\"animations\" value=\"on\"{Checked(config.Animations)}> Spielerinnen als Animation über NDI auf die LED-Wand (sonst wie bisher über die LED-Vorlagen)</label>")
+            .Append("<div class=\"row\">Clips beim Start erzeugen: ")
+            .Append("<label><input type=\"radio\" name=\"clips\" value=\"\" checked> nein</label>")
+            .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildMissing}\"> nur fehlende</label>")
+            .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildAll}\"> alle neu</label></div>")
+            .Append("<div class=\"row cols\">")
+            .Append($"<label>NDI-Rechnername<input name=\"ndiMachine\" value=\"{E(config.NdiMachine)}\"></label>")
+            .Append($"<label>NDI-Quellname<input name=\"ndiSource\" value=\"{E(config.NdiSource)}\"></label>")
+            .Append($"<label>Endbild halten (s)<input name=\"hold\" type=\"number\" min=\"0\" max=\"60\" value=\"{config.AnimationHold}\"></label>")
+            .Append("</div><small>Die Wand zeigt die Quelle über die LED-Vorlage «live». Ein Clip fehlt? Dann kommt die Spielerin wie bisher.</small></fieldset>")
+            .ToString();
+    }
+
+    static AgentConfig WithOptions(AgentConfig config, IFormCollection form)
+    {
+        static string Text(string value, string fallback) => value.Trim() is { Length: > 0 } text ? text : fallback;
+        var clips = form["clips"].ToString();
+        return config with
+        {
+            Animations = form["animations"].ToString() == "on",
+            ClipBuild = clips is AgentConfig.BuildMissing or AgentConfig.BuildAll ? clips : "",
+            NdiMachine = Text(form["ndiMachine"].ToString(), AgentConfig.DefaultNdiMachine),
+            NdiSource = Text(form["ndiSource"].ToString(), AgentConfig.DefaultNdiSource),
+            AnimationHold = int.TryParse(form["hold"].ToString(), out var hold) ? Math.Clamp(hold, 0, 60) : config.AnimationHold,
+        };
+    }
 
     static string E(string text) => WebUtility.HtmlEncode(text);
 }
