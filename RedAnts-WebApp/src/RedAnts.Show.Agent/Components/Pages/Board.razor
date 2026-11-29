@@ -90,7 +90,7 @@ else if (Decks.Count == 0)
 else
 {
     <main>
-      <div class="with-live">
+      <div class="with-live @(Previewed ? "" : "solo")">
         <div class="decklist">
             @foreach (var id in Decks)
             {
@@ -149,7 +149,10 @@ else
                 </section>
             }
         </div>
-        <LivePreview Version="Deck.Version" Playing="@_playing" />
+        @if (Previewed)
+        {
+            <LivePreview Version="Deck.Version" Playing="@_playing" />
+        }
       </div>
         <p class="hint">Musik spielt auf diesem Rechner, Tasten laufen in der Halle. <a class="quiet" href="@CompanionDownload.Path" title="Neustes Companion-Modul fürs Streamdeck herunterladen">Companion-Modul</a></p>
     </main>
@@ -178,6 +181,8 @@ else
     private bool _ready;
 
     private IReadOnlyList<string> Decks => Deck.Decks;
+
+    private bool Previewed => Payload.Hall.Offers.Vmix || Payload.Hall.Offers.Led;
 
     protected override void OnInitialized()
     {

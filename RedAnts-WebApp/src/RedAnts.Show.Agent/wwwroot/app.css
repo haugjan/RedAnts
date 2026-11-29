@@ -61,3 +61,4 @@ a { color: #8ecaff; }
 .start .league-choice:hover { background: #c8102e; border-color: #c8102e; }
 .with-live { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 420px); gap: 18px; align-items: start; min-height: 0; }
 @media (max-width: 1100px) { .with-live { grid-template-columns: 1fr; } }
+.with-live.solo { grid-template-columns: minmax(0, 1fr); }
