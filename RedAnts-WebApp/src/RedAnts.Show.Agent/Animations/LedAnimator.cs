@@ -18,7 +18,7 @@ public sealed class LedAnimator(
     bool _opened;
     CancellationTokenSource? _running;
 
-    public bool Enabled => config.Animations;
+    public bool Enabled => payload.Hall.PlayerAnimations;
 
     public string Source => config.NdiName;
 

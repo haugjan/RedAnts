@@ -15,7 +15,8 @@ var stored = AgentConfig.Load();
 var config = stored.WithArgs(args);
 if (config != stored) config.Save();
 var hostArgs = args.Where(arg => arg != AgentConfig.ChooseHall).ToArray();
-if (args.Contains(AgentConfig.ChooseHall) || !config.IsComplete)
+var hallChosen = args.Contains(AgentConfig.ChooseHall) || !config.IsComplete;
+if (hallChosen)
 {
     if (await HallChooser.RunAsync(config, hostArgs) is not { } chosen) return 0;
     config = chosen;
@@ -67,6 +68,7 @@ builder.Services.AddSingleton<StatusReporter>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<StatusReporter>());
 
 var app = builder.Build();
+if (hallChosen) app.Services.GetRequiredService<TabSession>().Stop();
 if (clockOnOwnPort) app.UseClockRoot(config.ClockPort);
 app.UseAntiforgery();
 app.UseBoardGate(config.BoardPassword, $"Halle {config.HallId}");
@@ -102,6 +104,7 @@ app.MapCompanionDownload();
 
 var animator = app.Services.GetRequiredService<LedAnimator>();
 animator.Open();
+app.Services.GetRequiredService<PayloadStore>().Changed += animator.Open;
 var clips = app.Services.GetRequiredService<ClipLibrary>();
 var clipBuilder = app.Services.GetRequiredService<ClipBuilder>();
 

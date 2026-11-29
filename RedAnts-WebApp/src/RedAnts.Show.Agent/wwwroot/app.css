@@ -53,3 +53,9 @@ a { color: #8ecaff; }
 .tabbar .tab.quiet { font-weight: 400; font-size: 13px; padding: 8px 12px; color: #aab1ba; }
 .tabbar .league { background: #22242b; color: #e9edf1; border: 1px solid #3a3d46; border-radius: 6px; padding: 9px 10px; font-size: 15px; }
 .tabbar .tabhint { color: #aab1ba; font-size: 14px; }
+.start { padding: 24px 16px; }
+.start h2 { margin: 0 0 8px; font-size: 22px; }
+.start .leagues { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.start .league-choice { border: 1px solid #3a3d46; background: #22242b; color: #e9edf1; border-radius: 8px; padding: 28px 12px; font-size: 22px; font-weight: 900; cursor: pointer; }
+.start .league-choice.suggested { border-color: #c8102e; }
+.start .league-choice:hover { background: #c8102e; border-color: #c8102e; }

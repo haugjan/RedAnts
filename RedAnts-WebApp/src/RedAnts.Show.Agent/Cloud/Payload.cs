@@ -243,7 +243,8 @@ public sealed record Hall(
     HallCapabilities? Offered = null,
     string BreakMusicId = "",
     string DefaultScreen = "",
-    PersonalSponsors? Sponsors = null)
+    PersonalSponsors? Sponsors = null,
+    bool PlayerAnimations = false)
 {
     public static readonly Hall Offline = new("", "Keine Halle", 0, 0, new HallDevices(), [], []);
 
