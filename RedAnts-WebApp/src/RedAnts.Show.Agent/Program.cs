@@ -127,6 +127,7 @@ app.MapGet("/animation/file/{name}", (string name) =>
 {
     if (name.IndexOfAny(['/', '\\']) >= 0 || name.Contains("..")) return Results.NotFound();
     var file = Path.Combine(RosterPictures.Folder, name);
+    if (!File.Exists(file)) file = Path.Combine(DeckIcons.Dir, name);
     return File.Exists(file) ? Results.File(file, ImageType(file)) : Results.NotFound();
 });
 

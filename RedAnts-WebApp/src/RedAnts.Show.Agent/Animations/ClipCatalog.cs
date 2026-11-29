@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using RedAnts.Show.Agent.Cloud;
+using RedAnts.Show.Agent.Deck;
+using RedAnts.Show.Agent.Led;
 
 namespace RedAnts.Show.Agent.Animations;
 
@@ -39,17 +41,25 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
         var match = RosterLookup.Find(payload.Current.Roster, team, player, home);
         var rostered = match?.Player;
         var (first, last) = rostered is { } r ? (r.FirstName, r.LastName) : Split(player.Name);
-        var photo = File(rostered?.Portrait);
         var sponsors = home && rostered is { } sponsored
             ? sponsored.Sponsors.Select(File).OfType<string>().Take(3).ToList()
             : [];
         var club = match?.Club.Name is { Length: > 0 } name ? name : team.LongName;
-        var logo = home ? null : File(match?.Club.Logo);
-        var job = new ClipJob("", clip, penalty, side, player.Number, first, last, photo, sponsors, club, logo);
+        var logo = File(match?.Club.Logo) ?? ClubIcon(team, home);
+        var photo = File(rostered?.Portrait) ?? (home ? logo : null);
+        var job = new ClipJob("", clip, penalty, side, player.Number, first, last, photo, sponsors, club, home ? null : logo);
         return job with { Key = KeyOf(job) };
     }
 
     string? File(string? url) => pictures.LocalPath(url) is { } path ? Path.GetFileName(path) : null;
+
+    public const string HomeIcon = "team-redants.png";
+
+    static string? ClubIcon(GameTeam team, bool home)
+    {
+        var icon = home ? HomeIcon : GuestTeams.EventOf(team) is { } guest ? GuestTeams.IconOf(guest) + ".png" : null;
+        return icon is not null && System.IO.File.Exists(Path.Combine(DeckIcons.Dir, icon)) ? icon : null;
+    }
 
     static (string First, string Last) Split(string name)
     {
