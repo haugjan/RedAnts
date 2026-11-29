@@ -110,6 +110,11 @@
                     <option value="@game.Id">@GameLabel(game)</option>
                 }
             </select>
+            <h2>5. Deck</h2>
+            <div class="tw-choices">
+                <button class="tw-choice @(_icons ? "on" : "")" @onclick="() => _icons = true">Mit Icons</button>
+                <button class="tw-choice @(_icons ? "" : "on")" @onclick="() => _icons = false">Ohne Icons, grosse Schrift</button>
+            </div>
             <button class="tw-go" @onclick="StartAsync">Starten</button>
         }
     </main>
@@ -145,7 +150,7 @@ else
                 {
                     <p class="hint">Kein Spiel gewählt oder keine Spielerinnen erfasst. Auf dem Regie-PC kommen sie aus dem Spiel.</p>
                 }
-                <div class="grid" style="--cols:@current.Columns;--rows:@current.Rows">
+                <div class="grid @(_icons ? "" : "big")" style="--cols:@current.Columns;--rows:@current.Rows">
                     @foreach (var slot in PickerSlots(current, pick))
                     {
                         var pickKey = slot;
@@ -154,7 +159,7 @@ else
                                 disabled="@(!pickKey.Presses)"
                                 @onclick="() => PressPick(pick, pickKey)"
                                 @key="pickKey.Number">
-                            @if (pickKey.Icon is { } icon && DeckIcons.Known(icon))
+                            @if (_icons && pickKey.Icon is { } icon && DeckIcons.Known(icon))
                             {
                                 <img src="@DeckIcons.FileOf(icon)" alt="" />
                             }
@@ -173,7 +178,7 @@ else
         else
         {
         <section class="deck">
-            <div class="grid" style="--cols:@current.Columns;--rows:@current.Rows">
+            <div class="grid @(_icons ? "" : "big")" style="--cols:@current.Columns;--rows:@current.Rows">
                 @for (var n = 1; n <= current.Count; n++)
                 {
                     var number = n;
@@ -193,11 +198,11 @@ else
                             @key="number">
                         @if (key is not null)
                         {
-                            @if (key.Button.Icon is { Length: > 0 } icon && DeckIcons.Known(icon))
+                            @if (_icons && key.Button.Icon is { Length: > 0 } icon && DeckIcons.Known(icon))
                             {
                                 <img src="@DeckIcons.FileOf(icon)" alt="" />
                             }
-                            else if (key.Button.Icon is { Length: > 0 } symbol)
+                            else if (_icons && key.Button.Icon is { Length: > 0 } symbol)
                             {
                                 <span class="symbol">@symbol</span>
                             }
@@ -250,6 +255,7 @@ else
     private string _tab = BoardTabs.Before;
     private string _venue = "";
     private bool _started;
+    private bool _icons = true;
     private BoardFunctions _functions = new(true, true, true, true, true);
 
     private Venue? Venue => _board.Venues.FirstOrDefault(v => v.Id == _venue);
@@ -344,7 +350,7 @@ else
     }
 
     private async Task FollowAsync() =>
-        _followed = HallId is { } hall && await HallBoard.HandleAsync(new SwitchHallBoard.Command(hall, _league, _tab));
+        _followed = HallId is { } hall && await HallBoard.HandleAsync(new SwitchHallBoard.Command(hall, _league, _tab, _icons));
     private string? _playing;
     private BoardPreview _preview = BoardPreview.Start;
     private IReadOnlyList<GameRow> _games = [];

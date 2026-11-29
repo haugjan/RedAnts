@@ -83,17 +83,21 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
         return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
     }
 
+    static readonly string[] TemplateTypes = [".html", ".js", ".css"];
+
     static string ReadTemplateVersion()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "wwwroot", "animation");
-        if (!Directory.Exists(folder)) return AgentConfig.Version;
-        using var sha = SHA256.Create();
-        foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly).Order(StringComparer.Ordinal))
-        {
-            var bytes = System.IO.File.ReadAllBytes(file);
-            sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
-        }
-        sha.TransformFinalBlock([], 0, 0);
-        return Convert.ToHexString(sha.Hash!)[..16];
+        return Directory.Exists(folder) ? TemplateVersionOf(folder) : AgentConfig.Version;
+    }
+
+    public static string TemplateVersionOf(string folder)
+    {
+        var text = new StringBuilder();
+        foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
+                     .Where(file => TemplateTypes.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                     .Order(StringComparer.Ordinal))
+            text.Append(Path.GetFileName(file)).Append('\n').Append(System.IO.File.ReadAllText(file).Replace("\r\n", "\n")).Append('\n');
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
     }
 }
