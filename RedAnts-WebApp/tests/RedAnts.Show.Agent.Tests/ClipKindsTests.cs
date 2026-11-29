@@ -38,7 +38,6 @@ public class ClipKindsTests
     [InlineData("kader", false, "", ClipKinds.SquadAway, "")]
     [InlineData("bigsave", true, "", ClipKinds.BigSave, "")]
     [InlineData("owngoal", true, "", ClipKinds.OwnGoal, "")]
-    [InlineData("noise", true, "", ClipKinds.Noise, "")]
     public void An_occasion_picks_its_clip(string occasion, bool home, string penalty, string clip, string expectedPenalty)
     {
         Assert.Equal((clip, expectedPenalty), ClipKinds.Of(occasion, home, penalty));
@@ -57,7 +56,7 @@ public class ClipKindsTests
     [Fact]
     public void Only_our_team_has_the_own_goal_clip_and_only_once()
     {
-        Assert.Equal([ClipKinds.OwnGoal, ClipKinds.Noise], ClipKinds.ForTeam(home: true));
+        Assert.Equal([ClipKinds.OwnGoal], ClipKinds.ForTeam(home: true));
         Assert.Empty(ClipKinds.ForTeam(home: false));
         Assert.DoesNotContain(ClipKinds.For(home: false), clip => clip.Clip == ClipKinds.BigSave);
     }

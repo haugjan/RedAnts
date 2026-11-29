@@ -15,8 +15,6 @@ public static class ClipKinds
     public const string SquadAway = "kader-gast";
     public const string BigSave = "bigsave";
     public const string OwnGoal = "eigentor";
-    public const string Noise = "noise";
-    public const string NoiseEvent = "noise";
 
     public const string BigSaveEvent = "bigsave";
     public const string OwnGoalEvent = "owngoal";
@@ -41,7 +39,6 @@ public static class ClipKinds
     {
         if (!home) yield break;
         yield return OwnGoal;
-        yield return Noise;
     }
 
     public static (string Clip, string Penalty)? Of(string occasion, bool home, string penalty)
@@ -57,7 +54,6 @@ public static class ClipKinds
             "kader" => (home ? SquadHome : SquadAway, ""),
             BigSaveEvent => home ? (BigSave, "") : null,
             OwnGoalEvent => home ? (OwnGoal, "") : null,
-            NoiseEvent => home ? (Noise, "") : null,
             var position when int.TryParse(position, out _) => (home ? SixHome : SixAway, ""),
             _ => null,
         };

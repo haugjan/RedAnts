@@ -8,25 +8,40 @@ public static class TabBoardUpgrades
 {
     public const string MusicDeckKey = "Show:TabBoard:Upgrade:MusicDeck";
     public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
-    public const string NoiseKeyKey = "Show:TabBoard:Upgrade:MakeSomeNoise";
+    public const string NoiseMediumKey = "Show:TabBoard:Upgrade:MakeSomeNoiseMedium";
+
+    // The id «Make Some Noise» gets in the LED media, so the button works as soon as the clip is uploaded under that name.
+    public const string NoiseMedium = "make-some-noise";
+
+    // An earlier release made «Make Some Noise» a fixed function, which was meant as an LED medium.
+    private const string FormerNoiseSpecial = "make-some-noise";
 
     // Buttons for «Big Save» and «Kadervorstellung», ready in the admin; placing them on a deck is left to the user.
     public static TabBoard LedPlayerButtons(TabBoard board)
     {
         var buttons = board.Buttons.ToList();
-        foreach (var (special, label, category) in new[]
-                 {
-                     (SpecialKey.BigSaveHome, "Big Save Red Ants", TabBoardStart.Categories.Players),
-                     (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardStart.Categories.Players),
-                     (SpecialKey.MakeSomeNoise, "Make Some Noise", TabBoardStart.Categories.Led),
-                 })
+        foreach (var (special, label) in new[] { (SpecialKey.BigSaveHome, "Big Save Red Ants"), (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants") })
         {
             if (buttons.Any(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)) continue;
             var key = SpecialKey.Of(special)!;
             buttons.Add(new BoardButton(ButtonIds.Next(label, buttons.Select(b => b.Id)), label, "#7a0b0f",
                 new ButtonAction(KeyKinds.Special, Special: special, Livestream: false),
-                key.Icon is { Length: > 0 } icon ? icon : null, Category: category));
+                key.Icon is { Length: > 0 } icon ? icon : null, Category: TabBoardStart.Categories.Players));
         }
+        return board with { Buttons = buttons };
+    }
+
+    // «Make Some Noise» shows the LED medium of that name: a button that was a fixed function becomes one
+    // with that command and keeps its place on the decks; without such a button one is added.
+    public static TabBoard NoiseAsMedium(TabBoard board)
+    {
+        var steps = new List<KeyStep> { new(KeyActions.LedMedium, KeyActions.MediumPrefix + NoiseMedium) };
+        var buttons = board.Buttons.Select(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == FormerNoiseSpecial
+            ? b with { Action = new ButtonAction(KeyKinds.Steps, Steps: steps.Concat(b.Action.Sequence).ToList()), Icon = null, Category = TabBoardStart.Categories.Led }
+            : b).ToList();
+        if (!buttons.Any(b => b.Action.Sequence.Any(s => s.Action == KeyActions.LedMedium && s.Target == KeyActions.MediumPrefix + NoiseMedium)))
+            buttons.Add(new BoardButton(ButtonIds.Next("Make Some Noise", buttons.Select(b => b.Id)), "Make Some Noise", "#7a0b0f",
+                new ButtonAction(KeyKinds.Steps, Steps: steps), Category: TabBoardStart.Categories.Led));
         return board with { Buttons = buttons };
     }
 

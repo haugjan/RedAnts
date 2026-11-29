@@ -606,11 +606,6 @@ public sealed class Deck
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 Open(deckId, new Flow(FlowKind.LedPlayers, side, ClipKinds.BigSaveEvent, $"Big Save {Team(side)}", key));
                 break;
-            case SpecialKeys.MakeSomeNoise:
-                // The key's steps run first (typically the entrance music), then the team animation.
-                await _runner.RunAsync(key.Sequence, KeyContext.None, CancellationToken.None);
-                await _runner.ShowTeamOnLedAsync(new KeyContext(_payload.Game.OwnSide(_payload.Hall.TeamId), Event: ClipKinds.NoiseEvent), CancellationToken.None);
-                break;
             case SpecialKeys.SquadIntroHome:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 Open(deckId, new Flow(FlowKind.LedPlayers, side, SquadEvent, $"Kader {Team(side)}", key));

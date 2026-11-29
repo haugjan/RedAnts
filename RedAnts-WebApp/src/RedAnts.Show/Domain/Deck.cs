@@ -90,7 +90,6 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
     public const string BigSaveHome = "bigsave-heim";
     public const string SquadIntroHome = "kadervorstellung-heim";
-    public const string MakeSomeNoise = "make-some-noise";
 
     public static IReadOnlyList<SpecialKey> All { get; } =
     [
@@ -118,7 +117,6 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(SponsorNext, "Nächster Sponsor", "Spiel", "sponsor-gold"),
         new(LedReset, "LED zurücksetzen", "Zurücksetzen", "↺"),
         new(VmixReset, "vMix zurücksetzen", "Zurücksetzen", "↺"),
-        new(MakeSomeNoise, "Make Some Noise (LED)", "Spiel", "📣"),
     ];
 
     public static IReadOnlyList<SpecialKey> Speaker { get; } =
