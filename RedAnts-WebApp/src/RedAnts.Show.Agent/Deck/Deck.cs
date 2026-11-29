@@ -646,10 +646,13 @@ public sealed class Deck
             _ => flow.Title,
         };
         if (led) extras.Clear();
-        if (led && SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Scorer is { } last)
+        var speaker = led && SpecialKeys.IsSpeaker(flow.Key?.Special);
+        var assist = speaker && flow.Event == AssistEvent;
+        if (assist) extras.Add(("Kein Assist", () => NoAssistAsync(deckId)));
+        else if (speaker && flow.Scorer is { } last)
             extras.Insert(0, ($"✓ {last.Display}\n{Short(last.Name)}", () => LedPickAsync(deckId, flow, last)));
         Picker(builder, deck, deckId, flow, prompt, extras,
-            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player));
+            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player), taken: assist ? flow.Scorer : null);
     }
 
     void Picker(Builder builder, DeckLayout deck, string deckId, Flow flow, string prompt,
@@ -749,12 +752,14 @@ public sealed class Deck
     static readonly (string Label, string Event)[] LedOccasions =
     [
         ("Tor", GoalEvent),
-        ("Assist", "assist"),
+        ("Assist", AssistEvent),
         ("Strafe", "penalty"),
         ("Opening", OpeningEvent),
     ];
 
     const string GoalEvent = "goal";
+
+    const string AssistEvent = "assist";
 
     void LedMenu(Builder builder, DeckLayout deck, string deckId, Flow flow)
     {
@@ -779,11 +784,19 @@ public sealed class Deck
     async Task LedPickAsync(string deckId, Flow flow, Player player)
     {
         var ctx = new KeyContext(flow.Side, player, flow.Penalty, Event: flow.Event);
-        if (flow.Event == "assist") await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
+        if (flow.Event == AssistEvent) await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
         else await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
-        if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
+        if (SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Event == GoalEvent)
+            Open(deckId, flow with { Event = AssistEvent, Title = $"Assist {Team(flow.Side)}", Scorer = player, Entry = "" });
+        else if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
         else if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
+    }
+
+    Task NoAssistAsync(string deckId)
+    {
+        Home(deckId);
+        return Task.CompletedTask;
     }
 
     void Starting6(Builder builder, DeckLayout deck, string deckId, Flow flow)

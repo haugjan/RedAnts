@@ -253,6 +253,35 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public async Task The_goal_speaker_asks_for_the_assist_after_the_scorer()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "12\nLea Muster");
+
+        Assert.Contains("Assist RA\nauf LED", Labels(deck));
+        Assert.Contains("Kein Assist", Labels(deck));
+        Assert.False(deck.Slots(DeckId).Single(s => s.Label == "12\nLea Muster").Pressable);
+
+        await PressLabel(deck, "9\nIda Sundberg");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
+    public async Task The_goal_speaker_can_end_without_an_assist()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "12\nLea Muster");
+        await PressLabel(deck, "Kein Assist");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
     public async Task A_goal_key_without_led_skips_assist_and_speaker()
     {
         var key = Special(2, SpecialKeys.GoalHome, "Tor") with { Led = false };
