@@ -34,7 +34,7 @@ public static class ClipKinds
         if (home && goalie) yield return (BigSave, "");
     }
 
-    static readonly string[] Urgent = [Goal, GoalAgainst, SixHome, SixAway, SquadHome, SquadAway, BigSave, OwnGoal, Noise];
+    static readonly string[] Urgent = [Goal, GoalAgainst, SixHome, SixAway, SquadHome, SquadAway, BigSave, OwnGoal];
 
     public static int Priority(string clip, string penalty) =>
         Urgent.Contains(clip) || (clip is PenaltyHome or PenaltyAway && penalty == DefaultPenalty) ? 0 : 1;
