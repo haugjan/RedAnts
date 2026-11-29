@@ -90,6 +90,7 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
     public const string BigSaveHome = "bigsave-heim";
     public const string SquadIntroHome = "kadervorstellung-heim";
+    public const string SquadIntroAway = "kadervorstellung-gast";
 
     public static IReadOnlyList<SpecialKey> All { get; } =
     [
@@ -127,6 +128,7 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
         new(PenaltySpeakerAway, "Strafe Speaker Gast", "Spiel", "strafe"),
         new(BigSaveHome, "Big Save Heim", "Spiel", "spieler"),
         new(SquadIntroHome, "Kadervorstellung Heim", "Spiel", "aufstellung"),
+        new(SquadIntroAway, "Kadervorstellung Gast", "Spiel", "aufstellung"),
     ];
 
     public static IReadOnlyList<SpecialKey> TabBoard { get; } = [.. All, .. Speaker];
@@ -134,7 +136,7 @@ public sealed record SpecialKey(string Id, string Label, string Group, string Ic
     public static SpecialKey? Of(string? id) => TabBoard.FirstOrDefault(s => s.Id == id);
 
     public static bool OnLedOnly(string? id) => id is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway
-        or BigSaveHome or SquadIntroHome;
+        or BigSaveHome or SquadIntroHome or SquadIntroAway;
 
     public static bool ChoosesPlayer(string? id) => OnLedOnly(id) || id is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away;

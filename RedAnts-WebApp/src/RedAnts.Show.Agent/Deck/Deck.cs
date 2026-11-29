@@ -607,6 +607,7 @@ public sealed class Deck
                 Open(deckId, new Flow(FlowKind.LedPlayers, side, ClipKinds.BigSaveEvent, $"Big Save {Team(side)}", key));
                 break;
             case SpecialKeys.SquadIntroHome:
+            case SpecialKeys.SquadIntroAway:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 Open(deckId, new Flow(FlowKind.LedPlayers, side, SquadEvent, $"Kader {Team(side)}", key));
                 break;

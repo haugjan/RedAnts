@@ -31,6 +31,7 @@ public sealed class TabBoardSeeder(
                 await boards.SaveAsync(board);
                 await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
+                await settings.SetAsync(TabBoardUpgrades.SquadAwayKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.NoiseMediumKey, DateTimeOffset.UtcNow.ToString("O"));
                 log.LogInformation("Tab-Bord angelegt: {Venues} Hallen, {Leagues} Ligen, {Buttons} Buttons",
                     board.Venues.Count, board.Leagues.Count, board.Buttons.Count);
@@ -50,6 +51,13 @@ public sealed class TabBoardSeeder(
                 await boards.SaveAsync(current);
                 await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
                 log.LogInformation("Tab-Bord: Buttons für Big Save und Kadervorstellung stehen bereit");
+            }
+            if (settings.Get(TabBoardUpgrades.SquadAwayKey) is null)
+            {
+                current = TabBoardUpgrades.LedPlayerButtons(current).Validated();
+                await boards.SaveAsync(current);
+                await settings.SetAsync(TabBoardUpgrades.SquadAwayKey, DateTimeOffset.UtcNow.ToString("O"));
+                log.LogInformation("Tab-Bord: Button für die Kadervorstellung der Gäste steht bereit");
             }
             if (settings.Get(TabBoardUpgrades.NoiseMediumKey) is null)
             {

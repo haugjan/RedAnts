@@ -283,6 +283,16 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public async Task The_squad_intro_of_the_guests_lists_the_guest_players()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.SquadIntroAway, "Kader Gast")), RedAnts);
+
+        await PressLabel(deck, "Kader Gast");
+
+        Assert.Contains(Labels(deck), label => label.StartsWith("Kader ") && label.EndsWith("auf LED") && !label.Contains("RA"));
+    }
+
+    [Fact]
     public async Task The_squad_intro_keeps_the_choice_open_and_marks_the_last_player()
     {
         var deck = Build(Grid(8, 4, Special(2, SpecialKeys.SquadIntroHome, "Kader")), RedAnts);

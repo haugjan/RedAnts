@@ -149,13 +149,14 @@ public static class SpecialKeys
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
     public const string BigSaveHome = "bigsave-heim";
     public const string SquadIntroHome = "kadervorstellung-heim";
+    public const string SquadIntroAway = "kadervorstellung-gast";
 
     public static bool ChoosesPlayer(string special) => special is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
-        or GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway or BigSaveHome or SquadIntroHome;
+        or GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway or BigSaveHome or SquadIntroHome or SquadIntroAway;
 
     // Keys that only bring a player onto the LED wall, with no livestream title.
-    public static bool LedOnly(string? special) => IsSpeaker(special) || special is BigSaveHome or SquadIntroHome;
+    public static bool LedOnly(string? special) => IsSpeaker(special) || special is BigSaveHome or SquadIntroHome or SquadIntroAway;
 
     public static bool IsSpeaker(string? special) => special is GoalSpeakerHome or GoalSpeakerAway or PenaltySpeakerHome or PenaltySpeakerAway;
 
