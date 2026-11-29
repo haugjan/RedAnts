@@ -5,6 +5,14 @@ namespace RedAnts.Show.Agent.Tests;
 public class ClipKindsTests
 {
     [Fact]
+    public void Only_goalies_get_the_big_save_and_goals_come_before_long_penalties()
+    {
+        Assert.DoesNotContain((ClipKinds.BigSave, ""), ClipKinds.For(home: true, goalie: false));
+        Assert.Contains((ClipKinds.BigSave, ""), ClipKinds.For(home: true, goalie: true));
+        Assert.True(ClipKinds.Priority(ClipKinds.Goal, "") < ClipKinds.Priority(ClipKinds.PenaltyHome, "10"));
+        Assert.Equal(ClipKinds.Priority(ClipKinds.Goal, ""), ClipKinds.Priority(ClipKinds.PenaltyAway, ClipKinds.DefaultPenalty));
+    }
+    [Fact]
     public void Home_players_get_goal_assist_four_penalties_six_best_player_squad_and_big_save()
     {
         var clips = ClipKinds.For(home: true).ToList();
