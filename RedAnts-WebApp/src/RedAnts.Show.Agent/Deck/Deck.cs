@@ -400,7 +400,7 @@ public sealed class Deck
     {
         KeyActions.MusicPlay or KeyActions.MusicStop or KeyActions.MusicFade => offers.Sound,
         KeyActions.VmixShow or KeyActions.VmixText or KeyActions.VmixHide => offers.Vmix,
-        KeyActions.LedStart or KeyActions.LedStop => offers.Led,
+        KeyActions.LedStart or KeyActions.LedStop or KeyActions.LedMedium => offers.Led,
         _ => false,
     };
 

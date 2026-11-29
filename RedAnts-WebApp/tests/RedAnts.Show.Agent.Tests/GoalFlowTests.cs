@@ -320,6 +320,15 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public void A_key_that_only_shows_an_led_medium_is_offered_where_there_is_an_led_wall()
+    {
+        var key = new DeckKey(2, KeyKinds.Steps, "Cup", Steps: [new KeyStep(KeyActions.LedMedium, KeyActions.MediumPrefix + "cup")]);
+
+        Assert.True(Build(Grid(8, 4, key), RedAnts).Slots(DeckId).Single(s => s.Number == 2).Pressable);
+        Assert.False(Build(Grid(8, 4, key), RedAnts, led: false).Slots(DeckId).Single(s => s.Number == 2).Pressable);
+    }
+
+    [Fact]
     public async Task The_goal_speaker_can_end_without_an_assist()
     {
         var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
