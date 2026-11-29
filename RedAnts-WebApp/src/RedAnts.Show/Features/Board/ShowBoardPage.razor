@@ -3,6 +3,8 @@
 @using RedAnts.Show.Features.Games
 @using RedAnts.Show.Features.Halls
 @using RedAnts.Show.Features.Music
+@using RedAnts.Show.Features.Players
+@using RedAnts.Show.Features.Setup
 @using RedAnts.Show.Features.TabBoards
 @implements IDisposable
 @inject GetTabBoard.Handler BoardQuery
@@ -11,6 +13,10 @@
 @inject GetGame.Handler GameQuery
 @inject GetHalls.Handler HallsQuery
 @inject SwitchHallBoard.Handler HallBoard
+@inject GetRoster.Handler RosterQuery
+@inject GetRosterPictures.Handler PicturesQuery
+@inject GetShowSetup.Handler SetupQuery
+@inject GetLedPreviews.Handler LedPreviewQuery
 @inject IJSRuntime JS
 
 <div class="hb">
@@ -223,7 +229,7 @@ else
         <button class="ctl stop" @onclick="@(() => ControlAsync("stop"))">Stopp</button>
     </footer>
    </div>
-   <BoardPreviewPanel Preview="_preview" Functions="_functions" LedInHall="LedInHall" Playing="@(_playing is null ? null : _label)" />
+   <BoardPreviewPanel Preview="_preview" Functions="_functions" LedInHall="LedInHall" Playing="@(_playing is null ? null : _label)" Jobs="Jobs" LedPreviews="_ledPreviews" />
   </div>
 }
 @if (_setup && HallId is { } setupHall)
@@ -427,6 +433,27 @@ else
         _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
         _deckId = _board.Decks.FirstOrDefault(d => d.FollowsTab)?.Id ?? _board.Decks.FirstOrDefault()?.Id ?? "";
         _league = "";
+        await LoadLedAsync();
+    }
+
+    private RosterPayload _rosterPayload = new([]);
+
+    private IReadOnlyDictionary<string, string> _ledPreviews = new Dictionary<string, string>();
+
+    private LedClipJobs Jobs => new(_rosterPayload, _game, _preview.Teams);
+
+    private async Task LoadLedAsync()
+    {
+        var setup = await SetupQuery.HandleAsync(new GetShowSetup.Query());
+        var keyed = setup.Led.Where(t => t.Preview is { Length: > 0 }).ToList();
+        var urls = await LedPreviewQuery.HandleAsync(new GetLedPreviews.Query(keyed.Select(t => t.Preview!).ToList()));
+        _ledPreviews = keyed
+            .Where(t => urls.ContainsKey(t.Preview!))
+            .GroupBy(t => t.Event, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => urls[g.First().Preview!], StringComparer.OrdinalIgnoreCase);
+        var roster = await RosterQuery.HandleAsync(new GetRoster.Query());
+        var pictures = await PicturesQuery.HandleAsync(new GetRosterPictures.Query(RosterPayload.PictureKeys(roster)));
+        _rosterPayload = RosterPayload.From(roster, pictures);
     }
 
     protected override async Task OnAfterRenderAsync(bool first)

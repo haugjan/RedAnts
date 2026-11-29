@@ -1,16 +1,39 @@
+@using RedAnts.Show.Features.Setup
 @inherits SetupTab
+@inject UploadLedPreview.Handler PreviewUpload
+@inject GetLedPreviews.Handler PreviewQuery
 
 <section class="sa-card">
     <h2>LED-Vorlagen <small>sedna presenter</small> <StatusLine Text="@Status" IsError="@StatusIsError" /></h2>
-    <p class="sa-hint">Ein Szenenschritt «LED-Playlist starten» wählt ein Ereignis aus dieser Liste. Platzhalter wie <code>{team.short}</code> und <code>{player.number}</code> setzt der Agent ein. Die Vorlagen gelten für alle Hallen.</p>
+    <p class="sa-hint">Ein Szenenschritt «LED-Playlist starten» wählt ein Ereignis aus dieser Liste. Platzhalter wie <code>{team.short}</code> und <code>{player.number}</code> setzt der Agent ein. Die Vorlagen gelten für alle Hallen. Die Vorschau (Bild oder Video) zeigt das Bord rechts, wenn die Vorlage läuft; Spielerinnen zeigt es als Animation.</p>
         <table class="sa-table">
-            <thead><tr><th style="width:220px">Ereignis</th><th>Befehl</th><th style="width:40px"></th></tr></thead>
+            <thead><tr><th style="width:220px">Ereignis</th><th>Befehl</th><th style="width:190px">Vorschau</th><th style="width:40px"></th></tr></thead>
             <tbody>
                 @foreach (var row in _rows)
                 {
                     <tr @key="row">
                         <td><input class="sa-input" @bind="row.Event" @bind:after="Touch" /></td>
                         <td><input class="sa-input wide" @bind="row.Command" @bind:after="Touch" /></td>
+                        <td>
+                            <div class="led-pv-cell">
+                                @if (row.Preview is { Length: > 0 } key && _urls.TryGetValue(key, out var url))
+                                {
+                                    @if (UploadLedPreview.IsVideo(url))
+                                    {
+                                        <video class="led-pv-thumb" src="@url" muted loop autoplay playsinline></video>
+                                    }
+                                    else
+                                    {
+                                        <img class="led-pv-thumb" src="@url" alt="" />
+                                    }
+                                    <button class="sa-btn small" title="Vorschau entfernen" @onclick="() => { row.Preview = null; Touch(); }">✕</button>
+                                }
+                                <label class="sa-btn small pl-upload" title="Bild oder Video, wie es auf der LED-Wand läuft">
+                                    @(row.Busy ? "Lädt…" : row.Preview is null ? "+ Vorschau" : "Ersetzen")
+                                    <InputFile class="pl-file" accept="@Accept" OnChange="e => UploadAsync(row, e)" disabled="@row.Busy" />
+                                </label>
+                            </div>
+                        </td>
                         <td><button class="sa-btn small" @onclick="() => Remove(row)">✕</button></td>
                     </tr>
                 }
@@ -28,14 +51,27 @@
     {
         public string Event = "";
         public string Command = "";
+        public string? Preview;
+        public bool Busy;
     }
+
+    private static readonly string Accept = string.Join(",", UploadLedPreview.Pictures.Concat(UploadLedPreview.Videos));
 
     private List<Row> _rows = [];
 
-    protected override Task OnSetupLoadedAsync()
+    private Dictionary<string, string> _urls = new(StringComparer.OrdinalIgnoreCase);
+
+    protected override async Task OnSetupLoadedAsync()
     {
-        _rows = Setup.Led.Select(t => new Row { Event = t.Event, Command = t.Command }).ToList();
-        return Task.CompletedTask;
+        _rows = Setup.Led.Select(t => new Row { Event = t.Event, Command = t.Command, Preview = t.Preview }).ToList();
+        await LoadUrlsAsync();
+    }
+
+    private async Task LoadUrlsAsync()
+    {
+        var keys = _rows.Select(r => r.Preview).OfType<string>().Where(k => k.Length > 0 && !_urls.ContainsKey(k)).ToList();
+        if (keys.Count == 0) return;
+        foreach (var (key, url) in await PreviewQuery.HandleAsync(new GetLedPreviews.Query(keys))) _urls[key] = url;
     }
 
     private void Add() { _rows.Add(new Row()); Touch(); }
@@ -44,14 +80,31 @@
 
     private void Defaults()
     {
-        _rows = ShowSetup.Default.Led.Select(t => new Row { Event = t.Event, Command = t.Command }).ToList();
+        var previews = _rows.Where(r => r.Preview is not null).GroupBy(r => r.Event.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Preview, StringComparer.OrdinalIgnoreCase);
+        _rows = ShowSetup.Default.Led.Select(t => new Row { Event = t.Event, Command = t.Command, Preview = previews.GetValueOrDefault(t.Event) }).ToList();
         Touch();
+    }
+
+    private async Task UploadAsync(Row row, InputFileChangeEventArgs e)
+    {
+        row.Busy = true;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(UploadLedPreview.MaxBytes);
+            row.Preview = await PreviewUpload.HandleAsync(new UploadLedPreview.Command(e.File.Name, e.File.Size, stream));
+            await LoadUrlsAsync();
+            Touch();
+            Notify($"«{e.File.Name}» hochgeladen. Speichern nicht vergessen.");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Fail($"Upload ging nicht: {ex.Message}"); }
+        finally { row.Busy = false; }
     }
 
     private Task SaveRowsAsync() => SaveSetupAsync(setup => setup with
     {
         Led = _rows.Where(r => r.Event.Trim().Length > 0)
-            .Select(r => new LedTemplate(r.Event.Trim(), r.Command.Trim()))
+            .Select(r => new LedTemplate(r.Event.Trim(), r.Command.Trim(), r.Preview is { Length: > 0 } preview ? preview : null))
             .ToList(),
     });
 }

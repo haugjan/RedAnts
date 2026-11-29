@@ -341,3 +341,5 @@ a { color: var(--sa-accent); }
 .pl-sponsor img { max-width: 92%; max-height: 88%; object-fit: contain; }
 .pl-teams { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
 aside .pl-row { margin-top: 0.4rem; }
+.led-pv-cell { display: flex; align-items: center; gap: 6px; }
+.led-pv-thumb { width: 96px; aspect-ratio: 1920 / 996; object-fit: cover; object-position: top; background: #000; border-radius: 3px; }

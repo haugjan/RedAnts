@@ -42,6 +42,7 @@ public sealed class ShowComposer : IComposer
         builder.Services.AddSingleton<ITabBoardRepository, TabBoardRepository>();
         builder.Services.AddSingleton<IRosterRepository, RosterRepository>();
         builder.Services.AddScoped<IRosterMedia, UmbracoRosterMedia>();
+        builder.Services.AddScoped<ILedPreviews, UmbracoLedPreviews>();
         builder.Services.AddSingleton<IAgentConnections, AgentConnections>();
         builder.Services.AddSingleton<IAgentReports, AgentReports>();
         builder.Services.AddSingleton<IAgentChannel, AgentChannel>();

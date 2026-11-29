@@ -50,6 +50,8 @@ public static class ShowFeatures
         typeof(UploadRosterPicture.Handler),
         typeof(ImportRosterPackage.Handler),
         typeof(SaveShowSetup.Handler),
+        typeof(UploadLedPreview.Handler),
+        typeof(GetLedPreviews.Handler),
         typeof(GetTabBoard.Handler),
         typeof(SaveTabBoard.Handler),
         typeof(GetDJProfiles.Handler),

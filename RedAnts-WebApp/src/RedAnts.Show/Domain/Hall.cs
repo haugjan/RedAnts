@@ -26,7 +26,7 @@ public sealed record HallCapabilities(
     public static readonly HallCapabilities Default = new();
 }
 
-public sealed record LedTemplate(string Event, string Command);
+public sealed record LedTemplate(string Event, string Command, string? Preview = null);
 
 public sealed record OverlayTitle(string Kind, string Input, int Channel, IReadOnlyDictionary<string, string> Fields);
 

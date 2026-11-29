@@ -106,6 +106,24 @@
             }
             else
             {
+                @if (Preview.Clip is { } clip)
+                {
+                    var url = Jobs.Url(clip);
+                    <iframe class="led-clip" @key="url" src="@url" title="LED-Wand: Animation"></iframe>
+                }
+                else if (LedMedia is { } media)
+                {
+                    @if (IsVideo(media))
+                    {
+                        <video class="led-media" @key="media" src="@media" muted autoplay loop playsinline></video>
+                    }
+                    else
+                    {
+                        <img class="led-media" @key="media" src="@media" alt="" />
+                    }
+                }
+                else
+                {
                 <div class="led-show led-@LedLook" @key="@($"{Preview.Led}-{Preview.LedText}")">
                     @switch (LedLook)
                     {
@@ -175,6 +193,7 @@
                     <span>@Preview.Teams.AwayShort</span>
                     <time>@(Functions.Clock ? "12:34" : "--:--")</time>
                 </div>
+                }
             }
         </div>
     </section>
@@ -209,6 +228,31 @@
     [Parameter] public bool LedInHall { get; set; } = true;
 
     [Parameter] public string? Playing { get; set; }
+
+    [Parameter] public LedClipJobs Jobs { get; set; } = LedClipJobs.None;
+
+    [Parameter] public IReadOnlyDictionary<string, string> LedPreviews { get; set; } = new Dictionary<string, string>();
+
+    private static bool IsVideo(string url) => RedAnts.Show.Features.Setup.UploadLedPreview.IsVideo(url);
+
+    private string? LedMedia => (Preview.Led ?? "logo") switch
+    {
+        var guest when guest.StartsWith("gast", StringComparison.OrdinalIgnoreCase) && guest.Length <= 4 => GuestMedia,
+        var name => LedPreviews.GetValueOrDefault(name),
+    };
+
+    private string? GuestMedia
+    {
+        get
+        {
+            var team = LedClipJobs.Key(Preview.Teams.Away);
+            return LedPreviews
+                .Where(entry => entry.Key.StartsWith("gast-", StringComparison.OrdinalIgnoreCase))
+                .Where(entry => LedClipJobs.Key(entry.Key[5..]) is { Length: >= 3 } suffix && team.Contains(suffix, StringComparison.Ordinal))
+                .Select(entry => entry.Value)
+                .FirstOrDefault();
+        }
+    }
 
     private string[] LedParts => Preview.LedText.Split('|');
 

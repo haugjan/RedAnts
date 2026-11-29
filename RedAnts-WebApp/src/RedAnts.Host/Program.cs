@@ -189,7 +189,7 @@ const string djCsp =
     "script-src 'self' 'unsafe-inline' https://sdk.scdn.co; " +
     "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co; " +
     "media-src 'self' data: blob: https://*.scdn.co; " +
-    "frame-src https://sdk.scdn.co https://*.spotify.com; " +
+    "frame-src 'self' https://sdk.scdn.co https://*.spotify.com; " +
     "frame-ancestors 'self'";
 
 app.Use(async (context, next) =>
