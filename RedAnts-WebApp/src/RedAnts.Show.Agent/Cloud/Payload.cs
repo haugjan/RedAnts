@@ -149,6 +149,7 @@ public static class SpecialKeys
     public const string PenaltySpeakerAway = "strafe-speaker-gast";
     public const string BigSaveHome = "bigsave-heim";
     public const string SquadIntroHome = "kadervorstellung-heim";
+    public const string MakeSomeNoise = "make-some-noise";
 
     public static bool ChoosesPlayer(string special) => special is GoalHome or GoalAway or PenaltyHome or PenaltyAway
         or BestPlayerHome or BestPlayerAway or PlayerHome or PlayerAway or Starting6Home or Starting6Away
@@ -166,8 +167,11 @@ public static class SpecialKeys
 
     public static bool NeedsClock(string special) => special is AutoBreakMusic or ClockToggle;
 
+    public static bool NeedsLed(string special) => special is MakeSomeNoise or LedReset;
+
     public static bool Offered(string special, HallCapabilities offers) =>
-        (!NeedsSound(special) || offers.Sound) && (!NeedsClock(special) || offers.Clock) && (!NeedsVmix(special) || offers.Vmix);
+        (!NeedsSound(special) || offers.Sound) && (!NeedsClock(special) || offers.Clock) && (!NeedsVmix(special) || offers.Vmix)
+        && (!NeedsLed(special) || offers.Led);
 
     public static bool PicksPlayer(string special, HallCapabilities offers) =>
         ChoosesPlayer(special) && offers.Players && !ShowsWithoutPlayer(special);

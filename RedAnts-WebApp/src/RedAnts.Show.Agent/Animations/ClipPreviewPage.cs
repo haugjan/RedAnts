@@ -47,6 +47,7 @@ public static class ClipPreviewPage
         (ClipKinds.SquadHome or ClipKinds.SquadAway, _) => "Kader",
         (ClipKinds.BigSave, _) => "Big Save",
         (ClipKinds.OwnGoal, _) => "Eigentor",
+        (ClipKinds.Noise, _) => "Make Some Noise",
         _ => $"{clip} {penalty}".Trim(),
     };
 

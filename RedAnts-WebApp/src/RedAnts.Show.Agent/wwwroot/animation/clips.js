@@ -52,6 +52,35 @@ function ownGoal(E) {
   confetti(E, 380, CONFETTI);
 }
 
+/* «Make Some Noise» zur Einlaufmusik (N1 «Bass-Beben»): Bordeaux flutet das Bild, die Schrift knallt rein,
+   dann bebt alles auf jeden Bass-Schlag (rund 125 BPM) und «NOISE!» pumpt mit. */
+const NOISE_BEAT = 480;
+function noiseShake(e, t, amp, dur, seed) {
+  const r = rng(seed + Math.round(t)), kf = [], n = 9;
+  for (let i = 0; i <= n; i++) {
+    const a = amp * (1 - i / n);
+    kf.push({ transform: i === n ? 'none' : `translate(${((r() * 2 - 1) * a).toFixed(1)}px,${((r() * 2 - 1) * a).toFixed(1)}px) rotate(${((r() * 2 - 1) * a * .08).toFixed(2)}deg)` });
+  }
+  A(e, kf, dur, t, { e: 'linear', fill: 'none' });
+}
+function noiseSlam(e, t, from) {
+  A(e, [{ opacity: 0, transform: `scale(${from})` }, { opacity: 1, transform: 'scale(.94)', offset: .7 }, { opacity: 1, transform: 'scale(1)' }], 260, t, { e: 'cubic-bezier(.5,0,.75,0)' });
+}
+function makeSomeNoise(E) {
+  const wrap = div(E.fx, { inset: '0' });
+  const bg = div(wrap, { inset: '-30px', background: STR.bord });
+  A(bg, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 260, 0, { e: 'cubic-bezier(.7,0,.3,1)' });
+  const a = txt(wrap, 'Make some', { left: '0', right: '0', top: '120px', textAlign: 'center', fontSize: '120px', lineHeight: .92, letterSpacing: '-.02em' });
+  const b = txt(wrap, 'Noise!', { left: '0', right: '0', top: '250px', textAlign: 'center', fontSize: '210px', lineHeight: .92, letterSpacing: '-.02em', color: STR.sand });
+  noiseSlam(a, 200, 2.2); noiseSlam(b, 420, 2.6);
+  noiseShake(wrap, 420, 22, 420, 0);
+  const t0 = 900;
+  for (let i = 0; i < 9; i++) {
+    noiseShake(wrap, t0 + i * NOISE_BEAT, i % 2 ? 7 : 14, 300, i + 1);
+    A(b, [{ transform: 'scale(1.1)' }, { transform: 'scale(1)' }], NOISE_BEAT * .8, t0 + i * NOISE_BEAT, { e: 'cubic-bezier(.2,.8,.3,1)', fill: 'none' });
+  }
+}
+
 function rain(E) {
   const r = rng(7);
   for (let i = 0; i < 260; i++) {
@@ -75,6 +104,7 @@ const CLIPS = {
   'bp-gast': { side: 'away', cls: VARS.bg13.cls, head: VARS.bg13.head, fn: E => V.bg13(E) },
   bigsave: { side: 'home', cls: 'bigsave', head: 'Big Save!', fn: E => { const S = wave(E); confetti(E, S - 80, CONFETTI); return { j: S + 1350 }; } },
   eigentor: { side: 'home', cls: '', head: 'Eigentor!', fn: ownGoal },
+  noise: { side: 'home', cls: '', head: 'Make some noise!', fn: makeSomeNoise },
 };
 
 async function renderClip() {

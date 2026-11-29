@@ -8,18 +8,24 @@ public static class TabBoardUpgrades
 {
     public const string MusicDeckKey = "Show:TabBoard:Upgrade:MusicDeck";
     public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
+    public const string NoiseKeyKey = "Show:TabBoard:Upgrade:MakeSomeNoise";
 
     // Buttons for «Big Save» and «Kadervorstellung», ready in the admin; placing them on a deck is left to the user.
     public static TabBoard LedPlayerButtons(TabBoard board)
     {
         var buttons = board.Buttons.ToList();
-        foreach (var (special, label) in new[] { (SpecialKey.BigSaveHome, "Big Save Red Ants"), (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants") })
+        foreach (var (special, label, category) in new[]
+                 {
+                     (SpecialKey.BigSaveHome, "Big Save Red Ants", TabBoardStart.Categories.Players),
+                     (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardStart.Categories.Players),
+                     (SpecialKey.MakeSomeNoise, "Make Some Noise", TabBoardStart.Categories.Led),
+                 })
         {
             if (buttons.Any(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)) continue;
             var key = SpecialKey.Of(special)!;
             buttons.Add(new BoardButton(ButtonIds.Next(label, buttons.Select(b => b.Id)), label, "#7a0b0f",
                 new ButtonAction(KeyKinds.Special, Special: special, Livestream: false),
-                key.Icon is { Length: > 0 } icon ? icon : null, Category: TabBoardStart.Categories.Players));
+                key.Icon is { Length: > 0 } icon ? icon : null, Category: category));
         }
         return board with { Buttons = buttons };
     }

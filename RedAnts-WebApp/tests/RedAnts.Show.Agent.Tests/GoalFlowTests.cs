@@ -320,6 +320,19 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public async Task Make_some_noise_is_one_press_and_needs_the_led_wall()
+    {
+        var withLed = Build(Grid(8, 4, Special(2, SpecialKeys.MakeSomeNoise, "Noise")), RedAnts);
+        var withoutLed = Build(Grid(8, 4, Special(2, SpecialKeys.MakeSomeNoise, "Noise")), RedAnts, led: false);
+
+        await PressLabel(withLed, "Noise");
+
+        Assert.Contains("Noise", Labels(withLed));
+        Assert.True(withLed.Slots(DeckId).Single(s => s.Label == "Noise").Pressable);
+        Assert.DoesNotContain(withoutLed.Slots(DeckId), s => s.Label == "Noise" && s.Pressable);
+    }
+
+    [Fact]
     public async Task The_goal_speaker_can_end_without_an_assist()
     {
         var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);

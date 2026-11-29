@@ -31,6 +31,7 @@ public sealed class TabBoardSeeder(
                 await boards.SaveAsync(board);
                 await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
+                await settings.SetAsync(TabBoardUpgrades.NoiseKeyKey, DateTimeOffset.UtcNow.ToString("O"));
                 log.LogInformation("Tab-Bord angelegt: {Venues} Hallen, {Leagues} Ligen, {Buttons} Buttons",
                     board.Venues.Count, board.Leagues.Count, board.Buttons.Count);
                 return;
@@ -43,11 +44,14 @@ public sealed class TabBoardSeeder(
                 await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
                 log.LogInformation("Tab-Bord: Musiksteuerung und Zurücksetzen liegen jetzt auf dem kleinen Deck");
             }
-            if (settings.Get(TabBoardUpgrades.LedPlayerKeysKey) is null)
+            // Each run adds only the buttons that are still missing; a later key reruns it for buttons added since.
+            foreach (var key in new[] { TabBoardUpgrades.LedPlayerKeysKey, TabBoardUpgrades.NoiseKeyKey })
             {
-                await boards.SaveAsync(TabBoardUpgrades.LedPlayerButtons(current).Validated());
-                await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: Buttons für Big Save und Kadervorstellung stehen bereit");
+                if (settings.Get(key) is not null) continue;
+                current = TabBoardUpgrades.LedPlayerButtons(current).Validated();
+                await boards.SaveAsync(current);
+                await settings.SetAsync(key, DateTimeOffset.UtcNow.ToString("O"));
+                log.LogInformation("Tab-Bord: Buttons für Big Save, Kadervorstellung und Make Some Noise stehen bereit");
             }
         }
         catch (Exception e)
