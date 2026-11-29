@@ -17,7 +17,8 @@
 
 <div class="hb">
 <header class="bar">
-    <a class="hall" href="@HallChooser.SwitchPath" title="Halle wechseln" onclick="return confirm('Halle wechseln? Das Board startet neu.')">@(Payload.Hall.Name.Length > 0 ? Payload.Hall.Name : Config.HallName) ▾</a>
+    <span class="hall">@(Payload.Hall.Name.Length > 0 ? Payload.Hall.Name : Config.HallName)@(Tabs.Active ? $" · {Tabs.LeagueName}" : "")</span>
+    <a class="setup" href="@HallChooser.SwitchPath" title="Zurück zum Anfang: Halle und Liga neu wählen" onclick="return confirm('Neu wählen? Das Board startet neu und fragt nach Halle und Liga.')">↺ Neu wählen</a>
     <span class="lamp on"></span>
     @if (Payload.Hall.Offers.Clock)
     {
@@ -53,28 +54,30 @@
                 <button class="tab @(id == Tabs.Tab ? "on" : "")" @key="id" @onclick="() => Tabs.Choose(id)">@tab.Name</button>
             }
             <span class="spacer"></span>
-            <select class="league" value="@Tabs.League" @onchange="e => Tabs.ChooseLeague(e.Value?.ToString() ?? string.Empty)" title="Liga">
-                @foreach (var league in tabBoard.Leagues)
-                {
-                    <option value="@league.Id">@league.Name</option>
-                }
-            </select>
+            <button class="tab quiet" @onclick="Tabs.Stop" title="Andere Liga wählen">Liga wechseln</button>
         }
         else
         {
-            <span class="tabhint">Bord nicht gestartet</span>
-            <select class="league" @bind="_league" title="Liga">
-                @foreach (var league in tabBoard.Leagues)
-                {
-                    <option value="@league.Id">@league.Name</option>
-                }
-            </select>
-            <button class="tab on" @onclick="StartTabs">Starten</button>
+            <span class="tabhint">Welche Liga?</span>
         }
     </nav>
 }
 
-@if (Decks.Count == 0)
+@if (Tabs.Board is { } choice && !Tabs.Active)
+{
+    <main class="start">
+        <h2>Liga wählen</h2>
+        <p class="hint">@(Payload.Hall.Name.Length > 0 ? Payload.Hall.Name : Config.HallName): mit welcher Liga startet das Bord? Die Streamdecks zeigen danach die Belegung dieser Liga.</p>
+        <div class="leagues">
+            @foreach (var league in choice.Leagues)
+            {
+                var id = league.Id;
+                <button class="league-choice @(id == Tabs.League ? "suggested" : "")" @key="id" @onclick="() => Tabs.Start(id)">@league.Name</button>
+            }
+        </div>
+    </main>
+}
+else if (Decks.Count == 0)
 {
     <main><p class="hint">Diese Halle hat noch kein Deck eingerichtet.</p></main>
 }
@@ -164,13 +167,11 @@ else
     private CancellationTokenSource? _watch;
     private DotNetObjectReference<Board>? _self;
     private bool _ready;
-    private string _league = "";
 
     private IReadOnlyList<string> Decks => Deck.Decks;
 
     protected override void OnInitialized()
     {
-        _league = Tabs.League;
         _watch = new CancellationTokenSource();
         _ = WatchAsync(_watch.Token);
     }
@@ -204,8 +205,6 @@ else
         }
         await Deck.PressAsync(deckId, slot.Number);
     }
-
-    private void StartTabs() => Tabs.Start(_league.Length > 0 ? _league : Tabs.League);
 
     private Task PanicAsync()
     {

@@ -211,7 +211,7 @@ public sealed class Deck
     {
         var deck = Layout(deckId);
         if (deck is null) return [];
-        var builder = new Builder(deck.Columns, deck.Rows);
+        var builder = new Builder(deck.Columns, deck.Rows, _tabs?.Icons ?? true);
         var flow = _flow.TryGetValue(deckId, out var current) ? current : Flow.None;
 
         if (flow.Kind is FlowKind.Players or FlowKind.LedPlayers) Players(builder, deck, deckId, flow);
@@ -973,7 +973,7 @@ public sealed class Deck
         public static readonly Flow None = new(FlowKind.None, "", "", "", null);
     }
 
-    sealed class Builder(int columns, int rows)
+    sealed class Builder(int columns, int rows, bool icons = true)
     {
         readonly Dictionary<int, DeckSlot> _slots = [];
 
@@ -983,15 +983,20 @@ public sealed class Deck
         {
             if (number < 1 || number > Count) return;
             var fg = forceText ?? Fg(bg);
-            var image = top.Length > 0 ? DeckIcons.Key("", label, fg, top) : icon is null ? null : DeckIcons.Key(icon, label, fg);
-            _slots[number] = new DeckSlot(number, label, image, bg, fg, true, press, active, musicId, symbol, subtitle, top);
+            var image = top.Length > 0 ? DeckIcons.Key("", label, fg, top)
+                : !icons ? BigText(label, fg)
+                : icon is null ? null : DeckIcons.Key(icon, label, fg);
+            _slots[number] = new DeckSlot(number, label, image, bg, fg, true, press, active, musicId, icons ? symbol : "", subtitle, top);
         }
 
         public void Label(int number, string label, int bg)
         {
             if (number < 1 || number > Count) return;
-            _slots[number] = new DeckSlot(number, label, null, bg, Fg(bg), false, null);
+            var fg = Fg(bg);
+            _slots[number] = new DeckSlot(number, label, icons ? null : BigText(label, fg), bg, fg, false, null);
         }
+
+        static string? BigText(string label, int fg) => label.Length > 0 ? DeckIcons.TextKey(label, fg) : null;
 
         public void Empty(int number)
         {
