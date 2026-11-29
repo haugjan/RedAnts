@@ -1,0 +1,157 @@
+@using RedAnts.Show.Features.LedMedia
+@inject GetLedMedia.Handler MediaQuery
+@inject SaveLedMedia.Handler SaveMedia
+@inject UploadLedMedium.Handler Upload
+@inject ILogger<LedMediaTab> Log
+
+<section class="sa-card lm">
+    <h2>LED-Medien <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
+    <p class="sa-hint">
+        Bilder und Clips für die LED-Wand. Ein Button zeigt sie mit dem Befehl <strong>LED: Bild oder Clip zeigen</strong>.
+        Das Medium bleibt stehen, bis ein anderer LED-Button oder <strong>LED zurücksetzen</strong> kommt; ein Clip läuft einmal und hält das letzte Bild.
+        Format genau <strong>@LedFormat.Label</strong> (die Wand zeigt nur diese Zeilen, der Agent ergänzt unten Schwarz).
+        Bilder als PNG oder JPG, Clips als MP4 (H.264).
+    </p>
+
+    <div class="lm-add">
+        <input class="sa-input" placeholder="Name, z. B. Cup-Halbfinal Wizards" @bind="_newName" @bind:event="oninput" disabled="@_uploading" />
+        <label class="sa-btn">
+            @(_uploading ? "Lädt …" : "Bild oder Clip hochladen")
+            <InputFile class="lm-file" accept=".png,.jpg,.jpeg,.mp4" OnChange="UploadAsync" disabled="@_uploading" />
+        </label>
+    </div>
+
+    @if (_items.Count == 0)
+    {
+        <p class="sa-hint">Noch keine Medien erfasst.</p>
+    }
+    else
+    {
+        <div class="lm-grid">
+            @foreach (var item in _items)
+            {
+                var row = item;
+                <div class="lm-item" @key="row.Id">
+                    <div class="lm-preview">
+                        @if (UrlOf(row) is { } url)
+                        {
+                            @if (row.Kind == LedMediaKinds.Clip)
+                            {
+                                <video src="@url" muted loop playsinline preload="metadata" controls></video>
+                            }
+                            else
+                            {
+                                <img src="@url" alt="@row.Name" loading="lazy" />
+                            }
+                        }
+                        else
+                        {
+                            <span class="sa-hint">Datei fehlt</span>
+                        }
+                    </div>
+                    <div class="lm-meta">
+                        <input class="sa-input" value="@row.Name" @onchange="e => Rename(row, e.Value?.ToString())" />
+                        <span class="lm-kind">@LedMediaKinds.Label(row.Kind)</span>
+                        @if (_confirm == row.Id)
+                        {
+                            <button class="sa-btn small danger" @onclick="() => RemoveAsync(row)">Wirklich entfernen</button>
+                            <button class="sa-btn small" @onclick="() => _confirm = null">Abbrechen</button>
+                        }
+                        else
+                        {
+                            <button class="sa-btn small danger" title="Aus der Liste entfernen, die Datei bleibt in Umbraco" @onclick="() => _confirm = row.Id">✕</button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<style>
+    .lm-add { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; flex-wrap: wrap; }
+    .lm-add .sa-input { min-width: 280px; }
+    .lm-add label.sa-btn { position: relative; overflow: hidden; cursor: pointer; }
+    .lm-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .lm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .lm-item { border: 1px solid #d8dce2; border-radius: 6px; overflow: hidden; background: #fff; }
+    .lm-preview { aspect-ratio: 1920 / 996; background: #000; display: grid; place-items: center; }
+    .lm-preview img, .lm-preview video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .lm-meta { display: flex; gap: 6px; align-items: center; padding: 8px; }
+    .lm-meta .sa-input { flex: 1; min-width: 0; }
+    .lm-kind { font-size: 12px; color: #6e7682; }
+</style>
+
+@code {
+    private IReadOnlyList<LedMedium> _items = [];
+    private IReadOnlyDictionary<string, string> _urls = new Dictionary<string, string>();
+    private string _newName = "";
+    private string? _confirm;
+    private bool _uploading;
+    private string? _status;
+    private bool _statusIsError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await MediaQuery.HandleAsync(new GetLedMedia.Query());
+        _items = result.Library.Items;
+        _urls = result.Urls;
+    }
+
+    private string? UrlOf(LedMedium medium) => _urls.TryGetValue(medium.File, out var url) ? url : null;
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _status = null;
+        _uploading = true;
+        try
+        {
+            var max = LedMediaKinds.Of(e.File.Name) == LedMediaKinds.Clip ? UploadLedMedium.MaxClipBytes : UploadLedMedium.MaxPictureBytes;
+            await using var stream = e.File.OpenReadStream(max);
+            var medium = await Upload.HandleAsync(new UploadLedMedium.Command(_newName, e.File.Name, e.File.Size, stream));
+            _newName = "";
+            await LoadAsync();
+            Notify($"«{medium.Name}» ist erfasst und steht bei den Buttons zur Auswahl.");
+        }
+        catch (DomainException ex) { Fail(ex.Message); }
+        catch (IOException ex) { Fail($"«{e.File.Name}» ist zu gross: {ex.Message}"); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "LED-Medium {File} liess sich nicht hochladen", e.File.Name);
+            Fail($"Hochladen fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
+        }
+        finally { _uploading = false; }
+    }
+
+    private Task Rename(LedMedium medium, string? name) =>
+        string.IsNullOrWhiteSpace(name) || name.Trim() == medium.Name
+            ? Task.CompletedTask
+            : SaveAsync(_items.Select(m => m.Id == medium.Id ? m with { Name = name.Trim() } : m).ToList(), "Name gespeichert.");
+
+    private Task RemoveAsync(LedMedium medium)
+    {
+        _confirm = null;
+        return SaveAsync(_items.Where(m => m.Id != medium.Id).ToList(), $"«{medium.Name}» entfernt. Buttons, die es zeigen, tun nichts mehr.");
+    }
+
+    private async Task SaveAsync(IReadOnlyList<LedMedium> items, string done)
+    {
+        try
+        {
+            _items = (await SaveMedia.HandleAsync(new SaveLedMedia.Command(new LedMediaLibrary(items)))).Items;
+            Notify(done);
+        }
+        catch (ValidationException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "LED-Medien liessen sich nicht speichern");
+            Fail($"Speichern fehlgeschlagen: {ex.Message}");
+        }
+    }
+
+    private void Notify(string text) { _status = text; _statusIsError = false; }
+
+    private void Fail(string text) { _status = text; _statusIsError = true; }
+}

@@ -1,4 +1,4 @@
-const showPages = ['hallen', 'musik', 'decks', 'bedienung', 'vmix', 'led', 'spielerinnen'];
+const showPages = ['hallen', 'musik', 'decks', 'bedienung', 'vmix', 'led', 'led-medien', 'spielerinnen'];
 
 class ShowAdminView extends HTMLElement {
   connectedCallback() {

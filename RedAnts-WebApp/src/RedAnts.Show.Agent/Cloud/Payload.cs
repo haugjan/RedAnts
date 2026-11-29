@@ -111,7 +111,10 @@ public static class KeyActions
     public const string VmixHide = "vmix.aus";
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
+    public const string LedMedium = "led.medium";
     public const string Wait = "warten";
+
+    public const string MediumPrefix = "medium:";
 }
 
 public static class SpecialKeys
@@ -360,7 +363,15 @@ public sealed record AgentPayload(
     DateTimeOffset SentAt,
     IReadOnlyList<MusicItem>? Music = null,
     TabBoardPayload? Tabs = null,
-    RosterPayload? Roster = null);
+    RosterPayload? Roster = null,
+    IReadOnlyList<LedMediumPayload>? Media = null);
+
+public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
+{
+    public const string Clip = "clip";
+
+    public bool IsClip => Kind == Clip;
+}
 
 public sealed record TabChoice(string Id, string Name);
 

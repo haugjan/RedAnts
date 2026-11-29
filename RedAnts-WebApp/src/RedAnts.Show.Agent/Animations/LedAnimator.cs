@@ -8,6 +8,7 @@ public sealed class LedAnimator(
     PayloadStore payload,
     ClipCatalog catalog,
     ClipLibrary library,
+    LedMediaFiles media,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -86,6 +87,31 @@ public sealed class LedAnimator(
         catch (OperationCanceledException) { }
         catch (Exception e) { log.LogWarning("Animation brach ab: {Message}", e.Message); }
         finally { running.Dispose(); }
+    }
+
+    // An LED medium from the cloud: a picture stays until the next LED action, a clip plays
+    // once and keeps its last frame. Neither returns to the game screen on its own.
+    public async Task ShowMediumAsync(LedMediumPayload medium, Func<string, Task> showScreen, CancellationToken stop)
+    {
+        if (!Enabled || _output is not { } output)
+            throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
+        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
+            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+        var file = await media.LocalAsync(medium, stop);
+        CancelReturn();
+        if (medium.IsClip)
+        {
+            await output.PrepareAsync(file, stop);
+            await showScreen(LiveScreen);
+            _ = Task.Run(async () =>
+            {
+                try { await output.PlayAsync(file, CancellationToken.None); }
+                catch (Exception e) { log.LogWarning("Clip {Name} brach ab: {Message}", medium.Name, e.Message); }
+            });
+            return;
+        }
+        output.ShowStill(await Task.Run(() => Stills.Of(file, ClipRenderer.Width, ClipRenderer.Height), stop));
+        await showScreen(LiveScreen);
     }
 
     public async Task<bool> PreviewAsync(ClipJob job, CancellationToken stop)

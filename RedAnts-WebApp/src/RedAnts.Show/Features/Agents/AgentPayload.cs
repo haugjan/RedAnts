@@ -9,7 +9,11 @@ public sealed record AgentPayload(
     DateTimeOffset SentAt,
     IReadOnlyList<MusicItem>? Music = null,
     TabBoardPayload? Tabs = null,
-    RosterPayload? Roster = null);
+    RosterPayload? Roster = null,
+    IReadOnlyList<LedMediumPayload>? Media = null);
+
+// A picture or clip for the LED wall; Url is where the agent downloads the file.
+public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url);
 
 public sealed record TabChoice(string Id, string Name);
 

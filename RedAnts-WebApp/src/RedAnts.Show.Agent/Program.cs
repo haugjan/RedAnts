@@ -57,6 +57,8 @@ builder.Services.AddSingleton<MusicCache>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MusicCache>());
 builder.Services.AddSingleton<RosterPictures>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RosterPictures>());
+builder.Services.AddSingleton<LedMediaFiles>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<LedMediaFiles>());
 builder.Services.AddSingleton<ClipLibrary>();
 builder.Services.AddSingleton<ClipCatalog>();
 builder.Services.AddSingleton<ClipRenderer>();

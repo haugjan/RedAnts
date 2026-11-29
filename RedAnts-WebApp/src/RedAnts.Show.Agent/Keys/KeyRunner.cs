@@ -241,6 +241,41 @@ public sealed class KeyRunner(
         }
     }
 
+    // A picture or clip from the LED media: it stays on the wall until the next LED action or a reset.
+    async Task MediumAsync(string? target, KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led) return;
+        var id = target is { Length: > 0 } t && t.StartsWith(KeyActions.MediumPrefix, StringComparison.OrdinalIgnoreCase)
+            ? t[KeyActions.MediumPrefix.Length..]
+            : target ?? "";
+        if (payload.MediumOf(id) is not { } medium)
+        {
+            Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
+            return;
+        }
+        if (animator is null)
+        {
+            Fail("LED-Medien brauchen die NDI-Ausgabe des Agenten");
+            return;
+        }
+        try
+        {
+            await animator.ShowMediumAsync(medium, screen => LedAsync(screen, ctx, stop), stop);
+            states.Set(ShowStates.Led, "läuft", medium.Name);
+            Changed?.Invoke();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"«{medium.Name}» ging nicht an die LED-Wand: {e.Message}");
+        }
+    }
+
+    void Fail(string message)
+    {
+        log.LogWarning("{Message}", message);
+        Failed?.Invoke(message);
+    }
+
     async Task PlayerLedAsync(string playlist, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led || ctx.Player is null) return;
@@ -338,6 +373,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedStop:
                 await LedStopAsync(stop);
+                break;
+            case KeyActions.LedMedium:
+                await MediumAsync(step.Target, ctx, stop);
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);

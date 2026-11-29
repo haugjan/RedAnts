@@ -25,6 +25,11 @@ public sealed class PayloadStore(ILogger<PayloadStore> log)
     public MusicItem? MusicOf(string? id) =>
         id is { Length: > 0 } ? Music.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) : null;
 
+    public IReadOnlyList<LedMediumPayload> Media => Current.Media ?? [];
+
+    public LedMediumPayload? MediumOf(string? id) =>
+        id is { Length: > 0 } ? Media.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) : null;
+
     public bool Synced => Current.Hall.Id.Length > 0;
 
     public void Apply(AgentPayload payload)

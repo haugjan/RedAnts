@@ -114,6 +114,22 @@ public sealed class NdiOutput : IAsyncDisposable
         stop.ThrowIfCancellationRequested();
     }
 
+    // Holds one picture on the output until the next clip, picture or clear.
+    internal void ShowStill(NdiFrame frame)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(closing, this);
+            generation++;
+            still = frame;
+            queued?.Discard();
+            queued = null;
+            playing?.Stop();
+        }
+        wake.Set();
+    }
+
     public void Clear()
     {
         if (!OperatingSystem.IsWindows()) return;

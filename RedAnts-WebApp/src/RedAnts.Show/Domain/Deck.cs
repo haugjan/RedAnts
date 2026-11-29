@@ -33,10 +33,14 @@ public static class KeyActions
     public const string VmixHide = "vmix.aus";
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
+    public const string LedMedium = "led.medium";
     public const string Wait = "warten";
 
+    // Target of LedMedium: this prefix and the medium's id.
+    public const string MediumPrefix = "medium:";
+
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, Wait];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, Wait];
 
     public static string Label(string action) => action switch
     {
@@ -48,6 +52,7 @@ public static class KeyActions
         VmixHide => "Einblender ausblenden",
         LedStart => "LED-Playlist starten",
         LedStop => "LED-Playlist stoppen",
+        LedMedium => "LED: Bild oder Clip zeigen",
         Wait => "Warten",
         _ => action,
     };
