@@ -421,11 +421,24 @@ else
     private void Choose(PreviewPick pick, Player? player)
     {
         var (preview, next) = _preview.Choose(pick, player);
-        _preview = preview;
+        var wait = pick.Purpose == PreviewPick.AssistLed && preview.Led != _preview.Led ? BoardPreview.GoalClip - (DateTimeOffset.UtcNow - _goalAt) : TimeSpan.Zero;
+        if (pick.Purpose == PreviewPick.ScorerLed) _goalAt = DateTimeOffset.UtcNow;
+        if (wait > TimeSpan.Zero) _ = AfterGoalAsync(preview, wait, ++_press);
+        else _preview = preview;
         _entry = "";
         if (player is not null && pick.Many) _done.Add(player.Number);
         if (next is null || next.Purpose != pick.Purpose) _done.Clear();
         _pick = next;
+    }
+
+    private DateTimeOffset _goalAt;
+
+    private async Task AfterGoalAsync(BoardPreview assist, TimeSpan wait, int press)
+    {
+        await Task.Delay(wait);
+        if (press != _press) return;
+        _preview = _preview with { Led = assist.Led, LedText = assist.LedText };
+        await InvokeAsync(StateHasChanged);
     }
 
     private void ClosePick()

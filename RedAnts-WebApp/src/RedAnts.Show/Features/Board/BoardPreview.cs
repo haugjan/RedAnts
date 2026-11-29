@@ -83,6 +83,8 @@ public sealed record BoardPreview(
     PreviewMemory? HomeMemory = null,
     PreviewMemory? AwayMemory = null)
 {
+    public static readonly TimeSpan GoalClip = TimeSpan.FromSeconds(9);
+
     public const string OwnGoal = "Eigentor";
 
     public static readonly BoardPreview Start = new();
