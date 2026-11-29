@@ -133,6 +133,10 @@ app.MapGet("/animation/file/{name}", (string name) =>
     return File.Exists(file) ? Results.File(file, ImageType(file)) : Results.NotFound();
 });
 
+app.MapGet("/animation/wall/{since:long}", (long since) => animator.OnWall is { } wall && File.Exists(wall.File)
+    ? Results.File(wall.File, wall.Clip ? "video/mp4" : ImageType(wall.File), enableRangeProcessing: true)
+    : Results.NotFound());
+
 app.MapGet("/animation/status", () => Results.Json(new
 {
     enabled = animator.Enabled,

@@ -25,6 +25,8 @@ public sealed class LedAnimator(
 
     public bool Sending => _output is not null;
 
+    public NdiPicture? OnWall { get; private set; }
+
     public void Open()
     {
         if (!Enabled || _opened) return;
@@ -69,6 +71,7 @@ public sealed class LedAnimator(
         CancelReturn();
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
+        OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
         await showScreen(LiveScreen);
         lock (_gate) _running = running;
         _ = Task.Run(() => PlayThenReturnAsync(output, clip, backToGame, running));
@@ -102,6 +105,7 @@ public sealed class LedAnimator(
         if (medium.IsClip)
         {
             await output.PrepareAsync(file, stop);
+            OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
             await showScreen(LiveScreen);
             _ = Task.Run(async () =>
             {
@@ -111,6 +115,7 @@ public sealed class LedAnimator(
             return;
         }
         output.ShowStill(await Task.Run(() => Stills.Of(file, ClipRenderer.Width, ClipRenderer.Height), stop));
+        OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
         await showScreen(LiveScreen);
     }
 
@@ -128,7 +133,11 @@ public sealed class LedAnimator(
         return true;
     }
 
-    public void Black() => _output?.Clear();
+    public void Black()
+    {
+        OnWall = null;
+        _output?.Clear();
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -136,3 +145,5 @@ public sealed class LedAnimator(
         if (_output is { } output) await output.DisposeAsync();
     }
 }
+
+public sealed record NdiPicture(string File, bool Clip, long Since);
