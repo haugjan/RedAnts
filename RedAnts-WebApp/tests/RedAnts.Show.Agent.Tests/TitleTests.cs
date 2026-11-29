@@ -14,7 +14,15 @@ public class TitleTests : IAsyncDisposable
     private readonly List<string> _heard = [];
     private VmixLink? _link;
 
-    private async Task<KeyRunner> StandAsync()
+    private static readonly OverlayTitle[] Board =
+    [
+        new("result", "board.gtzip", 2, new Dictionary<string, string> { ["TxtTop.Text"] = "RESULTAT" }),
+        new("opener", "board.gtzip", 2, new Dictionary<string, string> { ["TxtTop.Text"] = "OPENER" }),
+    ];
+
+    private static OverlayTitle Clock(int channel) => new("scoreboard", "clock.gtzip", channel, new Dictionary<string, string>());
+
+    private async Task<KeyRunner> StandAsync(params OverlayTitle[] titles)
     {
         _vmix.Start();
         _ = AcceptAsync();
@@ -24,11 +32,7 @@ public class TitleTests : IAsyncDisposable
             Id = "win4",
             Offered = new HallCapabilities(Sound: false, Clock: false, Vmix: true, Led: false),
             Devices = new HallDevices(VmixHost: "127.0.0.1", VmixPort: ((IPEndPoint)_vmix.LocalEndpoint).Port),
-            OverlayTitles =
-            [
-                new OverlayTitle("result", "board.gtzip", 2, new Dictionary<string, string> { ["TxtTop.Text"] = "RESULTAT" }),
-                new OverlayTitle("opener", "board.gtzip", 2, new Dictionary<string, string> { ["TxtTop.Text"] = "OPENER" }),
-            ],
+            OverlayTitles = titles.Length > 0 ? titles : Board,
         };
         store.Apply(new AgentPayload(hall, Game.None, DateTimeOffset.Now, []));
         var live = new LiveGame();
@@ -70,6 +74,12 @@ public class TitleTests : IAsyncDisposable
         for (var waited = 0; waited < 100 && Overlays().Count < wanted; waited++) await Task.Delay(20);
         await Task.Delay(100);
         return Overlays().Count;
+    }
+
+    private async Task<IReadOnlyList<string>> SettledAsync()
+    {
+        await Task.Delay(200);
+        return Overlays();
     }
 
     [Fact]
@@ -116,6 +126,47 @@ public class TitleTests : IAsyncDisposable
         await runner.HideTitleAsync("result", CancellationToken.None);
 
         Assert.Equal(3, await OverlaysAsync(3));
+    }
+
+    [Fact]
+    public async Task Hiding_everything_clears_the_inserts_and_leaves_the_clock_standing()
+    {
+        var runner = await StandAsync(Clock(1), Board[0]);
+
+        await runner.HideAllAsync(CancellationToken.None);
+
+        Assert.Equal(1, await OverlaysAsync(1));
+        Assert.Contains("OverlayInput2Out", Overlays()[0]);
+    }
+
+    [Fact]
+    public async Task Hiding_everything_sends_nothing_when_the_clock_is_the_only_insert()
+    {
+        var runner = await StandAsync(Clock(1));
+
+        await runner.HideAllAsync(CancellationToken.None);
+
+        Assert.Empty(await SettledAsync());
+    }
+
+    [Fact]
+    public async Task Hiding_everything_spares_a_channel_the_clock_shares()
+    {
+        var runner = await StandAsync(Clock(2), Board[0]);
+
+        await runner.HideAllAsync(CancellationToken.None);
+
+        Assert.Empty(await SettledAsync());
+    }
+
+    [Fact]
+    public async Task Hiding_everything_sends_nothing_when_no_insert_is_set_up()
+    {
+        var runner = await StandAsync(Clock(0));
+
+        await runner.HideAllAsync(CancellationToken.None);
+
+        Assert.Empty(await SettledAsync());
     }
 
     public async ValueTask DisposeAsync()

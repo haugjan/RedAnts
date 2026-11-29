@@ -181,7 +181,7 @@ public sealed class VmixLink(PayloadStore payload, LiveGame live, ILogger<VmixLi
 
     public async Task ShowTitleAsync(OverlayTitle title, IReadOnlyDictionary<string, string> values, CancellationToken stop)
     {
-        var scoreboard = title.Kind.Equals(VmixScoreboard.Kind, StringComparison.OrdinalIgnoreCase);
+        var scoreboard = VmixScoreboard.Is(title.Kind);
         var commands = scoreboard
             ? new List<string>()
             : values.Select(kv => FieldCommand(title, kv.Key, kv.Value)).ToList();
@@ -214,14 +214,19 @@ public sealed class VmixLink(PayloadStore payload, LiveGame live, ILogger<VmixLi
 
     public async Task HideAllAsync(CancellationToken stop)
     {
-        var channels = payload.Hall.OverlayTitles
-            .Where(t => t.Kind != VmixScoreboard.Kind)
+        var clock = payload.Hall.OverlayTitles
+            .Where(t => VmixScoreboard.Is(t.Kind))
             .Select(t => t.Channel)
-            .Where(c => c is >= 1 and <= OverlayChannels)
-            .DefaultIfEmpty(1)
-            .Distinct();
-        await SendAsync(channels.Select(c => VmixConnection.Function($"OverlayInput{c}Out")).ToList(), stop);
-        LiveTitle = null;
+            .ToHashSet();
+        var channels = payload.Hall.OverlayTitles
+            .Where(t => !VmixScoreboard.Is(t.Kind))
+            .Select(t => t.Channel)
+            .Where(c => c is >= 1 and <= OverlayChannels && !clock.Contains(c))
+            .Distinct()
+            .ToList();
+        if (channels.Count > 0)
+            await SendAsync(channels.Select(c => VmixConnection.Function($"OverlayInput{c}Out")).ToList(), stop);
+        if (!VmixScoreboard.Is(LiveTitle)) LiveTitle = null;
     }
 
     async Task SendAsync(IReadOnlyList<string> commands, CancellationToken stop)

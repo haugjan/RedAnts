@@ -266,6 +266,17 @@ public class AgentDeckTests
     }
 
     [Fact]
+    public async Task Panic_leaves_the_clock_on_air()
+    {
+        var board = Keys(out _, out var states);
+        states.Set(ShowStates.ClockVisible, "an", "Test");
+
+        await board.PanicAsync(CancellationToken.None);
+
+        Assert.Equal("an", states.Value(ShowStates.ClockVisible));
+    }
+
+    [Fact]
     public async Task Panic_switches_the_automatic_music_off_again()
     {
         var board = Keys(out _, out var states, new DeckKey(1, KeyKinds.Special, "Automodus", Special: SpecialKeys.AutoBreakMusic));

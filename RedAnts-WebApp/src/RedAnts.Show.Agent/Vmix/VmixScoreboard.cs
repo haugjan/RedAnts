@@ -12,6 +12,9 @@ public static class VmixScoreboard
 
     static readonly string[] DigitPositions = ["M10", "M01", "T", "S10", "S01"];
 
+    public static bool Is(string? kind) =>
+        kind is { Length: > 0 } named && named.Equals(Kind, StringComparison.OrdinalIgnoreCase);
+
     public static readonly IReadOnlyDictionary<string, string> LuplFields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["time"] = "TxtClockTime{0}.Text",

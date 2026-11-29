@@ -343,7 +343,7 @@ public sealed class KeyRunner(
         return false;
     }
 
-    private static bool Scoreboard(string kind) => kind.Equals("scoreboard", StringComparison.OrdinalIgnoreCase);
+    private static bool Scoreboard(string kind) => VmixScoreboard.Is(kind);
 
     private async Task<long> StepAsync(KeyStep step, KeyContext ctx, long shown, CancellationToken stop)
     {
