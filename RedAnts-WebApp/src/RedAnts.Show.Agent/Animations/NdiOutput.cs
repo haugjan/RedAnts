@@ -115,6 +115,14 @@ public sealed class NdiOutput : IAsyncDisposable
     }
 
     // Holds one picture on the output until the next clip, picture or clear.
+    static NdiFrame OnSignal(NdiFrame frame)
+    {
+        if (frame.Height >= SignalHeight) return frame;
+        var data = Nv12Pixels.Black(frame.Width, SignalHeight);
+        Nv12Pixels.PlaceOnTop(frame.Data, frame.Height, data, SignalHeight, frame.Width);
+        return new NdiFrame(data, frame.Width, SignalHeight);
+    }
+
     internal void ShowStill(NdiFrame frame)
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -122,7 +130,7 @@ public sealed class NdiOutput : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(closing, this);
             generation++;
-            still = frame;
+            still = OnSignal(frame);
             queued?.Discard();
             queued = null;
             playing?.Stop();

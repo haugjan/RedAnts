@@ -123,3 +123,4 @@ figcaption .tag.mutig{background:#7A0B0F;color:#fff}
 .away.ppbig .pp small{font-size:32px;letter-spacing:.08em}
 .stage .fx .drop{width:3px;border-radius:2px;background:linear-gradient(180deg,#4a474200,#4a4742a6);box-shadow:1px 0 0 #ffffff59}
 html,body{margin:0;background:#000}
+.stage.nohead .band,.stage.nohead .head,.stage.nohead .hl{visibility:hidden}

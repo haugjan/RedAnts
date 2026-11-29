@@ -231,7 +231,8 @@ public sealed class KeyRunner(
         if (animator is null) return false;
         try
         {
-            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop);
+            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop,
+                afterRunning: ctx.Event.Equals(AssistPlaylist, StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

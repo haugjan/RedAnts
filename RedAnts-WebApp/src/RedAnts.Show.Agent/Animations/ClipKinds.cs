@@ -11,6 +11,8 @@ public static class ClipKinds
     public const string SixAway = "six-gast";
     public const string BestHome = "bp-heim";
     public const string BestAway = "bp-gast";
+    public const string SquadHome = "kader-heim";
+    public const string SquadAway = "kader-gast";
 
     public static readonly string[] Penalties = ["2", "22", "10", "match"];
 
@@ -23,6 +25,7 @@ public static class ClipKinds
         foreach (var penalty in Penalties) yield return (home ? PenaltyHome : PenaltyAway, penalty);
         yield return (home ? SixHome : SixAway, "");
         yield return (home ? BestHome : BestAway, "");
+        yield return (home ? SquadHome : SquadAway, "");
     }
 
     public static (string Clip, string Penalty)? Of(string occasion, bool home, string penalty)
@@ -35,6 +38,7 @@ public static class ClipKinds
             "penalty" => (home ? PenaltyHome : PenaltyAway, known),
             "bestplayer" => (home ? BestHome : BestAway, ""),
             "starting6" => (home ? SixHome : SixAway, ""),
+            "kader" => (home ? SquadHome : SquadAway, ""),
             var position when int.TryParse(position, out _) => (home ? SixHome : SixAway, ""),
             _ => null,
         };

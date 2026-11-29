@@ -594,8 +594,8 @@ public sealed class Deck
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 (Player Player, string Penalty)? penalized;
                 lock (_gate) penalized = _penalized.TryGetValue(side, out var last) ? last : null;
-                Open(deckId, new Flow(FlowKind.LedPlayers, side, "penalty", $"Strafe {Team(side)}", key,
-                    Penalty: penalized?.Penalty ?? "2", Scorer: penalized?.Player));
+                Open(deckId, new Flow(FlowKind.Penalty, side, "penalty", $"Strafe {Team(side)}", key,
+                    Penalty: penalized?.Penalty ?? "", Scorer: penalized?.Player));
                 break;
             case SpecialKeys.PlayerHome:
             case SpecialKeys.PlayerAway:
@@ -737,9 +737,10 @@ public sealed class Deck
         for (var i = 0; i < options.Length && i < places.Count; i++)
         {
             var (label, value, icon) = options[i];
-            builder.Action(places[i], label, color, () =>
+            var led = SpecialKeys.IsSpeaker(flow.Key?.Special);
+            builder.Action(places[i], label, led && value == flow.Penalty ? CActive : color, () =>
             {
-                Open(deckId, flow with { Kind = FlowKind.Players, Penalty = value });
+                Open(deckId, flow with { Kind = led ? FlowKind.LedPlayers : FlowKind.Players, Penalty = value });
                 return Task.CompletedTask;
             }, Picture(icon));
         }
@@ -767,12 +768,15 @@ public sealed class Deck
 
     public const string OpeningEvent = "einlauf";
 
+    public const string SquadEvent = "kader";
+
     static readonly (string Label, string Event)[] LedOccasions =
     [
         ("Tor", GoalEvent),
         ("Assist", AssistEvent),
         ("Strafe", "penalty"),
         ("Opening", OpeningEvent),
+        ("Kader", SquadEvent),
     ];
 
     const string GoalEvent = "goal";
@@ -802,12 +806,17 @@ public sealed class Deck
     async Task LedPickAsync(string deckId, Flow flow, Player player)
     {
         var ctx = new KeyContext(flow.Side, player, flow.Penalty, Event: flow.Event);
+        if (flow.Event == "penalty" && flow.Penalty.Length > 0)
+        {
+            _runner.NotePenalty(ctx);
+            lock (_gate) _penalized[flow.Side] = (player, flow.Penalty);
+        }
         if (flow.Event == AssistEvent) await _runner.ShowAssistOnLedAsync(ctx, CancellationToken.None);
         else await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
         if (SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Event == GoalEvent)
             Open(deckId, flow with { Event = AssistEvent, Title = $"Assist {Team(flow.Side)}", Scorer = player, Entry = "" });
         else if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
-        else if (flow.Event == OpeningEvent) Open(deckId, flow with { Entry = "" });
+        else if (flow.Event is OpeningEvent or SquadEvent) Open(deckId, flow with { Entry = "" });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
     }
 

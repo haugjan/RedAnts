@@ -57,8 +57,10 @@ const CLIPS = {
   gegentor: { side: 'away', cls: '', head: 'Gegentor', fn: E => { tafel(E); rain(E); } },
   'strafe-heim': { side: 'home', cls: 'pen flat', head: 'Strafe', fn: wallHome },
   'strafe-gast': { side: 'away', cls: 'ppon ppbig', head: 'Strafe', fn: powerplayGast },
-  'six-heim': { side: 'home', cls: VARS.ss10.cls, head: VARS.ss10.head, fn: E => V.ss10(E) },
-  'six-gast': { side: 'away', cls: VARS.sn1.cls, head: VARS.sn1.head, fn: E => V.sn1(E) },
+  'six-heim': { side: 'home', cls: VARS.ss10.cls, head: VARS.ss10.head, still: true, fn: E => six_home(E, 0) },
+  'six-gast': { side: 'away', cls: VARS.sn1.cls, head: VARS.sn1.head, still: true, fn: E => V.sn1(E) },
+  'kader-heim': { side: 'home', cls: VARS.ss10.cls + ' nohead', head: VARS.ss10.head, still: true, fn: E => six_home(E, 0) },
+  'kader-gast': { side: 'away', cls: VARS.sn1.cls + ' nohead', head: VARS.sn1.head, still: true, fn: E => V.sn1(E) },
   'bp-heim': { side: 'home', cls: 'bp', head: 'Best Player', fn: bestPlayerHome },
   'bp-gast': { side: 'away', cls: VARS.bg13.cls, head: VARS.bg13.head, fn: E => V.bg13(E) },
 };
@@ -81,6 +83,7 @@ async function renderClip() {
   await build(st, v, player);
   await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => i.onload = i.onerror = r)));
   play(st, 'clip', 0);
+  if (clip.still) document.getAnimations().forEach(a => a.effect.updateTiming({ delay: 0, endDelay: 0, duration: 0, iterations: 1, fill: 'forwards' }));
   const end = Math.max(0, ...document.getAnimations().map(a => a.effect.getComputedTiming().endTime || 0));
   window.clip = { ready: true, duration: end };
 }
