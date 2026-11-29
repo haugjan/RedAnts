@@ -18,7 +18,6 @@ public sealed class LedAnimator(
     NdiOutput? _output;
     bool _opened;
     CancellationTokenSource? _running;
-    (string Clip, Func<Task> Back)? _next;
 
     public bool Enabled => payload.Hall.PlayerAnimations;
 
@@ -46,12 +45,12 @@ public sealed class LedAnimator(
     public void CancelReturn()
     {
         CancellationTokenSource? running;
-        lock (_gate) { running = _running; _running = null; _next = null; }
+        lock (_gate) { running = _running; _running = null; }
         try { running?.Cancel(); }
         catch (ObjectDisposedException) { }
     }
 
-    public async Task<bool> TryShowAsync(KeyContext ctx, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop, bool afterRunning = false)
+    public async Task<bool> TryShowAsync(KeyContext ctx, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop)
     {
         if (!Enabled || _output is not { } output) return false;
         ClipJob? job;
@@ -75,13 +74,6 @@ public sealed class LedAnimator(
             return false;
         }
 
-        if (afterRunning)
-            lock (_gate)
-                if (_running is { IsCancellationRequested: false })
-                {
-                    _next = (clip, backToGame);
-                    return true;
-                }
         CancelReturn();
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
@@ -97,12 +89,6 @@ public sealed class LedAnimator(
         try
         {
             await output.PlayAsync(clip, running.Token);
-            while (TakeNext() is { } next)
-            {
-                await output.PrepareAsync(next.Clip, running.Token);
-                await output.PlayAsync(next.Clip, running.Token);
-                backToGame = next.Back;
-            }
             await Task.Delay(TimeSpan.FromSeconds(Math.Max(0, config.AnimationHold)), running.Token);
             lock (_gate) if (_running == running) _running = null;
             await backToGame();
@@ -110,16 +96,6 @@ public sealed class LedAnimator(
         catch (OperationCanceledException) { }
         catch (Exception e) { log.LogWarning("Animation brach ab: {Message}", e.Message); }
         finally { running.Dispose(); }
-    }
-
-    (string Clip, Func<Task> Back)? TakeNext()
-    {
-        lock (_gate)
-        {
-            var next = _next;
-            _next = null;
-            return next;
-        }
     }
 
     // An LED medium from the cloud: a picture stays until the next LED action, a clip plays

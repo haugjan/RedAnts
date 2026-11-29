@@ -8,6 +8,7 @@ public static class TabBoardUpgrades
 {
     public const string MusicDeckKey = "Show:TabBoard:Upgrade:MusicDeck";
     public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
+    public const string SquadAwayKey = "Show:TabBoard:Upgrade:SquadAway";
     public const string NoiseMediumKey = "Show:TabBoard:Upgrade:MakeSomeNoiseMedium";
 
     // The id «Make Some Noise» gets in the LED media, so the button works as soon as the clip is uploaded under that name.
@@ -20,7 +21,7 @@ public static class TabBoardUpgrades
     public static TabBoard LedPlayerButtons(TabBoard board)
     {
         var buttons = board.Buttons.ToList();
-        foreach (var (special, label) in new[] { (SpecialKey.BigSaveHome, "Big Save Red Ants"), (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants") })
+        foreach (var (special, label) in new[] { (SpecialKey.BigSaveHome, "Big Save Red Ants"), (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants"), (SpecialKey.SquadIntroAway, "Kadervorstellung Gast") })
         {
             if (buttons.Any(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)) continue;
             var key = SpecialKey.Of(special)!;
