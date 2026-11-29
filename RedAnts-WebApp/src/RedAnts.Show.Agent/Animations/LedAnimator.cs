@@ -18,7 +18,7 @@ public sealed class LedAnimator(
     NdiOutput? _output;
     bool _opened;
     CancellationTokenSource? _running;
-    (string Clip, Func<Task> Back, Action? Started)? _next;
+    (string Clip, Func<Task> Back)? _next;
 
     public bool Enabled => payload.Hall.PlayerAnimations;
 
@@ -51,7 +51,7 @@ public sealed class LedAnimator(
         catch (ObjectDisposedException) { }
     }
 
-    public async Task<bool> TryShowAsync(KeyContext ctx, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop, bool afterRunning = false, Action? started = null)
+    public async Task<bool> TryShowAsync(KeyContext ctx, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop, bool afterRunning = false)
     {
         if (!Enabled || _output is not { } output) return false;
         ClipJob? job;
@@ -79,7 +79,7 @@ public sealed class LedAnimator(
             lock (_gate)
                 if (_running is { IsCancellationRequested: false })
                 {
-                    _next = (clip, backToGame, started);
+                    _next = (clip, backToGame);
                     return true;
                 }
         CancelReturn();
@@ -100,8 +100,6 @@ public sealed class LedAnimator(
             while (TakeNext() is { } next)
             {
                 await output.PrepareAsync(next.Clip, running.Token);
-                OnWall = new NdiPicture(next.Clip, true, DateTimeOffset.UtcNow.Ticks);
-                next.Started?.Invoke();
                 await output.PlayAsync(next.Clip, running.Token);
                 backToGame = next.Back;
             }
@@ -114,7 +112,7 @@ public sealed class LedAnimator(
         finally { running.Dispose(); }
     }
 
-    (string Clip, Func<Task> Back, Action? Started)? TakeNext()
+    (string Clip, Func<Task> Back)? TakeNext()
     {
         lock (_gate)
         {

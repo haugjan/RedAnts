@@ -161,15 +161,6 @@ public sealed class KeyRunner(
 
     public const string StopPlaylist = "stopp";
 
-    void Queued(KeyContext ctx)
-    {
-        LedOnAir = ctx.Player is { } player ? $"{LedAnimator.LiveScreen}\n{player.Display} {player.Name}" : LedAnimator.LiveScreen;
-        LedShown = LedAnimator.LiveScreen;
-        LedContext = ctx;
-        states.Set(ShowStates.Led, "läuft", LedAnimator.LiveScreen);
-        Changed?.Invoke();
-    }
-
     public async Task LedStopAsync(CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
@@ -249,7 +240,7 @@ public sealed class KeyRunner(
         try
         {
             return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop,
-                afterRunning: ctx.Event.Equals(AssistPlaylist, StringComparison.OrdinalIgnoreCase), started: () => Queued(ctx));
+                afterRunning: ctx.Event.Equals(AssistPlaylist, StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
