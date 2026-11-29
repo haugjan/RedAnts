@@ -21,7 +21,7 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
             var team = game.Side(side);
             var home = side == own;
             foreach (var player in team.Players.Where(p => p.Number > 0))
-                foreach (var (clip, penalty) in ClipKinds.For(home))
+                foreach (var (clip, penalty) in ClipKinds.For(home, team.Goalies.Count == 0 || team.Goalies.Contains(player.Number)))
                     jobs.Add(Job(side, home, team, player, clip, penalty));
             if (team.Players.Count > 0)
                 foreach (var clip in ClipKinds.ForTeam(home))

@@ -23,7 +23,7 @@ public static class ClipKinds
 
     public const string DefaultPenalty = "2";
 
-    public static IEnumerable<(string Clip, string Penalty)> For(bool home)
+    public static IEnumerable<(string Clip, string Penalty)> For(bool home, bool goalie = true)
     {
         yield return (home ? Goal : GoalAgainst, "");
         if (home) yield return (Assist, "");
@@ -31,8 +31,13 @@ public static class ClipKinds
         yield return (home ? SixHome : SixAway, "");
         yield return (home ? BestHome : BestAway, "");
         yield return (home ? SquadHome : SquadAway, "");
-        if (home) yield return (BigSave, "");
+        if (home && goalie) yield return (BigSave, "");
     }
+
+    static readonly string[] Urgent = [Goal, GoalAgainst, SixHome, SixAway, SquadHome, SquadAway, BigSave, OwnGoal, Noise];
+
+    public static int Priority(string clip, string penalty) =>
+        Urgent.Contains(clip) || (clip is PenaltyHome or PenaltyAway && penalty == DefaultPenalty) ? 0 : 1;
 
     // Clips that belong to the team, not to a player: one per team instead of one per player.
     public static IEnumerable<string> ForTeam(bool home)
