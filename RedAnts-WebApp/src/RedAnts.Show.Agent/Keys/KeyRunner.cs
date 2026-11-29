@@ -69,7 +69,6 @@ public sealed class KeyRunner(
 
     public async Task RunAsync(IReadOnlyList<KeyStep> steps, KeyContext ctx, CancellationToken stop)
     {
-        if (steps.Any(step => step.Action is KeyActions.LedStart or KeyActions.LedStop or KeyActions.LedMedium)) Interlocked.Increment(ref _ledActions);
         var shown = 0L;
         foreach (var step in steps)
         {
@@ -173,7 +172,6 @@ public sealed class KeyRunner(
 
     public async Task LedStopAsync(CancellationToken stop)
     {
-        Interlocked.Increment(ref _ledActions);
         if (!payload.Hall.Offers.Led) return;
         animator?.CancelReturn();
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
@@ -185,13 +183,7 @@ public sealed class KeyRunner(
         Changed?.Invoke();
     }
 
-    public Task LedBackToGameAsync(CancellationToken stop)
-    {
-        Interlocked.Increment(ref _ledActions);
-        return BackToGameAsync(stop);
-    }
-
-    async Task BackToGameAsync(CancellationToken stop)
+    public async Task LedBackToGameAsync(CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } clear) await led.SendAsync(clear, stop);
@@ -210,52 +202,22 @@ public sealed class KeyRunner(
         await LedAsync(screen, KeyContext.None, stop);
     }
 
-    public static readonly TimeSpan GoalLength = TimeSpan.FromSeconds(9);
-
-    DateTimeOffset _goalUntil;
-    long _ledActions;
-
-    public Task ShowPlayerOnLedAsync(KeyContext ctx, CancellationToken stop)
-    {
-        Interlocked.Increment(ref _ledActions);
-        if (ctx.Event.Equals(GoalEvent, StringComparison.OrdinalIgnoreCase) && ctx.Player is not null)
-            _goalUntil = DateTimeOffset.UtcNow + GoalLength;
-        return PlayerLedAsync(PlayerLed(ctx.Event), ctx, stop);
-    }
+    public Task ShowPlayerOnLedAsync(KeyContext ctx, CancellationToken stop) =>
+        PlayerLedAsync(PlayerLed(ctx.Event), ctx, stop);
 
     // A clip of the whole team (the opponent's own goal); there is no older LED way for it.
     public async Task ShowTeamOnLedAsync(KeyContext ctx, CancellationToken stop)
     {
-        Interlocked.Increment(ref _ledActions);
         if (!payload.Hall.Offers.Led) return;
         if (!await AnimateAsync(ctx with { Player = null }, stop))
             Fail($"Für «{ctx.Event}» liegt noch kein Clip bereit, bitte die fehlenden Clips erzeugen");
     }
 
-    public Task ShowAssistOnLedAsync(KeyContext ctx, CancellationToken stop)
-    {
-        var wait = _goalUntil - DateTimeOffset.UtcNow;
-        if (wait <= TimeSpan.Zero) return AssistAsync(ctx, stop);
-        var actions = Interlocked.Read(ref _ledActions);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Task.Delay(wait, stop);
-                if (Interlocked.Read(ref _ledActions) == actions) await AssistAsync(ctx, stop);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception e) { Fail($"Assist ging nicht an die LED-Wand: {e.Message}"); }
-        });
-        return Task.CompletedTask;
-    }
-
-    Task AssistAsync(KeyContext ctx, CancellationToken stop) =>
+    public Task ShowAssistOnLedAsync(KeyContext ctx, CancellationToken stop) =>
         PlayerLedAsync(Offered(AssistPlaylist, PlayerPlaylist, EntryPlaylist), ctx, stop);
 
     public async Task ShowGuestLogoOnLedAsync(KeyContext ctx, CancellationToken stop)
     {
-        Interlocked.Increment(ref _ledActions);
         if (!payload.Hall.Offers.Led) return;
         var team = payload.Game.Side(ctx.Side);
         if (GuestTeams.EventOf(team) is not { } playlist)
@@ -286,7 +248,7 @@ public sealed class KeyRunner(
         if (animator is null) return false;
         try
         {
-            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => BackToGameAsync(CancellationToken.None), stop,
+            return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop,
                 afterRunning: ctx.Event.Equals(AssistPlaylist, StringComparison.OrdinalIgnoreCase), started: () => Queued(ctx));
         }
         catch (Exception e) when (e is not OperationCanceledException)
