@@ -196,6 +196,14 @@ public sealed class KeyRunner(
     public Task ShowPlayerOnLedAsync(KeyContext ctx, CancellationToken stop) =>
         PlayerLedAsync(PlayerLed(ctx.Event), ctx, stop);
 
+    // A clip of the whole team (the opponent's own goal); there is no older LED way for it.
+    public async Task ShowTeamOnLedAsync(KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led) return;
+        if (!await AnimateAsync(ctx with { Player = null }, stop))
+            Fail($"Für «{ctx.Event}» liegt noch kein Clip bereit, bitte die fehlenden Clips erzeugen");
+    }
+
     public Task ShowAssistOnLedAsync(KeyContext ctx, CancellationToken stop) =>
         PlayerLedAsync(Offered(AssistPlaylist, PlayerPlaylist, EntryPlaylist), ctx, stop);
 

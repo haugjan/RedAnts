@@ -29,7 +29,7 @@ function powerplayGast(E) {
   txt(box, 'Powerplay lädt …', { left: '0', top: '0', fontSize: '32px', fontStyle: 'normal', fontWeight: 600, textTransform: 'none', color: STR.g2 });
   const bar = div(box, { left: '0', top: '46px', width: '432px', height: '54px', border: `4px solid ${STR.g1}`, borderRadius: '8px' });
   for (let i = 0; i < 5; i++) {
-    const s = div(bar, { left: (5 + i * 84) + 'px', top: '5px', width: '76px', height: '36px', borderRadius: '4px', background: STR.red });
+    const s = div(bar, { left: (5 + i * 84) + 'px', top: '5px', width: '76px', height: '36px', borderRadius: '4px', background: STR.bord });
     s.style.opacity = 0;
     A(s, [{ opacity: 1 }, { opacity: 1 }], 1, T + 400 + i * 260, { fill: 'forwards', e: 'linear' });
   }
@@ -40,6 +40,16 @@ function powerplayGast(E) {
 function bestPlayerHome(E) {
   const w0 = wave; let S = null; wave = (...a) => S != null ? S : (S = w0(...a));
   try { V.bp7(E); return V.bp4(E); } finally { wave = w0; }
+}
+
+/* Eigentor des Gegners: kein Bild einer Spielerin, sondern ganzflächig «Eigentor!» in Bordeaux mit Konfetti */
+function ownGoal(E) {
+  const wall = div(E.fx, { inset: '0', background: STR.bord });
+  const t = txt(wall, 'Eigentor!', { left: '0', right: '0', top: '170px', textAlign: 'center', fontSize: '170px', color: '#fff', transform: 'rotate(-4deg)' });
+  A(wall, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], 320, 0, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+  A(t, [{ opacity: 0, transform: 'rotate(-4deg) scale(1.4)' }, { opacity: 1, transform: 'rotate(-4deg)' }], 320, 220, { fill: 'forwards' });
+  kick(E, 260, .5);
+  confetti(E, 380, CONFETTI);
 }
 
 function rain(E) {
@@ -59,10 +69,12 @@ const CLIPS = {
   'strafe-gast': { side: 'away', cls: 'ppon ppbig', head: 'Strafe', fn: powerplayGast },
   'six-heim': { side: 'home', cls: VARS.ss10.cls, head: VARS.ss10.head, still: true, fn: E => six_home(E, 0) },
   'six-gast': { side: 'away', cls: VARS.sn1.cls, head: VARS.sn1.head, still: true, fn: E => V.sn1(E) },
-  'kader-heim': { side: 'home', cls: VARS.ss10.cls + ' nohead', head: VARS.ss10.head, still: true, fn: E => six_home(E, 0) },
+  'kader-heim': { side: 'home', cls: VARS.ss10.cls, head: 'Kader', still: true, fn: E => six_home(E, 0) },
   'kader-gast': { side: 'away', cls: VARS.sn1.cls + ' nohead', head: VARS.sn1.head, still: true, fn: E => V.sn1(E) },
   'bp-heim': { side: 'home', cls: 'bp', head: 'Best Player', fn: bestPlayerHome },
   'bp-gast': { side: 'away', cls: VARS.bg13.cls, head: VARS.bg13.head, fn: E => V.bg13(E) },
+  bigsave: { side: 'home', cls: 'bigsave', head: 'Big Save!', fn: E => { const S = wave(E); confetti(E, S - 80, CONFETTI); return { j: S + 1350 }; } },
+  eigentor: { side: 'home', cls: '', head: 'Eigentor!', fn: ownGoal },
 };
 
 async function renderClip() {

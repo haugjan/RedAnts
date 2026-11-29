@@ -51,10 +51,16 @@ public sealed class LedAnimator(
 
     public async Task<bool> TryShowAsync(KeyContext ctx, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop, bool afterRunning = false)
     {
-        if (!Enabled || _output is not { } output || ctx.Player is not { } player) return false;
-        var penalty = ctx.Penalty;
-        if (penalty.Length == 0) lock (_gate) penalty = _penalties.GetValueOrDefault($"{ctx.Side}:{player.Number}", "");
-        if (catalog.For(ctx.Side, player, ctx.Event, penalty) is not { } job) return false;
+        if (!Enabled || _output is not { } output) return false;
+        ClipJob? job;
+        if (ctx.Player is { } player)
+        {
+            var penalty = ctx.Penalty;
+            if (penalty.Length == 0) lock (_gate) penalty = _penalties.GetValueOrDefault($"{ctx.Side}:{player.Number}", "");
+            job = catalog.For(ctx.Side, player, ctx.Event, penalty);
+        }
+        else job = catalog.ForTeam(ctx.Side, ctx.Event);
+        if (job is null) return false;
         var clip = library.PathOf(job);
         if (!library.Has(job))
         {

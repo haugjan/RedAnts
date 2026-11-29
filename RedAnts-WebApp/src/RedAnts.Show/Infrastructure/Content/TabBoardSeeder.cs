@@ -27,18 +27,28 @@ public sealed class TabBoardSeeder(
                 foreach (var id in TabBoardStart.VenueSources.SelectMany(source => source.Halls))
                     if (await halls.GetByIdAsync(id) is { } hall) known[id] = hall;
                 var library = (await music.AllAsync()).Select(m => (m.Id, m.Display)).ToList();
-                var board = TabBoardUpgrades.MusicOnSmallDeck(TabBoardStart.Build(DefaultDecks.All, known, library)).Validated();
+                var board = TabBoardUpgrades.LedPlayerButtons(TabBoardUpgrades.MusicOnSmallDeck(TabBoardStart.Build(DefaultDecks.All, known, library))).Validated();
                 await boards.SaveAsync(board);
                 await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
+                await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
                 log.LogInformation("Tab-Bord angelegt: {Venues} Hallen, {Leagues} Ligen, {Buttons} Buttons",
                     board.Venues.Count, board.Leagues.Count, board.Buttons.Count);
                 return;
             }
             await settings.LoadAsync();
-            if (settings.Get(TabBoardUpgrades.MusicDeckKey) is not null) return;
-            await boards.SaveAsync(TabBoardUpgrades.MusicOnSmallDeck(current).Validated());
-            await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
-            log.LogInformation("Tab-Bord: Musiksteuerung und Zurücksetzen liegen jetzt auf dem kleinen Deck");
+            if (settings.Get(TabBoardUpgrades.MusicDeckKey) is null)
+            {
+                current = TabBoardUpgrades.MusicOnSmallDeck(current).Validated();
+                await boards.SaveAsync(current);
+                await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
+                log.LogInformation("Tab-Bord: Musiksteuerung und Zurücksetzen liegen jetzt auf dem kleinen Deck");
+            }
+            if (settings.Get(TabBoardUpgrades.LedPlayerKeysKey) is null)
+            {
+                await boards.SaveAsync(TabBoardUpgrades.LedPlayerButtons(current).Validated());
+                await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
+                log.LogInformation("Tab-Bord: Buttons für Big Save und Kadervorstellung stehen bereit");
+            }
         }
         catch (Exception e)
         {

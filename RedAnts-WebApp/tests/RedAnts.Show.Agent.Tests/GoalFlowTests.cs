@@ -270,6 +270,56 @@ public class GoalFlowTests
     }
 
     [Fact]
+    public async Task Big_save_asks_for_the_player_once_and_is_then_done()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.BigSaveHome, "Big Save")), RedAnts);
+
+        await PressLabel(deck, "Big Save");
+        Assert.Contains("Big Save RA\nauf LED", Labels(deck));
+
+        await PressLabel(deck, "30\nGoalie Eins");
+
+        Assert.Contains("Big Save", Labels(deck));
+    }
+
+    [Fact]
+    public async Task The_squad_intro_keeps_the_choice_open_and_marks_the_last_player()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.SquadIntroHome, "Kader")), RedAnts);
+
+        await PressLabel(deck, "Kader");
+        await PressLabel(deck, "12\nLea Muster");
+        await PressLabel(deck, "9\nIda Sundberg");
+
+        Assert.Contains("Kader RA\nauf LED", Labels(deck));
+        var shown = deck.Slots(DeckId).Single(s => s.Label == "9\nIda Sundberg");
+        Assert.True(shown.Pressable);
+        Assert.Equal(0xFFD400, shown.Color);
+        Assert.NotEqual(0xFFD400, deck.Slots(DeckId).Single(s => s.Label == "12\nLea Muster").Color);
+    }
+
+    [Fact]
+    public async Task The_goal_speaker_offers_the_opponents_own_goal_and_then_is_done()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker");
+        await PressLabel(deck, "Eigentor");
+
+        Assert.Contains("Tor Speaker", Labels(deck));
+    }
+
+    [Fact]
+    public async Task The_guests_goal_speaker_has_no_own_goal_key()
+    {
+        var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerAway, "Tor Speaker Gast")), RedAnts);
+
+        await PressLabel(deck, "Tor Speaker Gast");
+
+        Assert.DoesNotContain("Eigentor", Labels(deck));
+    }
+
+    [Fact]
     public async Task The_goal_speaker_can_end_without_an_assist()
     {
         var deck = Build(Grid(8, 4, Special(2, SpecialKeys.GoalSpeakerHome, "Tor Speaker")), RedAnts);

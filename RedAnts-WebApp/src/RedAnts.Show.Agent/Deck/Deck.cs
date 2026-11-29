@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Animations;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Keys;
 using RedAnts.Show.Agent.Led;
@@ -601,6 +602,14 @@ public sealed class Deck
             case SpecialKeys.PlayerAway:
                 Open(deckId, new Flow(FlowKind.LedMenu, side, "", $"LED {Team(side)}", key));
                 break;
+            case SpecialKeys.BigSaveHome:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, ClipKinds.BigSaveEvent, $"Big Save {Team(side)}", key));
+                break;
+            case SpecialKeys.SquadIntroHome:
+                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                Open(deckId, new Flow(FlowKind.LedPlayers, side, SquadEvent, $"Kader {Team(side)}", key));
+                break;
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
@@ -669,12 +678,14 @@ public sealed class Deck
         if (assist) extras.Add(("Kein Assist", () => NoAssistAsync(deckId)));
         else if (speaker && flow.Scorer is { } last)
             extras.Insert(0, ($"✓ {last.Display}\n{Short(last.Name)}", () => LedPickAsync(deckId, flow, last)));
+        if (speaker && flow.Event == GoalEvent && Own(flow.Side)) extras.Add(("Eigentor", () => OwnGoalLedAsync(deckId, flow)));
+        var shown = led && flow.Event is OpeningEvent or SquadEvent ? flow.Scorer : null;
         Picker(builder, deck, deckId, flow, prompt, extras,
-            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player), taken: assist ? flow.Scorer : null);
+            player => led ? LedPickAsync(deckId, flow, player) : PickAsync(deckId, flow, player), taken: assist ? flow.Scorer : null, shown: shown);
     }
 
     void Picker(Builder builder, DeckLayout deck, string deckId, Flow flow, string prompt,
-        IReadOnlyList<(string Label, Func<Task> Press)> extras, Func<Player, Task> pick, int? tint = null, Player? taken = null)
+        IReadOnlyList<(string Label, Func<Task> Press)> extras, Func<Player, Task> pick, int? tint = null, Player? taken = null, Player? shown = null)
     {
         var team = _payload.Game.Side(flow.Side);
         var color = tint ?? (flow.Side == "away" ? CAway : CHome);
@@ -698,7 +709,7 @@ public sealed class Deck
                     ? $"{TopScorerLabel}\n{Short(chosen.Name)}"
                     : $"{chosen.Display}\n{Short(chosen.Name)}";
                 if (chosen.Number == taken?.Number) builder.Label(rest[index++], label, CActive);
-                else builder.Action(rest[index++], label, color, () => pick(chosen));
+                else builder.Action(rest[index++], label, chosen.Number == shown?.Number ? CActive : color, () => pick(chosen));
             }
             foreach (var (label, press) in extras)
             {
@@ -815,9 +826,17 @@ public sealed class Deck
         else await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
         if (SpecialKeys.IsSpeaker(flow.Key?.Special) && flow.Event == GoalEvent)
             Open(deckId, flow with { Event = AssistEvent, Title = $"Assist {Team(flow.Side)}", Scorer = player, Entry = "" });
-        else if (SpecialKeys.IsSpeaker(flow.Key?.Special)) Home(deckId);
-        else if (flow.Event is OpeningEvent or SquadEvent) Open(deckId, flow with { Entry = "" });
+        else if (SpecialKeys.IsSpeaker(flow.Key?.Special) || flow.Key?.Special == SpecialKeys.BigSaveHome) Home(deckId);
+        // Opening and squad: the choice stays open, so one player after the other can be shown.
+        else if (flow.Event is OpeningEvent or SquadEvent) Open(deckId, flow with { Entry = "", Scorer = player });
         else Open(deckId, flow with { Kind = FlowKind.LedMenu, Event = "", Entry = "" });
+    }
+
+    // The opponent's own goal: a team animation without a player, then back to the start page.
+    async Task OwnGoalLedAsync(string deckId, Flow flow)
+    {
+        Home(deckId);
+        await _runner.ShowTeamOnLedAsync(new KeyContext(flow.Side, Event: ClipKinds.OwnGoalEvent), CancellationToken.None);
     }
 
     Task NoAssistAsync(string deckId)

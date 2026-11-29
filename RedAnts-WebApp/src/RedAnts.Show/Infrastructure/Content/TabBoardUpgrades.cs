@@ -7,6 +7,22 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class TabBoardUpgrades
 {
     public const string MusicDeckKey = "Show:TabBoard:Upgrade:MusicDeck";
+    public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
+
+    // Buttons for «Big Save» and «Kadervorstellung», ready in the admin; placing them on a deck is left to the user.
+    public static TabBoard LedPlayerButtons(TabBoard board)
+    {
+        var buttons = board.Buttons.ToList();
+        foreach (var (special, label) in new[] { (SpecialKey.BigSaveHome, "Big Save Red Ants"), (SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants") })
+        {
+            if (buttons.Any(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)) continue;
+            var key = SpecialKey.Of(special)!;
+            buttons.Add(new BoardButton(ButtonIds.Next(label, buttons.Select(b => b.Id)), label, "#7a0b0f",
+                new ButtonAction(KeyKinds.Special, Special: special, Livestream: false),
+                key.Icon is { Length: > 0 } icon ? icon : null, Category: TabBoardStart.Categories.Players));
+        }
+        return board with { Buttons = buttons };
+    }
 
     private static readonly string[] Transport =
         [SpecialKey.MusicPrevious, SpecialKey.MusicPause, SpecialKey.MusicNext, SpecialKey.MusicStop, SpecialKey.MusicFade];

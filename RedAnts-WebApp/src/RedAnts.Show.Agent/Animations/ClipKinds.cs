@@ -13,6 +13,11 @@ public static class ClipKinds
     public const string BestAway = "bp-gast";
     public const string SquadHome = "kader-heim";
     public const string SquadAway = "kader-gast";
+    public const string BigSave = "bigsave";
+    public const string OwnGoal = "eigentor";
+
+    public const string BigSaveEvent = "bigsave";
+    public const string OwnGoalEvent = "owngoal";
 
     public static readonly string[] Penalties = ["2", "22", "10", "match"];
 
@@ -26,6 +31,13 @@ public static class ClipKinds
         yield return (home ? SixHome : SixAway, "");
         yield return (home ? BestHome : BestAway, "");
         yield return (home ? SquadHome : SquadAway, "");
+        if (home) yield return (BigSave, "");
+    }
+
+    // Clips that belong to the team, not to a player: one per team instead of one per player.
+    public static IEnumerable<string> ForTeam(bool home)
+    {
+        if (home) yield return OwnGoal;
     }
 
     public static (string Clip, string Penalty)? Of(string occasion, bool home, string penalty)
@@ -39,6 +51,8 @@ public static class ClipKinds
             "bestplayer" => (home ? BestHome : BestAway, ""),
             "starting6" => (home ? SixHome : SixAway, ""),
             "kader" => (home ? SquadHome : SquadAway, ""),
+            BigSaveEvent => home ? (BigSave, "") : null,
+            OwnGoalEvent => home ? (OwnGoal, "") : null,
             var position when int.TryParse(position, out _) => (home ? SixHome : SixAway, ""),
             _ => null,
         };

@@ -42,6 +42,10 @@
     {
         <a class="setup" href="/spiel" title="Spielkonfiguration auf diesem Rechner, läuft auch ohne Internet">⚙ Spiel</a>
     }
+    @if (Payload.Hall.Offers.Led)
+    {
+        <a class="setup" href="/animation" target="_blank" title="Welche LED-Animationen für welche Spielerin bereitliegen, fehlende erzeugen">▶ Animationen</a>
+    }
     <button class="panic" @onclick="PanicAsync">PANIC</button>
 </header>
 

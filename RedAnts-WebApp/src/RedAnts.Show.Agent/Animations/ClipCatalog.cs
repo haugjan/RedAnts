@@ -23,6 +23,9 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
             foreach (var player in team.Players.Where(p => p.Number > 0))
                 foreach (var (clip, penalty) in ClipKinds.For(home))
                     jobs.Add(Job(side, home, team, player, clip, penalty));
+            if (team.Players.Count > 0)
+                foreach (var clip in ClipKinds.ForTeam(home))
+                    jobs.Add(TeamJob(side, home, team, clip));
         }
         return jobs;
     }
@@ -34,6 +37,22 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
         var home = side.Equals(game.OwnSide(payload.Hall.TeamId), StringComparison.OrdinalIgnoreCase);
         if (ClipKinds.Of(occasion, home, penalty) is not { } kind) return null;
         return Job(side, home, game.Side(side), player, kind.Clip, kind.Penalty);
+    }
+
+    // A clip of the whole team, such as the opponent's own goal: no player, the club's logo instead of a photo.
+    public ClipJob? ForTeam(string side, string occasion)
+    {
+        var game = payload.Game;
+        var home = side.Equals(game.OwnSide(payload.Hall.TeamId), StringComparison.OrdinalIgnoreCase);
+        if (ClipKinds.Of(occasion, home, "") is not { } kind || !ClipKinds.ForTeam(home).Contains(kind.Clip)) return null;
+        return TeamJob(side, home, game.Side(side), kind.Clip);
+    }
+
+    ClipJob TeamJob(string side, bool home, GameTeam team, string clip)
+    {
+        var logo = ClubIcon(team, home);
+        var job = new ClipJob("", clip, "", side, 0, "", team.ShortName.Length > 0 ? team.ShortName : team.LongName, logo, [], team.LongName, home ? null : logo);
+        return job with { Key = KeyOf(job) };
     }
 
     ClipJob Job(string side, bool home, GameTeam team, Player player, string clip, string penalty)
