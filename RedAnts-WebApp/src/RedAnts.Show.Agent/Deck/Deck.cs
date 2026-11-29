@@ -557,7 +557,8 @@ public sealed class Deck
     async Task SpecialAsync(string deckId, DeckKey key, string special)
     {
         var side = SpecialKeys.Side(special);
-        if (SpecialKeys.ChoosesPlayer(special) && !(Shows(key) && SpecialKeys.PicksPlayer(special, _payload.Hall.Offers)))
+        var nobodyToPick = SpecialKeys.ShowsWithoutPlayer(special) && _payload.Game.Side(side).Players.Count == 0;
+        if (SpecialKeys.ChoosesPlayer(special) && (nobodyToPick || !(Shows(key) && SpecialKeys.PicksPlayer(special, _payload.Hall.Offers))))
         {
             var ctx = new KeyContext(side, Event: "bestplayer");
             await _runner.RunAsync(key.Sequence, ctx with { Event = "" }, CancellationToken.None);

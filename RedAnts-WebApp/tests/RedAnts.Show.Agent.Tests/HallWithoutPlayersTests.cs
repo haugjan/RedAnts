@@ -95,6 +95,27 @@ public class HallWithoutPlayersTests
     }
 
     [Fact]
+    public async Task The_best_player_of_the_guests_offers_their_players_when_the_roster_is_known()
+    {
+        var guests = GameTeam.Empty with { ShortName = "GEG", Players = [new Player(5, "Gast Fünf"), new Player(9, "Gast Neun")] };
+        var layout = new DeckLayout(DeckId, "Streamdeck XL", 8, 4,
+            [new DeckPage(DeckPage.HomeId, "Startseite", null, [Special(2, SpecialKeys.BestPlayerAway, "Best Player Gast")])], PanicKey: 25, BackKey: 17);
+        var store = new PayloadStore(NullLogger<PayloadStore>.Instance);
+        var hall = Hall.Offline with { Id = "win4", Decks = [layout], Offered = new HallCapabilities(Sound: true, Led: true, Players: true) };
+        store.Apply(new AgentPayload(hall, Game.None with { Id = "1", Home = RedAnts, Away = guests }, DateTimeOffset.Now, []));
+        var live = new LiveGame();
+        var states = new ShowStates(NullLogger<ShowStates>.Instance);
+        var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
+            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+        var deck = new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
+
+        await deck.PressAsync(DeckId, 2);
+
+        Assert.Contains("5\nGast Fünf", Labels(deck));
+        Assert.Contains("9\nGast Neun", Labels(deck));
+    }
+
+    [Fact]
     public void The_best_player_of_the_guests_stays_on_a_deck_without_a_sequence()
     {
         var deck = Build(true, Special(2, SpecialKeys.BestPlayerAway, "Best Player Gast"));

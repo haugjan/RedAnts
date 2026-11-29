@@ -173,8 +173,9 @@ public static class SpecialKeys
         && (!NeedsLed(special) || offers.Led);
 
     public static bool PicksPlayer(string special, HallCapabilities offers) =>
-        ChoosesPlayer(special) && offers.Players && !ShowsWithoutPlayer(special);
+        ChoosesPlayer(special) && offers.Players;
 
+    // The guests' best player can also be announced without a player, when the guests' roster is empty.
     public static bool ShowsWithoutPlayer(string special) => special is BestPlayerAway;
 
     public static string Side(string special) =>
