@@ -17,7 +17,8 @@
 <header class="bar">
     @if (_started)
     {
-        <button class="hall tw-change" @onclick="() => _started = false" title="Zurück zum Anfang: Halle, Liga und Funktionen neu wählen">@VenueName · @LeagueName ▾</button>
+        <span class="hall">@VenueName · @LeagueName</span>
+        <button class="setup" @onclick="Restart" title="Zurück zum Anfang: Halle und Liga neu wählen">↺ Neu wählen</button>
     }
     else
     {
@@ -80,9 +81,9 @@
         {
             var available = BoardFunctions.Available(venue2);
             <h2>3. Funktionen</h2>
-            <p class="hint">Vorgegeben von Halle und Liga, hier für dieses Spiel änderbar.</p>
+            <p class="hint">Vorgegeben von Halle und Liga, hier für dieses Spiel änderbar. Spielerinnen: @(_functions.Players ? "an" : "aus"), das stellt die Halle im Admin unter «Hallen» ein.</p>
             <div class="tw-functions">
-                @foreach (var (id, label) in BoardFunctions.All)
+                @foreach (var (id, label) in BoardFunctions.All.Where(f => f.Id != BoardFunctions.PlayersId))
                 {
                     var function = id;
                     var possible = available.On(function);
@@ -262,6 +263,8 @@ else
     private void ChooseVenue(string id)
     {
         _venue = id;
+        _league = "";
+        _gameId = "";
         Defaults();
         if (HallRowOf(id) is { ActiveGameId: { Length: > 0 } active }) _gameId = active;
     }
@@ -301,7 +304,22 @@ else
 
     private void Defaults()
     {
-        if (Venue is { } venue && League is { } league) _functions = BoardFunctions.Defaults(venue, league);
+        if (Venue is { } venue && League is { } league) _functions = BoardFunctions.Defaults(venue, league) with { Players = PlayersShown };
+    }
+
+    private bool PlayersShown =>
+        Venue is { } venue && League is { Players: true }
+        && BoardFunctions.Available(venue) is { } available && (available.Livestream || available.Led)
+        && HallRowOf(venue.Id)?.Players != false;
+
+    private void Restart()
+    {
+        _started = false;
+        _venue = "";
+        _league = "";
+        _gameId = "";
+        _pick = null;
+        _setup = false;
     }
 
     private async Task StartAsync()
@@ -310,7 +328,7 @@ else
         _game = game;
         _roster = game is null ? [] : PreviewTeams.Team(game, "home").Players.Concat(PreviewTeams.Team(game, "away").Players).ToList();
         _pick = null;
-        if (Venue is { } venue) _functions = _functions.Within(BoardFunctions.Available(venue));
+        if (Venue is { } venue) _functions = _functions.Within(BoardFunctions.Available(venue)) with { Players = PlayersShown };
         _tab = BoardTabs.Before;
         _preview = BoardPreview.Start with { Names = game is null ? null : PreviewTeams.From(game) };
         _started = true;
