@@ -49,7 +49,7 @@ public class GameFromAgentTests
     {
         public Task SyncAsync(string hallId, AgentPayload payload) => Task.CompletedTask;
         public Task PanicAsync(string hallId) => Task.CompletedTask;
-        public Task BoardAsync(string hallId, string league, string tab) => Task.CompletedTask;
+        public Task BoardAsync(string hallId, string league, string tab, bool icons) => Task.CompletedTask;
         public void Register(AgentConnection connection) { }
         public string? Remove(string connectionId) => null;
         public bool IsConnected(string hallId) => false;

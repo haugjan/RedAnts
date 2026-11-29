@@ -51,13 +51,38 @@ public static class DeckIcons
     public static string Key(string icon, string label, int textColor, string top = "") =>
         top.Length > 0 ? $"{icon}|{label}|{textColor:X6}|{top}" : $"{icon}|{label}|{textColor:X6}";
 
+    // A key with no icon name is text only: the label alone, as large as it fits.
+    public static string TextKey(string label, int textColor) => Key("", label, textColor);
+
     public static string? FromKey(string key)
     {
         var parts = key.Split('|');
         if (parts.Length is not (3 or 4)) return null;
         if (!int.TryParse(parts[2], System.Globalization.NumberStyles.HexNumber, null, out var fg)) return null;
-        return parts.Length == 4 ? Back(parts[3], parts[1]) : Get(parts[0], parts[1], fg);
+        if (parts.Length == 4) return Back(parts[3], parts[1]);
+        return parts[0].Length == 0 ? Text(parts[1], fg) : Get(parts[0], parts[1], fg);
     }
+
+    public static string? Text(string label, int textColor)
+    {
+        if (string.IsNullOrWhiteSpace(label)) return null;
+        var key = TextKey(label, textColor);
+        lock (Lock)
+        {
+            if (Cache.TryGetValue(key, out var cached)) return cached;
+            using var surface = SKSurface.Create(new SKImageInfo(Canvas, Canvas, SKColorType.Rgba8888, SKAlphaType.Premul));
+            surface.Canvas.Clear(SKColors.Transparent);
+            // The whole key is text: up to four rows, from 52px down; with icons the label gets the upper half at 36px at most.
+            Band(surface.Canvas, label, SidePad, Canvas - SidePad, 52f, 18f, 4, Color(textColor));
+            using var snapshot = surface.Snapshot();
+            using var png = snapshot.Encode(SKEncodedImageFormat.Png, 100);
+            var data = Convert.ToBase64String(png.ToArray());
+            Cache[key] = data;
+            return data;
+        }
+    }
+
+    static SKColor Color(int rgb) => new((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
 
     public static string? Back(string title, string label)
     {

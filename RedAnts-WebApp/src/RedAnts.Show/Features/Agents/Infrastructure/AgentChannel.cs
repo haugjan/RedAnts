@@ -10,6 +10,12 @@ public sealed class AgentChannel(IHubContext<AgentHub> hub) : IAgentChannel
     public Task PanicAsync(string hallId) =>
         hub.Clients.Group(AgentHub.GroupOf(hallId)).SendAsync("Panic");
 
-    public Task BoardAsync(string hallId, string league, string tab) =>
-        hub.Clients.Group(AgentHub.GroupOf(hallId)).SendAsync("Bord", league, tab);
+    // The icon mode travels as its own message: agents from before it ignore an unknown
+    // method, while a third argument on "Bord" would make them drop the board switch.
+    public async Task BoardAsync(string hallId, string league, string tab, bool icons)
+    {
+        var group = hub.Clients.Group(AgentHub.GroupOf(hallId));
+        await group.SendAsync("Icons", icons);
+        await group.SendAsync("Bord", league, tab);
+    }
 }

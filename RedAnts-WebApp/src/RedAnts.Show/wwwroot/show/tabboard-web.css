@@ -85,4 +85,6 @@
 .pick-key.head, .pick-key.taken, .pick-key.empty { cursor: default; opacity: 1; }
 .pick-key.taken { opacity: .55; }
 .pick-key .label { white-space: normal; }
+/* Deck without icons: the label fills the key, as on the Streamdecks. */
+.tw-board .grid.big .key .label { font-size: clamp(14px, 24cqh, 34px); font-weight: 700; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; }
 .tw-inline { padding: 2px 8px; border-radius: 4px; border: 1px solid #343442; background: #262631; color: #e9edf1; font: inherit; cursor: pointer; }

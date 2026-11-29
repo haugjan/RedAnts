@@ -112,6 +112,66 @@ public class TabBoardTests
     }
 
     [Fact]
+    public void Without_icons_the_keys_carry_their_label_as_large_text()
+    {
+        var (deck, tabs) = Build();
+        tabs.ShowIcons(false);
+
+        tabs.Follow("u21", "spiel");
+
+        var key = deck.Slots(DeckId).First(s => s.Number == 1);
+        Assert.Equal("Tor U21", key.Label);
+        Assert.NotNull(key.ImageKey);
+        Assert.Null(DeckIcons.NameOf(key.ImageKey));
+    }
+
+    [Fact]
+    public void A_text_key_renders_as_a_picture_for_the_streamdeck()
+    {
+        var png = DeckIcons.FromKey(DeckIcons.TextKey("Timeout Gast", 0xFFFFFF));
+
+        Assert.NotNull(png);
+        Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, Convert.FromBase64String(png)[..4]);
+    }
+
+    [Fact]
+    public void Following_the_web_board_keeps_the_icon_choice()
+    {
+        var (_, tabs) = Build();
+        tabs.ShowIcons(false);
+
+        tabs.Follow("lupl", "spiel");
+        tabs.Start("u21");
+
+        Assert.False(tabs.Icons);
+    }
+
+    [Fact]
+    public void With_icons_a_key_without_icon_stays_plain_text()
+    {
+        var (deck, tabs) = Build();
+
+        tabs.Follow("u21", "spiel");
+
+        Assert.True(tabs.Icons);
+        Assert.Null(deck.Slots(DeckId).First(s => s.Number == 1).ImageKey);
+    }
+
+    [Fact]
+    public void A_saved_state_from_before_the_icon_choice_keeps_the_icons()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"tabs-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, """{"active":true,"league":"u21","tab":"spiel"}""");
+        try
+        {
+            var tabs = new TabSession(new PayloadStore(NullLogger<PayloadStore>.Instance), file);
+
+            Assert.True(tabs.Icons);
+        }
+        finally { File.Delete(file); }
+    }
+
+    [Fact]
     public void An_unknown_league_falls_back_to_the_one_of_the_game()
     {
         var (_, tabs) = Build();
