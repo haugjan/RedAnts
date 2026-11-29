@@ -32,6 +32,8 @@ public sealed class KeyRunner(
 
     public string ShownSide { get; private set; } = "";
 
+    public string LedOnAir { get; private set; } = "";
+
     public const string SponsorImage = "ImgSponsor.Source";
 
     public int SponsorCount { get; private set; }
@@ -141,6 +143,7 @@ public sealed class KeyRunner(
             return;
         }
         await led.SendAsync(Templates.Expand(command, ctx, payload.Game, live), stop);
+        LedOnAir = ctx.Player is { } player ? $"{name}\n{player.Display} {player.Name}" : name;
         states.Set(ShowStates.Led, "läuft", name);
         if (name.Equals("sponsoren", StringComparison.OrdinalIgnoreCase)) states.Set(ShowStates.Sponsors, "an", name);
         Changed?.Invoke();
@@ -153,6 +156,7 @@ public sealed class KeyRunner(
         if (!payload.Hall.Offers.Led) return;
         animator?.CancelReturn();
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
+        LedOnAir = "";
         states.Set(ShowStates.Led, "aus", "gestoppt");
         states.Set(ShowStates.Sponsors, "aus", "gestoppt");
         Changed?.Invoke();
@@ -167,6 +171,7 @@ public sealed class KeyRunner(
         if (payload.Hall.LedCommand(screen) is not { Length: > 0 })
         {
             log.LogWarning("Keine LED-Vorlage für das Standardbild {Event}", screen);
+            LedOnAir = "";
             states.Set(ShowStates.Led, "aus", "PANIC");
             Changed?.Invoke();
             return;
