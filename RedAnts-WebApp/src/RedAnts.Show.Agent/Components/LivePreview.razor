@@ -1,9 +1,11 @@
 @using RedAnts.Show.Agent.Cloud
 @using RedAnts.Show.Agent.Keys
+@using RedAnts.Show.Agent.Animations
 @inject PayloadStore Payload
 @inject LiveGame Live
 @inject ShowStates States
 @inject KeyRunner Runner
+@inject LedAnimator Animator
 
 <aside class="pv">
     <section class="pv-box">
@@ -111,75 +113,89 @@
             }
             else
             {
-                <div class="led-show led-@LedLook" @key="@($"{LedEvent}-{LedText}")">
-                    @switch (LedLook)
+                @if (Original is { } wall)
+                {
+                    @if (wall.Clip)
                     {
-                        case "goal":
-                            <span class="led-big">TOR!</span>
-                            @if (LedName.Length > 0)
-                            {
+                        <video class="pv-original" src="/animation/wall/@wall.Since" autoplay muted playsinline @key="wall.Since"></video>
+                    }
+                    else
+                    {
+                        <img class="pv-original" src="/animation/wall/@wall.Since" alt="" @key="wall.Since" />
+                    }
+                }
+                else
+                {
+                    <div class="led-show led-@LedLook" @key="@($"{LedEvent}-{LedText}")">
+                        @switch (LedLook)
+                        {
+                            case "goal":
+                                <span class="led-big">TOR!</span>
+                                @if (LedName.Length > 0)
+                                {
+                                    <span class="led-number">@LedNumber</span>
+                                    <span class="led-name">@LedName</span>
+                                }
+                                else
+                                {
+                                    <span class="led-team">@HomeName</span>
+                                }
+                                break;
+                            case "guest-goal":
+                                <span class="led-mid">Tor</span>
+                                <span class="led-team">@AwayName</span>
+                                @if (LedName.Length > 0)
+                                {
+                                    <span class="led-name">@(LedNumber.Length > 0 ? $"#{LedNumber} " : "")@LedName</span>
+                                }
+                                break;
+                            case "assist":
+                                <span class="led-mid">Assist</span>
                                 <span class="led-number">@LedNumber</span>
                                 <span class="led-name">@LedName</span>
-                            }
-                            else
-                            {
-                                <span class="led-team">@HomeName</span>
-                            }
-                            break;
-                        case "guest-goal":
-                            <span class="led-mid">Tor</span>
-                            <span class="led-team">@AwayName</span>
-                            @if (LedName.Length > 0)
-                            {
-                                <span class="led-name">@(LedNumber.Length > 0 ? $"#{LedNumber} " : "")@LedName</span>
-                            }
-                            break;
-                        case "assist":
-                            <span class="led-mid">Assist</span>
-                            <span class="led-number">@LedNumber</span>
-                            <span class="led-name">@LedName</span>
-                            break;
-                        case "penalty":
-                            <span class="led-mid">Strafe @LedExtra</span>
-                            <span class="led-number">@LedNumber</span>
-                            <span class="led-name">@LedName</span>
-                            break;
-                        case "player":
-                            <span class="led-number">@LedNumber</span>
-                            <span class="led-name">@LedName</span>
-                            break;
-                        case "guest":
-                            <span class="led-team">@AwayName</span>
-                            <span class="led-small">Gästelogo</span>
-                            break;
-                        case "intro":
-                            <span class="led-big">RED ANTS</span>
-                            <span class="led-small">Rychenberg Winterthur</span>
-                            break;
-                        case "pause":
-                            <span class="led-mid">Pause</span>
-                            <span class="led-small led-loop">Sponsoren · Gastro · Fanshop</span>
-                            break;
-                        case "sponsors":
-                            <span class="led-mid">Sponsoren</span>
-                            <span class="led-small led-loop">Danke für die Unterstützung</span>
-                            break;
-                        case "other":
-                            <span class="led-mid">@LedEvent</span>
-                            <span class="led-small">LED-Vorlage</span>
-                            break;
-                        default:
-                            <span class="led-mid">RED ANTS</span>
-                            <span class="led-small">Grundbild</span>
-                            break;
-                    }
-                </div>
-                <div class="led-clock">
-                    <span>@HomeShort</span>
-                    <strong>@Live.HomeScore : @Live.AwayScore</strong>
-                    <span>@AwayShort</span>
-                    <time>@Live.Time</time>
-                </div>
+                                break;
+                            case "penalty":
+                                <span class="led-mid">Strafe @LedExtra</span>
+                                <span class="led-number">@LedNumber</span>
+                                <span class="led-name">@LedName</span>
+                                break;
+                            case "player":
+                                <span class="led-number">@LedNumber</span>
+                                <span class="led-name">@LedName</span>
+                                break;
+                            case "guest":
+                                <span class="led-team">@AwayName</span>
+                                <span class="led-small">Gästelogo</span>
+                                break;
+                            case "intro":
+                                <span class="led-big">RED ANTS</span>
+                                <span class="led-small">Rychenberg Winterthur</span>
+                                break;
+                            case "pause":
+                                <span class="led-mid">Pause</span>
+                                <span class="led-small led-loop">Sponsoren · Gastro · Fanshop</span>
+                                break;
+                            case "sponsors":
+                                <span class="led-mid">Sponsoren</span>
+                                <span class="led-small led-loop">Danke für die Unterstützung</span>
+                                break;
+                            case "other":
+                                <span class="led-mid">@LedEvent</span>
+                                <span class="led-small">LED-Vorlage</span>
+                                break;
+                            default:
+                                <span class="led-mid">RED ANTS</span>
+                                <span class="led-small">Grundbild</span>
+                                break;
+                        }
+                    </div>
+                    <div class="led-clock">
+                        <span>@HomeShort</span>
+                        <strong>@Live.HomeScore : @Live.AwayScore</strong>
+                        <span>@AwayShort</span>
+                        <time>@Live.Time</time>
+                    </div>
+                }
             }
         </div>
     </section>
@@ -256,6 +272,9 @@
         "lineup_home" or "lineup_away" => "lineup",
         _ => title.Info.Length > 0 ? "lines2" : "lines1",
     };
+
+    private NdiPicture? Original =>
+        States.IsOn(ShowStates.Led) && Runner.LedShown.Equals(LedAnimator.LiveScreen, StringComparison.OrdinalIgnoreCase) ? Animator.OnWall : null;
 
     private string? LedEvent
     {
