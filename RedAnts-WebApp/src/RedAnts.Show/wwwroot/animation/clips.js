@@ -121,7 +121,8 @@ async function renderClip() {
   const box = document.createElement('div'); box.id = 'solo';
   box.innerHTML = `<div class="stage">${v.side === 'home' ? STAGE_HOME : STAGE_AWAY}</div>`;
   document.body.appendChild(box); document.body.classList.add('solo');
-  if (params.has('fit')) {
+  const preview = params.has('preview');
+  if (preview) {
     const fit = () => { box.style.transformOrigin = '0 0'; box.style.transform = `scale(${innerWidth / 1024})`; };
     fit(); addEventListener('resize', fit);
   }
@@ -132,6 +133,7 @@ async function renderClip() {
   play(st, 'clip', 0);
   if (clip.still) document.getAnimations().forEach(a => a.effect.updateTiming({ delay: 0, endDelay: 0, duration: 0, iterations: 1, fill: 'forwards' }));
   const end = Math.max(0, ...document.getAnimations().map(a => a.effect.getComputedTiming().endTime || 0));
+  if (preview) document.getAnimations().forEach(a => a.play());
   window.clip = { ready: true, duration: end };
 }
 

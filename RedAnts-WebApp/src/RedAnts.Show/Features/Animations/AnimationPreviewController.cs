@@ -13,7 +13,7 @@ public sealed class AnimationPreviewController(GetAnimationTemplates.Handler tem
     const string FontFiles = "/_content/RedAnts.Show/animation/fonts/";
 
     public static string PreviewUrl(AnimationClip clip, string penalty, string version) =>
-        $"{Files}{AnimationTemplateNames.Render}?job={Uri.EscapeDataString(clip.Penalty ? $"{clip.Id}:{penalty}" : clip.Id)}&fit=1&v={version}&t={DateTimeOffset.UtcNow.Ticks}";
+        $"{Files}{AnimationTemplateNames.Render}?job={Uri.EscapeDataString(clip.Penalty ? $"{clip.Id}:{penalty}" : clip.Id)}&preview=1&v={version}&t={DateTimeOffset.UtcNow.Ticks}";
 
     [HttpGet("files/{name}")]
     public async Task<IActionResult> Template(string name)
