@@ -11,6 +11,7 @@ public sealed class ClipBuilder(
     ClipCatalog catalog,
     ClipLibrary library,
     ClipRenderer renderer,
+    AnimationTemplates templates,
     ILogger<ClipBuilder> log) : BackgroundService
 {
     readonly SemaphoreSlim _request = new(0);
@@ -18,6 +19,7 @@ public sealed class ClipBuilder(
     readonly ConcurrentQueue<ClipJob> _rush = new();
     readonly SemaphoreSlim _quickGate = new(1, 1);
     HeadlessBrowser? _quick;
+    string _quickVersion = "";
     string _mode = config.ClipBuild;
 
     public event Action? Changed;
@@ -45,7 +47,13 @@ public sealed class ClipBuilder(
         await _quickGate.WaitAsync(stop);
         try
         {
+            if (_quick is { } stale && _quickVersion != templates.Version)
+            {
+                await stale.DisposeAsync();
+                _quick = null;
+            }
             _quick ??= await HeadlessBrowser.StartAsync(browser, stop);
+            _quickVersion = templates.Version;
             try
             {
                 return await renderer.StillAsync(_quick, job, stop);

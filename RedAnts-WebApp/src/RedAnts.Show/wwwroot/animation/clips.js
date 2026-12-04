@@ -108,8 +108,9 @@ const CLIPS = {
 };
 
 async function renderClip() {
-  const id = new URLSearchParams(location.search).get('job');
-  const job = await (await fetch('/animation/job/' + encodeURIComponent(id), { cache: 'no-store' })).json();
+  const params = new URLSearchParams(location.search);
+  const id = params.get('job');
+  const job = await (await fetch('job/' + encodeURIComponent(id), { cache: 'no-store' })).json();
   const clip = CLIPS[job.clip];
   const matchAtHome = job.clip === 'strafe-heim' && job.penalty === 'match';
   const v = { k: 'clip', side: clip.side, cls: clip.cls, head: matchAtHome ? PENALTIES.match : clip.head, sub: matchAtHome ? '' : PENALTIES[job.penalty] || '', fn: clip.fn };
@@ -120,6 +121,10 @@ async function renderClip() {
   const box = document.createElement('div'); box.id = 'solo';
   box.innerHTML = `<div class="stage">${v.side === 'home' ? STAGE_HOME : STAGE_AWAY}</div>`;
   document.body.appendChild(box); document.body.classList.add('solo');
+  if (params.has('fit')) {
+    const fit = () => { box.style.transformOrigin = '0 0'; box.style.transform = `scale(${innerWidth / 1024})`; };
+    fit(); addEventListener('resize', fit);
+  }
   const st = box.querySelector('.stage');
   await document.fonts.ready;
   await build(st, v, player);

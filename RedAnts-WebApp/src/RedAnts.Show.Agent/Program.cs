@@ -9,6 +9,7 @@ using RedAnts.Show.Agent.Music;
 using RedAnts.Show.Agent.Keys;
 using RedAnts.Show.Agent.Vmix;
 using RedAnts.Show.Agent.Web;
+using Microsoft.Extensions.FileProviders;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 var stored = AgentConfig.Load();
@@ -59,6 +60,8 @@ builder.Services.AddSingleton<RosterPictures>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<RosterPictures>());
 builder.Services.AddSingleton<LedMediaFiles>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LedMediaFiles>());
+builder.Services.AddSingleton<AnimationTemplates>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AnimationTemplates>());
 builder.Services.AddSingleton<ClipLibrary>();
 builder.Services.AddSingleton<ClipCatalog>();
 builder.Services.AddSingleton<ClipRenderer>();
@@ -74,6 +77,13 @@ if (hallChosen) app.Services.GetRequiredService<TabSession>().Stop();
 if (clockOnOwnPort) app.UseClockRoot(config.ClockPort);
 app.UseAntiforgery();
 app.UseBoardGate(config.BoardPassword, $"Halle {config.HallId}");
+Directory.CreateDirectory(AnimationTemplates.Folder);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(AnimationTemplates.Folder),
+    RequestPath = "/animation",
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-store",
+});
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 var deck = app.Services.GetRequiredService<Deck>();

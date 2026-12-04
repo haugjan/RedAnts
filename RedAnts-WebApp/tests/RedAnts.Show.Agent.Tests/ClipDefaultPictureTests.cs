@@ -13,7 +13,7 @@ public class ClipDefaultPictureTests
         var store = new PayloadStore(NullLogger<PayloadStore>.Instance);
         var home = GameTeam.Empty with { ShortName = "RA", LongName = "Red Ants Winterthur", Players = [Lea] };
         store.Apply(new AgentPayload(Hall.Offline with { Id = "win4" }, Game.None with { Id = "1", Home = home, Away = away }, DateTimeOffset.Now, []));
-        return new ClipCatalog(store, new RosterPictures(new AgentConfig(), store, NullLogger<RosterPictures>.Instance));
+        return new ClipCatalog(store, new RosterPictures(new AgentConfig(), store, NullLogger<RosterPictures>.Instance), new AnimationTemplates(new AgentConfig(), store, NullLogger<AnimationTemplates>.Instance));
     }
 
     [Fact]

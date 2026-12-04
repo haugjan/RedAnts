@@ -7,10 +7,8 @@ using RedAnts.Show.Agent.Led;
 
 namespace RedAnts.Show.Agent.Animations;
 
-public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
+public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, AnimationTemplates templates)
 {
-    static readonly Lazy<string> TemplateVersion = new(ReadTemplateVersion);
-
     public IReadOnlyList<ClipJob> All()
     {
         var game = payload.Game;
@@ -98,7 +96,7 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
             _ => Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(file.FullName)))[..24]);
     }
 
-    static string KeyOf(ClipJob job)
+    string KeyOf(ClipJob job)
     {
         var content = job with
         {
@@ -107,26 +105,8 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures)
             Sponsors = job.Sponsors.Select(ContentOf).OfType<string>().ToList(),
             Logo = ContentOf(job.Logo),
         };
-        var text = TemplateVersion.Value + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipTiming.PipelineVersion}" + JsonSerializer.Serialize(content);
+        var text = templates.Version + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipTiming.PipelineVersion}" + JsonSerializer.Serialize(content);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
-    }
-
-    static readonly string[] TemplateTypes = [".html", ".js", ".css"];
-
-    static string ReadTemplateVersion()
-    {
-        var folder = Path.Combine(AppContext.BaseDirectory, "wwwroot", "animation");
-        return Directory.Exists(folder) ? TemplateVersionOf(folder) : AgentConfig.Version;
-    }
-
-    public static string TemplateVersionOf(string folder)
-    {
-        var text = new StringBuilder();
-        foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
-                     .Where(file => TemplateTypes.Contains(Path.GetExtension(file).ToLowerInvariant()))
-                     .Order(StringComparer.Ordinal))
-            text.Append(Path.GetFileName(file)).Append('\n').Append(System.IO.File.ReadAllText(file).Replace("\r\n", "\n")).Append('\n');
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
     }
 }

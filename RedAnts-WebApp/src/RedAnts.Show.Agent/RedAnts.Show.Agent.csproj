@@ -26,8 +26,10 @@
     <Copy SourceFiles="../RedAnts.Show/wwwroot/show/preview.css" DestinationFolder="wwwroot/show" SkipUnchangedFiles="true" />
     <ItemGroup>
       <ShowIcons Include="../RedAnts.Show/wwwroot/show/icons/*.png" />
+      <AnimationTemplates Include="../RedAnts.Show/wwwroot/animation/**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(ShowIcons)" DestinationFolder="Icons" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(AnimationTemplates)" DestinationFiles="@(AnimationTemplates->'wwwroot/animation/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
 

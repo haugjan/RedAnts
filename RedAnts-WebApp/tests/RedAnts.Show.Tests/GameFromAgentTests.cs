@@ -82,6 +82,13 @@ public class GameFromAgentTests
             Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
     }
 
+    private sealed class NoTemplates : RedAnts.Show.Features.Animations.IAnimationTemplateRepository, RedAnts.Show.Features.Animations.IAnimationTemplateDefaults
+    {
+        public Task<AnimationTemplateSet> GetAsync() => Task.FromResult(AnimationTemplateSet.Empty);
+        public Task SaveAsync(AnimationTemplateSet templates) => Task.CompletedTask;
+        public IReadOnlyList<AnimationTemplate> All() => [];
+    }
+
     private static Game Loaded() =>
         Game.Manual("4711", "Red Ants – Piranha") with { Commentator1 = "alt" };
 
@@ -91,7 +98,7 @@ public class GameFromAgentTests
         var games = new Games(Loaded());
         var halls = new Halls(hall);
         var silent = new Silent();
-        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), new NoRoster(), new NoRoster(), new NoMedia(), new NoMedia(), silent, silent);
+        var sync = new AgentSync(halls, new NoHalls(), games, new NoMusic(), new Setup(), new NoBoard(), new NoRoster(), new NoRoster(), new NoMedia(), new NoMedia(), new NoTemplates(), new NoTemplates(), silent, silent);
         return (new SaveGameFromAgent.Handler(halls, games, sync, NullLogger<SaveGameFromAgent.Handler>.Instance), games);
     }
 

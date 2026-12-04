@@ -374,7 +374,8 @@ public sealed record AgentPayload(
     IReadOnlyList<MusicItem>? Music = null,
     TabBoardPayload? Tabs = null,
     RosterPayload? Roster = null,
-    IReadOnlyList<LedMediumPayload>? Media = null);
+    IReadOnlyList<LedMediumPayload>? Media = null,
+    string? AnimationTemplates = null);
 
 public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
 {

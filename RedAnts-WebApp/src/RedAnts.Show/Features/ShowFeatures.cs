@@ -1,5 +1,6 @@
 using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Agents;
+using RedAnts.Show.Features.Animations;
 using RedAnts.Show.Features.Board;
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
@@ -53,6 +54,11 @@ public static class ShowFeatures
         typeof(GetLedMedia.Handler),
         typeof(SaveLedMedia.Handler),
         typeof(UploadLedMedium.Handler),
+        typeof(GetAnimationTemplates.Handler),
+        typeof(SaveAnimationTemplate.Handler),
+        typeof(ResetAnimationTemplate.Handler),
+        typeof(GetAnimationPreviewJob.Handler),
+        typeof(CheckAgentKey.Handler),
         typeof(SaveShowSetup.Handler),
         typeof(GetTabBoard.Handler),
         typeof(SaveTabBoard.Handler),

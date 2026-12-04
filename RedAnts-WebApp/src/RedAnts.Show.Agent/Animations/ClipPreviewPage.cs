@@ -13,12 +13,13 @@ public static class ClipPreviewPage
         var library = app.Services.GetRequiredService<ClipLibrary>();
         var animator = app.Services.GetRequiredService<LedAnimator>();
         var builder = app.Services.GetRequiredService<ClipBuilder>();
+        var templates = app.Services.GetRequiredService<AnimationTemplates>();
 
         app.MapGet(Path, () =>
         {
             var jobs = catalog.All();
             foreach (var job in jobs) library.Announce(job);
-            return Results.Content(Page(jobs, library, animator, builder), "text/html; charset=utf-8", Encoding.UTF8);
+            return Results.Content(Page(jobs, library, animator, builder, templates), "text/html; charset=utf-8", Encoding.UTF8);
         });
 
         app.MapPost(Path + "/play/{key}", async (string key, CancellationToken stop) =>
@@ -51,12 +52,12 @@ public static class ClipPreviewPage
     };
 
     // One table per team: a row per player, a column per situation, each cell either plays the clip or says it is missing.
-    static string Page(IReadOnlyList<ClipJob> jobs, ClipLibrary library, LedAnimator animator, ClipBuilder builder)
+    static string Page(IReadOnlyList<ClipJob> jobs, ClipLibrary library, LedAnimator animator, ClipBuilder builder, AnimationTemplates templates)
     {
         var ready = jobs.Count(library.Has);
         var body = new StringBuilder()
             .Append("<h1>LED-Animationen</h1>")
-            .Append($"<p>NDI-Quelle: <b>{E(animator.Source)}</b> {(animator.Sending ? "sendet" : "<span class=\"bad\">sendet nicht</span>")}</p>")
+            .Append($"<p>NDI-Quelle: <b>{E(animator.Source)}</b> {(animator.Sending ? "sendet" : "<span class=\"bad\">sendet nicht</span>")} · Vorlagen {(templates.Synced ? "vom Backoffice" : "eingebaut")}, Stand <code>{E(templates.Version)}</code></p>")
             .Append($"<p class=\"sum\"><b>{ready} von {jobs.Count}</b> Clips vorhanden{(ready < jobs.Count ? $", <span class=\"bad\">{jobs.Count - ready} fehlen</span>" : " ✓")} · {E(builder.Status)}</p>")
             .Append("<p><button onclick=\"send('/animation/build?mode=fehlende')\">Fehlende Clips erzeugen</button> ")
             .Append("<button class=\"quiet\" onclick=\"send('/animation/build?mode=alle')\">Alle neu erzeugen</button> ")

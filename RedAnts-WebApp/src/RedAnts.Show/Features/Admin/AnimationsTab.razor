@@ -1,0 +1,235 @@
+@using RedAnts.Show.Features.Animations
+@inject GetAnimationTemplates.Handler TemplatesQuery
+@inject SaveAnimationTemplate.Handler Save
+@inject ResetAnimationTemplate.Handler Reset
+@inject IJSRuntime JS
+@inject ILogger<AnimationsTab> Log
+
+<section class="sa-card an">
+    <h2>Animationen <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
+    <p class="sa-hint">
+        Die HTML-Vorlagen, aus denen das Board in der Halle die LED-Clips für Tor, Assist, Strafe, Starting Six und Best Player rendert.
+        Eine Änderung geht sofort an die verbundenen Hallen; dort werden die betroffenen Clips beim nächsten «Fehlende Clips erzeugen» oder beim ersten Einsatz neu gerendert.
+        Stand der Vorlagen: <code>@_version</code>.
+    </p>
+
+    <div class="an-preview">
+        <div class="an-controls">
+            <label>Situation
+                <select class="sa-input" @bind="_clip">
+                    @foreach (var clip in AnimationClips.All)
+                    {
+                        <option value="@clip.Id">@clip.Label</option>
+                    }
+                </select>
+            </label>
+            @if (Selected.Penalty)
+            {
+                <label>Strafe
+                    <select class="sa-input" @bind="_penalty">
+                        @foreach (var penalty in AnimationClips.Penalties)
+                        {
+                            <option value="@penalty.Id">@penalty.Label</option>
+                        }
+                    </select>
+                </label>
+            }
+            <button class="sa-btn" @onclick="Play">▶ Vorschau abspielen</button>
+            <span class="sa-hint">Mit einer Spielerin aus der Erfassung (zuerst eine mit Foto), Gegnerinnen aus dem ersten Gastverein.</span>
+        </div>
+        @if (_previewUrl is { } url)
+        {
+            <div class="an-stage">
+                <iframe src="@url" title="Vorschau" @key="url"></iframe>
+            </div>
+        }
+    </div>
+
+    <table class="an-files">
+        <thead>
+            <tr><th>Datei</th><th>Was sie macht</th><th>Grösse</th><th>Stand</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var file in _files)
+            {
+                var row = file;
+                <tr @key="row.Name">
+                    <td><code>@row.Name</code></td>
+                    <td class="an-desc">@row.Description</td>
+                    <td class="an-size">@Size(row.Bytes)</td>
+                    <td>
+                        @if (row.Changed)
+                        {
+                            <span class="an-badge changed">Angepasst@(row.UpdatedAt is { } at ? $" am {SwissTime.ToSwiss(at):dd.MM.yyyy HH:mm}" : "")</span>
+                        }
+                        else
+                        {
+                            <span class="an-badge">Standard</span>
+                        }
+                    </td>
+                    <td class="an-actions">
+                        <button class="sa-btn small" @onclick="() => Edit(row)">Bearbeiten</button>
+                        <label class="sa-btn small an-upload" title="Datei hochladen und diese Vorlage ersetzen">
+                            Hochladen
+                            <InputFile class="an-file" accept="@Path.GetExtension(row.Name)" OnChange="e => UploadAsync(row, e)" />
+                        </label>
+                        <button class="sa-btn small" @onclick="() => DownloadAsync(row)">Herunterladen</button>
+                        @if (row.Changed)
+                        {
+                            @if (_confirm == row.Name)
+                            {
+                                <button class="sa-btn small danger" @onclick="() => ResetAsync(row)">Wirklich auf Standard</button>
+                                <button class="sa-btn small" @onclick="() => _confirm = null">Abbrechen</button>
+                            }
+                            else
+                            {
+                                <button class="sa-btn small danger" @onclick="() => _confirm = row.Name">Standard</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (_editing is { } editing)
+    {
+        <div class="an-editor">
+            <h3><code>@editing</code> bearbeiten</h3>
+            <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft"></textarea>
+            <div class="an-editor-actions">
+                <button class="sa-btn" @onclick="SaveAsync" disabled="@_saving">@(_saving ? "Speichert …" : "Speichern und an die Hallen senden")</button>
+                <button class="sa-btn small" @onclick="() => _editing = null" disabled="@_saving">Abbrechen</button>
+                <span class="sa-hint">Nach dem Speichern die Vorschau oben nochmals abspielen.</span>
+            </div>
+        </div>
+    }
+</section>
+
+<style>
+    .an-preview { margin: 12px 0 18px; }
+    .an-controls { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
+    .an-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #6e7682; }
+    .an-controls .sa-input { min-width: 180px; }
+    .an-stage { width: 100%; max-width: 1024px; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+    .an-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .an-files { width: 100%; border-collapse: collapse; }
+    .an-files th { text-align: left; font-size: 12px; color: #6e7682; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #d8dce2; }
+    .an-files td { padding: 8px; border-bottom: 1px solid #eceff3; vertical-align: middle; }
+    .an-desc { color: #4a5160; font-size: 13px; max-width: 420px; }
+    .an-size { white-space: nowrap; color: #6e7682; font-size: 13px; }
+    .an-badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eceff3; color: #4a5160; white-space: nowrap; }
+    .an-badge.changed { background: #fde7e9; color: #9b1c1c; }
+    .an-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .an-upload { position: relative; overflow: hidden; cursor: pointer; }
+    .an-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .an-editor { margin-top: 18px; }
+    .an-editor h3 { font-size: 15px; margin: 0 0 8px; }
+    .an-code { width: 100%; height: 60vh; min-height: 360px; font: 13px/1.45 Consolas, 'Cascadia Mono', Menlo, monospace; padding: 10px; border: 1px solid #d8dce2; border-radius: 6px; background: #fbfbfc; color: #1d1f23; tab-size: 2; resize: vertical; }
+    .an-editor-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+</style>
+
+@code {
+    private IReadOnlyList<AnimationTemplateRow> _files = [];
+    private string _version = "";
+    private string _clip = AnimationClips.All[0].Id;
+    private string _penalty = AnimationClips.DefaultPenalty;
+    private string? _previewUrl;
+    private string? _editing;
+    private string _draft = "";
+    private string? _confirm;
+    private bool _saving;
+    private string? _status;
+    private bool _statusIsError;
+
+    private AnimationClip Selected => AnimationClips.Find(_clip) ?? AnimationClips.All[0];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var view = await TemplatesQuery.HandleAsync(new GetAnimationTemplates.Query());
+        _files = view.Files;
+        _version = view.Version;
+    }
+
+    private void Play() => _previewUrl = AnimationPreviewController.PreviewUrl(Selected, _penalty, _version);
+
+    private void Edit(AnimationTemplateRow row)
+    {
+        _editing = row.Name;
+        _draft = row.Content;
+        _confirm = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing is not { } name) return;
+        _saving = true;
+        try
+        {
+            await Save.HandleAsync(new SaveAnimationTemplate.Command(name, _draft));
+            _editing = null;
+            await LoadAsync();
+            Notify($"«{name}» gespeichert und an die Hallen gesendet.");
+        }
+        catch (ValidationException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Animationsvorlage {Name} liess sich nicht speichern", name);
+            Fail($"Speichern fehlgeschlagen: {ex.Message}");
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task UploadAsync(AnimationTemplateRow row, InputFileChangeEventArgs e)
+    {
+        _status = null;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(AnimationTemplate.MaxBytes);
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            var content = await reader.ReadToEndAsync();
+            await Save.HandleAsync(new SaveAnimationTemplate.Command(row.Name, content));
+            if (_editing == row.Name) _editing = null;
+            await LoadAsync();
+            Notify($"«{e.File.Name}» ersetzt {row.Name} und ist an die Hallen gesendet.");
+        }
+        catch (ValidationException ex) { Fail(ex.Message); }
+        catch (IOException ex) { Fail($"«{e.File.Name}» ist zu gross: {ex.Message}"); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Animationsvorlage {Name} liess sich nicht hochladen", row.Name);
+            Fail($"Hochladen fehlgeschlagen: {ex.Message}");
+        }
+    }
+
+    private async Task ResetAsync(AnimationTemplateRow row)
+    {
+        _confirm = null;
+        try
+        {
+            await Reset.HandleAsync(new ResetAnimationTemplate.Command(row.Name));
+            if (_editing == row.Name) _editing = null;
+            await LoadAsync();
+            Notify($"«{row.Name}» ist wieder die Standardvorlage.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.LogError(ex, "Animationsvorlage {Name} liess sich nicht zurücksetzen", row.Name);
+            Fail($"Zurücksetzen fehlgeschlagen: {ex.Message}");
+        }
+    }
+
+    private async Task DownloadAsync(AnimationTemplateRow row)
+    {
+        try { await JS.InvokeVoidAsync("showAdmin.download", row.Name, row.Content); }
+        catch (JSException ex) { Fail($"Herunterladen fehlgeschlagen: {ex.Message}"); }
+    }
+
+    private static string Size(int bytes) => bytes < 1024 ? $"{bytes} B" : $"{bytes / 1024.0:0.#} KB";
+
+    private void Notify(string text) { _status = text; _statusIsError = false; }
+
+    private void Fail(string text) { _status = text; _statusIsError = true; }
+}

@@ -29,6 +29,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="wwwroot/animation/render.html;wwwroot/animation/engine.js;wwwroot/animation/clips.js;wwwroot/animation/animation.css;wwwroot/animation/fonts.css" LogicalName="animation/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\RedAnts.Kernel\RedAnts.Kernel.csproj" />
   </ItemGroup>
 

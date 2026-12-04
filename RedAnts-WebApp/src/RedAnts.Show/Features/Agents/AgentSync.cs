@@ -1,3 +1,4 @@
+using RedAnts.Show.Features.Animations;
 using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.LedMedia;
@@ -20,6 +21,8 @@ public sealed class AgentSync(
     IRosterMedia rosterMedia,
     ILedMediaRepository ledMedia,
     ILedMediaFiles ledFiles,
+    IAnimationTemplateRepository animationTemplates,
+    IAnimationTemplateDefaults animationDefaults,
     IAgentChannel channel,
     IAgentConnections connections)
 {
@@ -37,8 +40,11 @@ public sealed class AgentSync(
             LedTemplates = show.Led,
             Decks = board.Decks.Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync(), await MediaAsync());
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync(), await MediaAsync(), await AnimationVersionAsync());
     }
+
+    private async Task<string> AnimationVersionAsync() =>
+        AnimationTemplateVersion.Of((await animationTemplates.GetAsync()).Effective(animationDefaults.All()));
 
     private async Task<IReadOnlyList<LedMediumPayload>> MediaAsync()
     {

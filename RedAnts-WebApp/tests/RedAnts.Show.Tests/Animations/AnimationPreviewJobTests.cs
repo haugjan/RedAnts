@@ -1,0 +1,86 @@
+using RedAnts.Show.Domain;
+using RedAnts.Show.Features.Animations;
+using RedAnts.Show.Features.Players;
+using Xunit;
+
+namespace RedAnts.Show.Tests.Animations;
+
+public class AnimationPreviewJobTests
+{
+    private sealed class Rosters(Roster roster) : IRosterRepository, IRosterMedia
+    {
+        public Task<Roster> GetAsync() => Task.FromResult(roster);
+        public Task SaveAsync(Roster saved) => Task.CompletedTask;
+        public Task<string> ImportAsync(string clubName, string fileName, Stream content) => Task.FromResult("");
+        public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(keys.ToDictionary(key => key, key => "/media/" + key + ".png"));
+    }
+
+    private static readonly Roster Full = new(
+    [
+        new RosterClub("ra", "Red Ants", "logo-ra", true,
+        [
+            new RosterPlayer("p1", "Lea", "Ohne", "9"),
+            new RosterPlayer("p2", "Mia", "Foto", "17", Portrait: "mia", Sponsors: ["s1", "s2"]),
+        ]),
+        new RosterClub("pir", "Piranha", "logo-pir", false, [new RosterPlayer("g1", "Gina", "Gast", "4")]),
+    ]);
+
+    private static GetAnimationPreviewJob.Handler Handler(Roster roster)
+    {
+        var rosters = new Rosters(roster);
+        return new GetAnimationPreviewJob.Handler(rosters, rosters);
+    }
+
+    [Fact]
+    public async Task A_home_clip_shows_the_first_player_with_a_portrait_and_her_sponsors()
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tor", ""));
+
+        Assert.NotNull(job);
+        Assert.Equal(("Mia", "Foto", "17"), (job.First, job.Last, job.Number));
+        Assert.Equal("/media/mia.png", job.Photo);
+        Assert.Equal(["/media/s1.png", "/media/s2.png"], job.Sponsors);
+        Assert.Equal("Red Ants", job.Club);
+        Assert.Null(job.Logo);
+    }
+
+    [Fact]
+    public async Task A_guest_clip_takes_the_first_guest_club_and_its_logo()
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("strafe-gast", "10"));
+
+        Assert.NotNull(job);
+        Assert.Equal(("Gina", "Gast", "4", "10"), (job.First, job.Last, job.Number, job.Penalty));
+        Assert.Equal("/media/logo-pir.png", job.Logo);
+        Assert.Null(job.Photo);
+        Assert.Empty(job.Sponsors);
+    }
+
+    [Fact]
+    public async Task A_team_clip_names_the_club_instead_of_a_player()
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("eigentor", ""));
+
+        Assert.NotNull(job);
+        Assert.Equal(("", "Red Ants", "0"), (job.First, job.Last, job.Number));
+        Assert.Equal("/media/logo-ra.png", job.Photo);
+    }
+
+    [Fact]
+    public async Task Without_a_roster_the_preview_still_has_a_player_and_the_club_logo()
+    {
+        var job = await Handler(Roster.Empty).HandleAsync(new GetAnimationPreviewJob.Query("assist", ""));
+
+        Assert.NotNull(job);
+        Assert.Equal(("Anna", "Muster", "7"), (job.First, job.Last, job.Number));
+        Assert.Equal(GetAnimationPreviewJob.HomeLogo, job.Photo);
+        Assert.Equal(GetAnimationPreviewJob.HomeClub, job.Club);
+    }
+
+    [Fact]
+    public async Task An_unknown_clip_has_no_preview()
+    {
+        Assert.Null(await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tanz", "")));
+    }
+}
