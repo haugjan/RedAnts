@@ -6,6 +6,13 @@ namespace RedAnts.Show.Agent.Animations;
 // that size; any other is scaled to fit on black so nothing is cut off or stretched.
 internal static unsafe class Stills
 {
+    public static NdiFrame FromBgra(byte[] bgra, int width, int height)
+    {
+        var nv12 = new byte[width * height * 3 / 2];
+        fixed (byte* source = bgra) Nv12Pixels.FromBgra(source, nv12, width, height);
+        return new NdiFrame(nv12, width, height);
+    }
+
     public static NdiFrame Of(string file, int width, int height)
     {
         using var source = SKBitmap.Decode(file) ?? throw new InvalidDataException($"{Path.GetFileName(file)} ist kein lesbares Bild");

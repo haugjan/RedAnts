@@ -26,6 +26,43 @@ public class ClipWriterTests
     }
 
     [Fact]
+    public void A_repeated_frame_lengthens_the_clip_without_a_new_picture()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(Path.GetTempPath(), $"clipwriter-{Guid.NewGuid():N}.mp4");
+        try
+        {
+            using (var writer = new ClipWriter(path, 1920, 1080, 50))
+            {
+                writer.Write(Solid(1920, 1080, 0, 0, 255));
+                for (var i = 1; i < 100; i++) writer.WriteAgain();
+            }
+
+            Assert.InRange(ClipFile.Duration(path).TotalSeconds, 1.95, 2.05);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_repeat_before_the_first_picture_is_refused()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(Path.GetTempPath(), $"clipwriter-{Guid.NewGuid():N}.mp4");
+        try
+        {
+            using var writer = new ClipWriter(path, 64, 64, 50);
+            Assert.Throws<InvalidOperationException>(writer.WriteAgain);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void A_frame_of_the_wrong_size_is_refused()
     {
         if (!OperatingSystem.IsWindows()) return;

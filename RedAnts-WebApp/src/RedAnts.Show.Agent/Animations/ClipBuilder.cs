@@ -15,6 +15,9 @@ public sealed class ClipBuilder(
 {
     readonly SemaphoreSlim _request = new(0);
     readonly object _gate = new();
+    readonly ConcurrentQueue<ClipJob> _rush = new();
+    readonly SemaphoreSlim _quickGate = new(1, 1);
+    HeadlessBrowser? _quick;
     string _mode = config.ClipBuild;
 
     public event Action? Changed;
@@ -29,22 +32,61 @@ public sealed class ClipBuilder(
         _request.Release();
     }
 
+    public void Rush(ClipJob job)
+    {
+        if (library.Has(job) || _rush.Any(queued => queued.Key == job.Key)) return;
+        _rush.Enqueue(job);
+        _request.Release();
+    }
+
+    internal async Task<NdiFrame?> QuickStillAsync(ClipJob job, CancellationToken stop)
+    {
+        if (!OperatingSystem.IsWindows() || HeadlessBrowser.Find() is not { } browser) return null;
+        await _quickGate.WaitAsync(stop);
+        try
+        {
+            _quick ??= await HeadlessBrowser.StartAsync(browser, stop);
+            try
+            {
+                return await renderer.StillAsync(_quick, job, stop);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogWarning("Standbild für {Clip} misslang: {Message}", job.Label, e.Message);
+                await _quick.DisposeAsync();
+                _quick = null;
+                return null;
+            }
+        }
+        finally
+        {
+            _quickGate.Release();
+        }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         if (_mode.Length > 0) _request.Release();
-        while (!stop.IsCancellationRequested)
+        try
         {
-            await _request.WaitAsync(stop);
-            string mode;
-            lock (_gate) { mode = _mode; _mode = ""; }
-            if (mode.Length == 0) continue;
-            try { await BuildAsync(mode, stop); }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception e)
+            while (!stop.IsCancellationRequested)
             {
-                log.LogWarning("Clips konnten nicht erzeugt werden: {Message}", e.Message);
-                Report($"Clips: Fehler – {e.Message}", false);
+                await _request.WaitAsync(stop);
+                string mode;
+                lock (_gate) { mode = _mode; _mode = ""; }
+                if (mode.Length == 0 && _rush.IsEmpty) continue;
+                try { await BuildAsync(mode, stop); }
+                catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+                catch (Exception e)
+                {
+                    log.LogWarning("Clips konnten nicht erzeugt werden: {Message}", e.Message);
+                    Report($"Clips: Fehler – {e.Message}", false);
+                }
             }
+        }
+        finally
+        {
+            if (_quick is { } quick) await quick.DisposeAsync();
         }
     }
 
@@ -60,45 +102,61 @@ public sealed class ClipBuilder(
             Report("Clips: kein Chrome oder Edge gefunden", false);
             return;
         }
-        Report("Clips: warte auf Spiel und Kader …", true);
-        while (payload.Game.Home.Players.Count + payload.Game.Away.Players.Count == 0) await Task.Delay(2000, stop);
-        if (payload.Current.Roster is { } roster) await pictures.SyncAsync(roster, stop);
-        if (mode == AgentConfig.BuildAll) library.Clear();
-
-        var jobs = catalog.All().Where(job => !library.Has(job)).OrderBy(job => ClipKinds.Priority(job.Clip, job.Penalty)).ToList();
-        if (jobs.Count == 0)
+        var batch = new List<ClipJob>();
+        if (mode.Length > 0)
+        {
+            Report("Clips: warte auf Spiel und Kader …", true);
+            while (payload.Game.Home.Players.Count + payload.Game.Away.Players.Count == 0) await Task.Delay(2000, stop);
+            if (payload.Current.Roster is { } roster) await pictures.SyncAsync(roster, stop);
+            if (mode == AgentConfig.BuildAll) library.Clear();
+            batch = Ordered(catalog.All().Where(job => !library.Has(job)));
+        }
+        if (batch.Count == 0 && _rush.IsEmpty)
         {
             Report("Clips: alle vorhanden", false);
             return;
         }
-        var queue = new ConcurrentQueue<ClipJob>(jobs);
-        var done = 0;
-        var failed = 0;
+        var queue = new ConcurrentQueue<ClipJob>(batch);
+        var progress = new ClipProgress(batch.Count(job => Urgent(job)), batch.Count);
         var watch = Stopwatch.StartNew();
-        var workers = Math.Clamp(Environment.ProcessorCount / 2, 1, 8);
-        Report($"Clips: 0 / {jobs.Count}", true);
-        log.LogInformation("Erzeuge {Count} Clips mit {Workers} Browsern", jobs.Count, workers);
+        var workers = Math.Clamp(Math.Min(Environment.ProcessorCount / 2, batch.Count + _rush.Count), 1, 8);
+        Report(progress.Text(TimeSpan.Zero), true);
+        log.LogInformation("Erzeuge {Count} Clips mit {Workers} Browsern", batch.Count, workers);
         await Task.WhenAll(Enumerable.Range(0, workers).Select(async _ =>
         {
             await using var session = await HeadlessBrowser.StartAsync(browser, stop);
-            while (queue.TryDequeue(out var job))
+            while (TryTake(queue, out var job, out var rushed))
             {
-                if (library.Has(job)) continue;
-                try { await renderer.RenderAsync(session, job, stop); }
-                catch (Exception e) when (e is not OperationCanceledException)
+                var ok = true;
+                if (!library.Has(job))
                 {
-                    Interlocked.Increment(ref failed);
-                    log.LogWarning("Clip {Clip} misslang: {Message}", job.Label, e.Message);
+                    try { await renderer.RenderAsync(session, job, stop); }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        ok = false;
+                        log.LogWarning("Clip {Clip} misslang: {Message}", job.Label, e.Message);
+                    }
                 }
-                var count = Interlocked.Increment(ref done);
-                var left = watch.Elapsed / count * (jobs.Count - count);
-                Report($"Clips: {count} / {jobs.Count}, noch ca. {Math.Ceiling(left.TotalMinutes)} min", true);
+                if (rushed) continue;
+                progress.Finished(Urgent(job), ok);
+                Report(progress.Text(watch.Elapsed), true);
             }
         }));
-        var summary = failed > 0 ? $"Clips: {jobs.Count - failed} erzeugt, {failed} fehlgeschlagen" : $"Clips: {jobs.Count} erzeugt in {Math.Ceiling(watch.Elapsed.TotalMinutes)} min";
+        var summary = progress.Summary(watch.Elapsed);
         log.LogInformation("{Summary}", summary);
         Report(summary, false);
     }
+
+    bool TryTake(ConcurrentQueue<ClipJob> queue, out ClipJob job, out bool rushed)
+    {
+        rushed = _rush.TryDequeue(out job!);
+        return rushed || queue.TryDequeue(out job!);
+    }
+
+    public static List<ClipJob> Ordered(IEnumerable<ClipJob> jobs) =>
+        jobs.OrderBy(job => ClipKinds.Priority(job.Clip, job.Penalty)).ToList();
+
+    public static bool Urgent(ClipJob job) => ClipKinds.Priority(job.Clip, job.Penalty) == 0;
 
     void Report(string status, bool running)
     {

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Keys;
 
@@ -8,10 +9,12 @@ public sealed class LedAnimator(
     PayloadStore payload,
     ClipCatalog catalog,
     ClipLibrary library,
+    ClipBuilder builder,
     LedMediaFiles media,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
+    public const int HoldSeconds = 9;
 
     readonly object _gate = new();
     readonly Dictionary<string, string> _penalties = new(StringComparer.OrdinalIgnoreCase);
@@ -62,18 +65,19 @@ public sealed class LedAnimator(
         }
         else job = catalog.ForTeam(ctx.Side, ctx.Event);
         if (job is null) return false;
-        var clip = library.PathOf(job);
-        if (!library.Has(job))
-        {
-            log.LogWarning("Clip fehlt für {Clip}, die Spielerin kommt auf dem alten Weg", job.Label);
-            return false;
-        }
         if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
         {
             log.LogWarning("Keine LED-Vorlage {Screen} für die NDI-Animation", LiveScreen);
             return false;
         }
+        return library.Has(job)
+            ? await PlayClipAsync(output, job, showScreen, backToGame, stop)
+            : await ShowStillAsync(output, job, showScreen, backToGame, stop);
+    }
 
+    async Task<bool> PlayClipAsync(NdiOutput output, ClipJob job, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop)
+    {
+        var clip = library.PathOf(job);
         CancelReturn();
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
@@ -84,12 +88,48 @@ public sealed class LedAnimator(
         return true;
     }
 
+    async Task<bool> ShowStillAsync(NdiOutput output, ClipJob job, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop)
+    {
+        var still = await builder.QuickStillAsync(job, stop);
+        if (still is null)
+        {
+            log.LogWarning("Clip fehlt für {Clip}, die Spielerin kommt auf dem alten Weg", job.Label);
+            return false;
+        }
+        log.LogInformation("Clip fehlt für {Clip}, die Wand zeigt das Endbild und der Clip wird nachgeholt", job.Label);
+        CancelReturn();
+        var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        output.ShowStill(still);
+        OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
+        await showScreen(LiveScreen);
+        lock (_gate) _running = running;
+        _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
+        builder.Rush(job);
+        return true;
+    }
+
+    public TimeSpan Hold(TimeSpan played) =>
+        TimeSpan.FromSeconds(Math.Max(0, HoldSeconds - played.TotalSeconds) + Math.Max(0, config.AnimationHold));
+
     async Task PlayThenReturnAsync(NdiOutput output, string clip, Func<Task> backToGame, CancellationTokenSource running)
+    {
+        var watch = Stopwatch.StartNew();
+        try { await output.PlayAsync(clip, running.Token); }
+        catch (OperationCanceledException) { running.Dispose(); return; }
+        catch (Exception e)
+        {
+            log.LogWarning("Animation brach ab: {Message}", e.Message);
+            running.Dispose();
+            return;
+        }
+        await HoldThenReturnAsync(Hold(watch.Elapsed), backToGame, running);
+    }
+
+    async Task HoldThenReturnAsync(TimeSpan hold, Func<Task> backToGame, CancellationTokenSource running)
     {
         try
         {
-            await output.PlayAsync(clip, running.Token);
-            await Task.Delay(TimeSpan.FromSeconds(Math.Max(0, config.AnimationHold)), running.Token);
+            await Task.Delay(hold, running.Token);
             lock (_gate) if (_running == running) _running = null;
             await backToGame();
         }

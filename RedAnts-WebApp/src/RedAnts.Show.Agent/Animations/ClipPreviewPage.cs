@@ -61,7 +61,7 @@ public static class ClipPreviewPage
             .Append("<p><button onclick=\"send('/animation/build?mode=fehlende')\">Fehlende Clips erzeugen</button> ")
             .Append("<button class=\"quiet\" onclick=\"send('/animation/build?mode=alle')\">Alle neu erzeugen</button> ")
             .Append("<button class=\"quiet\" onclick=\"send('/animation/schwarz')\">Schwarz</button></p>")
-            .Append("<p class=\"hint\">«Fehlende» erzeugt nur, was neu ist oder sich geändert hat (Foto, Sponsor, Vorlage). Ein Klick auf ▶ spielt den Clip auf dem NDI-Signal ab, die LED-Wand schaltet dabei nicht um.</p>");
+            .Append("<p class=\"hint\">«Fehlende» erzeugt nur, was neu ist oder sich geändert hat (Foto, Sponsor, Vorlage). Fehlt ein Clip im Spiel, zeigt die Wand sofort sein Endbild und der Clip wird im Hintergrund nachgeholt. Ein Klick auf ▶ spielt den Clip auf dem NDI-Signal ab, die LED-Wand schaltet dabei nicht um.</p>");
         foreach (var side in jobs.GroupBy(j => j.Side))
         {
             var columns = side.Select(j => (j.Clip, j.Penalty)).Distinct().ToList();

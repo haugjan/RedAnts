@@ -10,6 +10,8 @@ public sealed class ClipLibrary
 
     public string PathOf(ClipJob job) => Path.Combine(Folder, job.Key + ".mp4");
 
+    public string StillPathOf(ClipJob job) => Path.Combine(Folder, job.Key + ".png");
+
     public bool Has(ClipJob job) => File.Exists(PathOf(job));
 
     public void Announce(ClipJob job) => _jobs[job.Key] = job;
@@ -19,7 +21,7 @@ public sealed class ClipLibrary
     public void Clear()
     {
         if (!Directory.Exists(Folder)) return;
-        foreach (var file in Directory.GetFiles(Folder, "*.mp4"))
+        foreach (var file in Directory.GetFiles(Folder, "*.mp4").Concat(Directory.GetFiles(Folder, "*.png")))
         {
             try { File.Delete(file); }
             catch (IOException) { }

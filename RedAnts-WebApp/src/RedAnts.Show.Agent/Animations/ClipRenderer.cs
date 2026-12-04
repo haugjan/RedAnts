@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using SkiaSharp;
@@ -8,23 +9,17 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
 {
     public const int Width = 1920;
     public const int Height = 996;
-    public const int Fps = 50;
+    public const int Fps = ClipTiming.Fps;
     const int StageWidth = 1024;
     const int StageHeight = 576;
-    public const double MinimumLength = 9000;
-    const double FinalStill = 1000;
     const double Scale = (double)Width / StageWidth;
 
     public async Task RenderAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
     {
         var tools = browser.Session;
-        library.Announce(job);
-        await tools.SendAsync("Emulation.setDeviceMetricsOverride",
-            new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
-        await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/render.html?job={Uri.EscapeDataString(job.Key)}" }, stop);
-        var duration = await ReadyAsync(tools, stop);
-        var frames = (int)Math.Ceiling(Math.Max(duration + FinalStill, MinimumLength) / 1000 * Fps);
-        var moving = (int)Math.Ceiling(duration / 1000 * Fps) + 1;
+        var duration = await OpenAsync(tools, job, stop);
+        var frames = ClipTiming.Frames(duration);
+        var shots = ClipTiming.Shots(duration);
 
         Directory.CreateDirectory(ClipLibrary.Folder);
         var target = library.PathOf(job);
@@ -33,22 +28,45 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
         var pixels = new byte[Width * Height * 4];
         using (var writer = new ClipWriter(part, Width, Height, Fps))
         {
-            for (var frame = 0; frame < frames; frame++)
+            var written = 0;
+            for (var shot = 0; shot < shots && written < frames; shot++)
             {
-                if (frame > moving)
-                {
-                    writer.Write(pixels);
-                    continue;
-                }
-                var at = Math.Min(frame * 1000.0 / Fps, duration);
-                await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={at.ToString(System.Globalization.CultureInfo.InvariantCulture)}}});1", stop);
-                var shot = await tools.SendAsync("Page.captureScreenshot",
-                    new { format = "png", optimizeForSpeed = true, clip = new { x = 0, y = 0, width = StageWidth, height = Height / Scale, scale = 1 } }, stop);
-                Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels);
+                await CaptureAsync(tools, ClipTiming.At(shot, duration), pixels, stop);
                 writer.Write(pixels);
+                written++;
+                for (var copy = 1; copy < ClipTiming.Repeat && written < frames; copy++, written++) writer.WriteAgain();
             }
+            for (; written < frames; written++) writer.WriteAgain();
         }
         File.Move(part, target, overwrite: true);
+    }
+
+    internal async Task<NdiFrame> StillAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
+    {
+        var tools = browser.Session;
+        var duration = await OpenAsync(tools, job, stop);
+        var pixels = new byte[Width * Height * 4];
+        await CaptureAsync(tools, duration, pixels, stop);
+        Directory.CreateDirectory(ClipLibrary.Folder);
+        await File.WriteAllBytesAsync(library.StillPathOf(job), Png(pixels), stop);
+        return Stills.FromBgra(pixels, Width, Height);
+    }
+
+    async Task<double> OpenAsync(DevToolsSession tools, ClipJob job, CancellationToken stop)
+    {
+        library.Announce(job);
+        await tools.SendAsync("Emulation.setDeviceMetricsOverride",
+            new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
+        await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/render.html?job={Uri.EscapeDataString(job.Key)}" }, stop);
+        return await ReadyAsync(tools, stop);
+    }
+
+    static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, CancellationToken stop)
+    {
+        await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={at.ToString(CultureInfo.InvariantCulture)}}});1", stop);
+        var shot = await tools.SendAsync("Page.captureScreenshot",
+            new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width = StageWidth, height = Height / Scale, scale = 1 } }, stop);
+        Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels);
     }
 
     static async Task<double> ReadyAsync(DevToolsSession tools, CancellationToken stop)
@@ -66,9 +84,9 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
         throw new TimeoutException("Die Animation wurde nicht bereit");
     }
 
-    static void Decode(byte[] png, byte[] pixels)
+    static void Decode(byte[] encoded, byte[] pixels)
     {
-        using var source = SKBitmap.Decode(png) ?? throw new InvalidDataException("Bild nicht lesbar");
+        using var source = SKBitmap.Decode(encoded) ?? throw new InvalidDataException("Bild nicht lesbar");
         var info = new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var target = new SKBitmap(info);
         if (source.Width == Width && source.Height == Height && source.ColorType == SKColorType.Bgra8888)
@@ -76,5 +94,14 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
         else
             source.ScalePixels(target, new SKSamplingOptions(SKFilterMode.Linear));
         Marshal.Copy(target.GetPixels(), pixels, 0, pixels.Length);
+    }
+
+    static byte[] Png(byte[] bgra)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        Marshal.Copy(bgra, 0, bitmap.GetPixels(), bgra.Length);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 90);
+        return data.ToArray();
     }
 }

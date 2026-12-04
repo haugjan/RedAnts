@@ -120,6 +120,14 @@ public sealed unsafe class ClipWriter : IDisposable
         Encode();
     }
 
+    public void WriteAgain()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        ObjectDisposedException.ThrowIf(writer == IntPtr.Zero, this);
+        if (frames == 0) throw new InvalidOperationException("Zuerst muss ein Bild geschrieben werden");
+        Encode();
+    }
+
     [SupportedOSPlatform("windows")]
     void Encode()
     {
