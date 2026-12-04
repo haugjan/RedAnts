@@ -538,6 +538,7 @@ var gatePassword = app.Configuration["BasicAuth:Password"];
         || path.StartsWithSegments("/matchday")
         || path.StartsWithSegments("/bord")
         || path.StartsWithSegments("/hubs/halle")
+        || path.StartsWithSegments("/api/halle")
         || path.StartsWithSegments("/payrexx/webhook")
         || path.StartsWithSegments("/checkout/success")
         || path.StartsWithSegments("/checkout/cancel")
