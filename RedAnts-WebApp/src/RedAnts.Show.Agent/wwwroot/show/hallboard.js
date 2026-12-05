@@ -19,10 +19,16 @@
 
   let ticker = 0;
   let lastProgress = '';
+  let lastActive = null;
 
   async function tick() {
     const dj = player();
     if (!dj || !dotnet) return;
+    const active = dj.currentLocalId ? dj.currentLocalId() : null;
+    if (active !== lastActive) {
+      lastActive = active;
+      if (!active) announce('');
+    }
     const song = dj.nowPlaying ? dj.nowPlaying() : { title: '', artist: '' };
     let at = 0;
     let of = 0;
