@@ -141,18 +141,13 @@ public sealed record BoardLayout(IReadOnlyList<Placement>? Keys = null, IReadOnl
     public IEnumerable<string> ButtonIds => Placements.Select(p => p.Button).Concat(Sequences.SelectMany(r => r.Buttons));
 }
 
-public sealed record TabLayout(string Tab, int Columns, int Rows, BoardLayout Layout)
-{
-    public bool Fits(BoardDeck deck) => deck.Columns == Columns && deck.Rows == Rows;
-}
+public sealed record TabLayout(string DeckId, string Tab, BoardLayout Layout);
 
 public sealed record BoardDeck(
     string Id,
     string Name,
     int Columns,
     int Rows,
-    bool FollowsTab = true,
-    BoardLayout? Own = null,
     BoardLayout? Fixed = null,
     int PanicKey = 0,
     int BackKey = 0)
@@ -184,11 +179,11 @@ public sealed record TabBoard(
     public BoardDeck? Deck(string? id) =>
         id is null ? null : Decks.FirstOrDefault(d => d.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
-    public BoardLayout LayoutFor(string tab, int columns, int rows) =>
-        Layouts.FirstOrDefault(l => l.Tab == tab && l.Columns == columns && l.Rows == rows)?.Layout ?? BoardLayout.Empty;
+    public BoardLayout LayoutFor(string deckId, string tab) =>
+        Layouts.FirstOrDefault(l => l.DeckId.Equals(deckId, StringComparison.OrdinalIgnoreCase) && l.Tab == tab)?.Layout
+            ?? BoardLayout.Empty;
 
-    public BoardLayout LayoutOf(BoardDeck deck, string tab) =>
-        deck.FollowsTab ? LayoutFor(tab, deck.Columns, deck.Rows) : deck.Own ?? BoardLayout.Empty;
+    public BoardLayout LayoutOf(BoardDeck deck, string tab) => LayoutFor(deck.Id, tab);
 
     public IReadOnlyList<ResolvedKey> Resolve(BoardDeck deck, string tab, string league)
     {
@@ -220,12 +215,12 @@ public sealed record TabBoard(
     public IReadOnlyList<string> UsesOf(string buttonId)
     {
         bool Uses(BoardLayout layout) => layout.ButtonIds.Contains(buttonId, StringComparer.OrdinalIgnoreCase);
-        var uses = Layouts.Where(l => Uses(l.Layout)).Select(l => $"{BoardTabs.Label(l.Tab)} · {l.Columns}×{l.Rows}").ToList();
+        var uses = Layouts
+            .Where(l => Uses(l.Layout))
+            .Select(l => $"{Deck(l.DeckId)?.Name ?? l.DeckId} · {BoardTabs.Label(l.Tab)}")
+            .ToList();
         foreach (var deck in Decks)
-        {
-            if (deck.Own is { } own && Uses(own)) uses.Add($"{deck.Name} · eigene Seite");
             if (deck.Fixed is { } fixedLayer && Uses(fixedLayer)) uses.Add($"{deck.Name} · auf jedem Tab");
-        }
         return uses;
     }
 
@@ -242,14 +237,13 @@ public sealed record TabBoard(
                 throw new ValidationException(nameof(BoardDeck.Columns), $"Deck „{deck.Name}“: 1 bis 16 Spalten, 1 bis 8 Zeilen.");
             if (deck.Panic < 1 || deck.Panic > deck.Count || deck.Back < 1 || deck.Back > deck.Count || deck.Panic == deck.Back)
                 throw new ValidationException(nameof(BoardDeck.PanicKey), $"Deck „{deck.Name}“: PANIC und Zurück brauchen zwei verschiedene Plätze im Raster.");
-            Check(deck.Own ?? BoardLayout.Empty, deck, $"{deck.Name}, eigene Seite");
             Check(deck.Fixed ?? BoardLayout.Empty, deck, $"{deck.Name}, auf jedem Tab");
         }
         foreach (var layout in Layouts)
         {
             if (!BoardTabs.Known(layout.Tab))
                 throw new ValidationException(nameof(TabLayout.Tab), $"Den Tab „{layout.Tab}“ gibt es nicht.");
-            foreach (var deck in Decks.Where(d => d.FollowsTab && layout.Fits(d)))
+            if (Deck(layout.DeckId) is { } deck)
                 Check(layout.Layout, deck, $"{BoardTabs.Label(layout.Tab)} auf {deck.Name}");
         }
         return this;
@@ -347,6 +341,8 @@ public sealed record BoardFunctions(bool Sound, bool Clock, bool Livestream, boo
         (LedId, "LED-Wand"),
         (PlayersId, "Spielerinnen"),
     ];
+
+    public static readonly BoardFunctions SoundOnly = new(true, false, false, false, false);
 
     public static BoardFunctions Available(HallCapabilities hall) =>
         new(hall.Sound, hall.Clock, hall.Vmix, hall.Led,

@@ -1,4 +1,4 @@
-@using RedAnts.Show.Domain
+﻿@using RedAnts.Show.Domain
 @using RedAnts.Show.Features.Agents
 @using RedAnts.Show.Features.Games
 @using RedAnts.Show.Features.Halls
@@ -138,17 +138,10 @@ else
   <div class="tw-split @(Previewed ? "" : "solo")">
    <div class="tw-board">
     <nav class="tw-tabs">
-        @if (current.FollowsTab)
+        @foreach (var (id, name) in BoardTabs.All)
         {
-            @foreach (var (id, name) in BoardTabs.All)
-            {
-                var tab = id;
-                <button class="tw-tab @(tab == _tab ? "on" : "")" @key="tab" @onclick="() => ChooseTabAsync(tab)">@name</button>
-            }
-        }
-        else
-        {
-            <span class="tw-own">Eigene Seite, gleich auf jedem Tab</span>
+            var tab = id;
+            <button class="tw-tab @(tab == _tab ? "on" : "")" @key="tab" @onclick="() => ChooseTabAsync(tab)">@name</button>
         }
     </nav>
 
@@ -458,7 +451,7 @@ else
         _music = await MusicQuery.HandleAsync(new GetMusic.Query());
         _games = (await GamesQuery.HandleAsync(new GetGames.Query())).Take(40).ToList();
         _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
-        _deckId = _board.Decks.FirstOrDefault(d => d.FollowsTab)?.Id ?? _board.Decks.FirstOrDefault()?.Id ?? "";
+        _deckId = _board.Decks.FirstOrDefault()?.Id ?? "";
         _league = "";
     }
 

@@ -53,13 +53,42 @@ public class TabBoardUpgradesTests
     public void A_small_deck_that_is_already_set_up_stays_as_it_is()
     {
         var start = Start();
-        var mk2 = start.Deck(TabBoardStart.Mk2Deck)! with { Own = new BoardLayout(Keys: [new Placement(4, SpecialKey.MusicStop)]) };
-        var before = start with { Decks = start.Decks.Select(d => d.Id == mk2.Id ? mk2 : d).ToList() };
+        var mk2 = start.Deck(TabBoardStart.Mk2Deck)!;
+        var mine = new TabLayout(mk2.Id, BoardTabs.Before, new BoardLayout(Keys: [new Placement(4, "logo")]));
+        var before = start with { Layouts = [.. start.Layouts, mine] };
 
         var board = TabBoardUpgrades.MusicOnSmallDeck(before);
 
-        Assert.Equal(mk2.Own, board.Deck(TabBoardStart.Mk2Deck)!.Own);
+        Assert.Equal([mine], board.Layouts.Where(l => l.DeckId == mk2.Id));
         Assert.Equal(before.Deck(TabBoardStart.XlDeck)!.Fixed, board.Deck(TabBoardStart.XlDeck)!.Fixed);
+    }
+
+    [Fact]
+    public void The_sound_deck_copies_the_tabs_of_the_xl_and_keeps_only_what_makes_a_sound()
+    {
+        var before = Start();
+        var xl = before.Deck(TabBoardStart.XlDeck)!;
+        var silent = new BoardButton("vmix-titel", "Titel", "#111111",
+            new ButtonAction(KeyKinds.Steps, Steps: [new KeyStep(KeyActions.VmixShow, "title:coach")]));
+        var loud = before.Buttons.First(b => BoardFunctions.SoundOnly.Runs(b.Action));
+        var layout = new BoardLayout(Keys: [new Placement(1, silent.Id), new Placement(2, loud.Id)]);
+        var board = TabBoardUpgrades.SoundDeck(before with
+        {
+            Buttons = [.. before.Buttons, silent],
+            Layouts = [new TabLayout(xl.Id, BoardTabs.Before, layout)],
+        }).Validated();
+
+        var deck = board.Deck(TabBoardUpgrades.SoundDeckId)!;
+        Assert.Equal((xl.Columns, xl.Rows, xl.Panic, xl.Back), (deck.Columns, deck.Rows, deck.Panic, deck.Back));
+        Assert.Equal([new Placement(2, loud.Id)], board.LayoutFor(deck.Id, BoardTabs.Before).Placements);
+    }
+
+    [Fact]
+    public void The_sound_deck_is_added_once()
+    {
+        var board = TabBoardUpgrades.SoundDeck(Start());
+
+        Assert.Equal(board.Decks, TabBoardUpgrades.SoundDeck(board).Decks);
     }
 
     [Fact]

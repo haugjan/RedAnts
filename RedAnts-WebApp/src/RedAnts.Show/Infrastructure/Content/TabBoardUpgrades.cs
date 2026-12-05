@@ -10,6 +10,9 @@ public static class TabBoardUpgrades
     public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
     public const string SquadAwayKey = "Show:TabBoard:Upgrade:SquadAway";
     public const string NoiseMediumKey = "Show:TabBoard:Upgrade:MakeSomeNoiseMedium";
+    public const string SoundDeckKey = "Show:TabBoard:Upgrade:SoundDeck";
+
+    public const string SoundDeckId = "tabs-xl-sound";
 
     // The id «Make Some Noise» gets in the LED media, so the button works as soon as the clip is uploaded under that name.
     public const string NoiseMedium = "make-some-noise";
@@ -46,6 +49,35 @@ public static class TabBoardUpgrades
         return board with { Buttons = buttons };
     }
 
+    public static TabBoard SoundDeck(TabBoard board)
+    {
+        if (board.Deck(SoundDeckId) is not null) return board;
+        if (board.Deck(TabBoardStart.XlDeck) is not { } xl) return board;
+
+        var deck = new BoardDeck(SoundDeckId, "Streamdeck XL nur Sound", xl.Columns, xl.Rows,
+            Fixed: Audible(board, xl.Fixed), PanicKey: xl.PanicKey, BackKey: xl.BackKey);
+        var layouts = board.Layouts
+            .Where(l => string.Equals(l.DeckId, xl.Id, StringComparison.OrdinalIgnoreCase))
+            .Select(l => new { l.Tab, Layout = Audible(board, l.Layout) })
+            .Where(l => l.Layout is not null)
+            .Select(l => new TabLayout(deck.Id, l.Tab, l.Layout!))
+            .ToList();
+        return board with { Decks = [.. board.Decks, deck], Layouts = [.. board.Layouts, .. layouts] };
+    }
+
+    private static BoardLayout? Audible(TabBoard board, BoardLayout? layout)
+    {
+        if (layout is null) return null;
+        bool Plays(string id) => board.Button(id) is { } button && BoardFunctions.SoundOnly.Runs(button.Action);
+        var kept = new BoardLayout(
+            Keys: layout.Placements.Where(p => Plays(p.Button)).ToList(),
+            Runs: layout.Sequences
+                .Select(run => run with { Buttons = run.Buttons.Where(Plays).ToList() })
+                .Where(run => run.Buttons.Count > 0)
+                .ToList());
+        return kept.ButtonIds.Any() ? kept : null;
+    }
+
     private static readonly string[] Transport =
         [SpecialKey.MusicPrevious, SpecialKey.MusicPause, SpecialKey.MusicNext, SpecialKey.MusicStop, SpecialKey.MusicFade];
 
@@ -62,22 +94,23 @@ public static class TabBoardUpgrades
         var ids = Transport.Concat(Resets).Select(special => ButtonFor(special, buttons)).ToList();
         board = board with { Buttons = buttons };
 
-        if (board.Decks.FirstOrDefault(d => !d.FollowsTab) is not { } small) return board;
-        if ((small.Own ?? BoardLayout.Empty).ButtonIds.Any()) return board;
+        if (board.Deck(TabBoardStart.Mk2Deck) is not { } small) return board;
+        if (board.Layouts.Any(l => l.DeckId.Equals(small.Id, StringComparison.OrdinalIgnoreCase))) return board;
 
         var free = Enumerable.Range(1, small.Count).Where(n => !small.Reserved(n)).ToList();
         var placed = ids.Zip(free, (id, number) => new Placement(number, id)).ToList();
         var moved = placed.Select(p => p.Button).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var layout = new BoardLayout(Keys: placed);
 
         var decks = board.Decks.Select(deck =>
         {
-            if (deck == small) return deck with { Own = new BoardLayout(Keys: placed) };
             if (deck.Fixed is not { } layer) return deck;
             var kept = layer.Placements.Where(p => !moved.Contains(p.Button)).ToList();
             var rest = new BoardLayout(Keys: kept, Runs: layer.Runs);
             return deck with { Fixed = rest.ButtonIds.Any() ? rest : null };
         }).ToList();
-        return board with { Decks = decks };
+        var layouts = board.Layouts.Concat(BoardTabs.All.Select(tab => new TabLayout(small.Id, tab.Id, layout))).ToList();
+        return board with { Decks = decks, Layouts = layouts };
     }
 
     private static string ButtonFor(string special, List<BoardButton> buttons)

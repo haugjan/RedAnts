@@ -1,4 +1,4 @@
-using RedAnts.Show.Domain;
+﻿using RedAnts.Show.Domain;
 using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
@@ -50,23 +50,24 @@ public class TabBoardStartTests
     }
 
     [Fact]
-    public void The_xl_follows_the_tab_with_the_music_controls_on_every_tab()
+    public void The_xl_carries_the_music_controls_on_every_tab()
     {
         var board = TabBoardStart.Build(Setup());
         var xl = board.Deck(TabBoardStart.XlDeck)!;
 
-        Assert.True(xl.FollowsTab);
         Assert.Equal([29, 30, 31, 32], xl.Fixed!.Placements.Select(p => p.Number));
         Assert.All(xl.Fixed.Placements, p => Assert.NotNull(board.Button(p.Button)));
     }
 
     [Fact]
-    public void The_mk2_is_a_deck_of_its_own_page()
+    public void Every_tab_layout_belongs_to_the_xl()
     {
-        var mk2 = TabBoardStart.Build(Setup()).Deck(TabBoardStart.Mk2Deck)!;
+        var board = TabBoardStart.Build(Setup());
 
-        Assert.False(mk2.FollowsTab);
-        Assert.Equal((5, 3, 15, 11), (mk2.Columns, mk2.Rows, mk2.Panic, mk2.Back));
+        Assert.All(board.Layouts, l => Assert.Equal(TabBoardStart.XlDeck, l.DeckId));
+        Assert.Equal((5, 3, 15, 11), board.Deck(TabBoardStart.Mk2Deck) is { } mk2
+            ? (mk2.Columns, mk2.Rows, mk2.Panic, mk2.Back)
+            : default);
     }
 
     [Fact]

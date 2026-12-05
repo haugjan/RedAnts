@@ -170,10 +170,10 @@ public static class TabBoardPhases
 
         return
         [
-            new TabLayout(BoardTabs.Before, 8, 4, before),
-            new TabLayout(BoardTabs.During, 8, 4, during),
-            new TabLayout(BoardTabs.Break, 8, 4, pause),
-            new TabLayout(BoardTabs.After, 8, 4, after),
+            new TabLayout(TabBoardStart.XlDeck, BoardTabs.Before, before),
+            new TabLayout(TabBoardStart.XlDeck, BoardTabs.During, during),
+            new TabLayout(TabBoardStart.XlDeck, BoardTabs.Break, pause),
+            new TabLayout(TabBoardStart.XlDeck, BoardTabs.After, after),
         ];
     }
 

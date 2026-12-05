@@ -172,10 +172,10 @@ public static class TabBoardStart
     {
         var xl = decks.FirstOrDefault(d => d.Columns == 8 && d.Rows == 4);
         var mk2 = decks.FirstOrDefault(d => d.Columns == 5 && d.Rows == 3);
-        var tabs = new BoardDeck(XlDeck, "Streamdeck XL (Tabs)", 8, 4, FollowsTab: true,
+        var tabs = new BoardDeck(XlDeck, "Streamdeck XL (Tabs)", 8, 4,
             PanicKey: xl?.PanicKey ?? 0, BackKey: xl?.BackKey ?? 0);
         tabs = tabs with { Fixed = TransportLayer(tabs) };
-        var pult = new BoardDeck(Mk2Deck, "Streamdeck Mk2", 5, 3, FollowsTab: false, Own: BoardLayout.Empty,
+        var pult = new BoardDeck(Mk2Deck, "Streamdeck Mk2", 5, 3,
             PanicKey: mk2?.PanicKey ?? 0, BackKey: mk2?.BackKey ?? 0);
         return [tabs, pult];
     }

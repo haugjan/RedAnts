@@ -1,4 +1,4 @@
-@inherits TabBoardTab
+﻿@inherits TabBoardTab
 
 <section class="sa-card ly">
     <h2>
@@ -11,7 +11,7 @@
     </h2>
     <p class="sa-hint">
         Jeder Button hat einen festen Platz und bleibt dort in jeder Liga; gibt es ihn in einer Liga nicht, bleibt sein Platz leer.
-        Nur in einer Reihe wird durchnummeriert und nachgerückt. Decks, die dem Tab folgen, teilen sich die Belegung mit allen Decks derselben Grösse.
+        Nur in einer Reihe wird durchnummeriert und nachgerückt. Jedes Deck hat dieselben Tabs und darauf seine eigene Belegung.
     </p>
 
     @if (_decks.Count == 0)
@@ -45,25 +45,14 @@
 
         <div class="sa-actions">
             <label class="sa-inline">Name des Decks <input class="sa-input" value="@deck.Name" @onchange="RenameDeck" /></label>
-            <label class="sa-check">
-                <input type="checkbox" checked="@deck.FollowsTab" @onchange="e => SetFollows(e.Value is true)" />
-                folgt dem Tab auf dem Bord
-            </label>
-            <span class="sa-hint">PANIC auf @deck.Panic · Zurück auf @deck.Back · @Sharing(deck)</span>
+            <span class="sa-hint">PANIC auf @deck.Panic · Zurück auf @deck.Back</span>
         </div>
 
         <div class="sa-choice ly-tabs">
-            @if (deck.FollowsTab)
+            @foreach (var (id, label) in BoardTabs.All)
             {
-                @foreach (var (id, label) in BoardTabs.All)
-                {
-                    var tab = id;
-                    <button class="@(!_always && _tab == tab ? "active" : "")" @onclick="() => ChooseTab(tab)">@label</button>
-                }
-            }
-            else
-            {
-                <button class="@(!_always ? "active" : "")" @onclick="() => ChooseTab(_tab)">Eigene Seite</button>
+                var tab = id;
+                <button class="@(!_always && _tab == tab ? "active" : "")" @onclick="() => ChooseTab(tab)">@label</button>
             }
             <button class="ly-always @(_always ? "active" : "")" @onclick="ChooseAlways">Auf jedem Tab</button>
         </div>
@@ -72,7 +61,7 @@
             <div>
                 @if (Previewing)
                 {
-                    <p class="ly-caption">Vorschau @LeagueName · @(deck.FollowsTab ? BoardTabs.Label(_tab) : "eigene Seite"), so wie das Deck sie zeigt</p>
+                    <p class="ly-caption">Vorschau @LeagueName · @BoardTabs.Label(_tab), so wie das Deck sie zeigt</p>
                     <LayoutGrid Columns="deck.Columns" Slots="LayoutEdits.Preview(Draft, deck, _tab, _league)" ReadOnly="true" />
                 }
                 else
@@ -164,14 +153,7 @@
 
     private string Where(BoardDeck deck) => _always
         ? "Auf jedem Tab: diese Tasten liegen immer da, ein Button des Tabs geht vor"
-        : deck.FollowsTab ? $"{BoardTabs.Label(_tab)} auf {deck.Columns} × {deck.Rows} Tasten" : "Eigene Seite, unabhängig vom Tab";
-
-    private string Sharing(BoardDeck deck)
-    {
-        if (!deck.FollowsTab) return "zeigt immer seine eigene Seite";
-        var others = _decks.Where(d => d.Id != deck.Id && d.FollowsTab && d.Columns == deck.Columns && d.Rows == deck.Rows).Select(d => d.Name).ToList();
-        return others.Count == 0 ? "Tab-Belegung mit keinem weiteren Deck geteilt" : $"Tab-Belegung geteilt mit {string.Join(", ", others)}";
-    }
+        : $"{BoardTabs.Label(_tab)} auf {deck.Columns} × {deck.Rows} Tasten";
 
     private void OnDeckChanged(ChangeEventArgs e)
     {
@@ -272,16 +254,14 @@
     private void Store(BoardDeck deck, BoardLayout layout)
     {
         if (_always)
-            Replace(deck with { Fixed = LayoutEdits.IsEmpty(layout) ? null : layout });
-        else if (!deck.FollowsTab)
-            Replace(deck with { Own = LayoutEdits.IsEmpty(layout) ? null : layout });
-        else
         {
-            var others = _layouts.Where(l => !(l.Tab == _tab && l.Columns == deck.Columns && l.Rows == deck.Rows));
-            _layouts = LayoutEdits.IsEmpty(layout)
-                ? others.ToList()
-                : [.. others, new TabLayout(_tab, deck.Columns, deck.Rows, layout)];
+            Replace(deck with { Fixed = LayoutEdits.IsEmpty(layout) ? null : layout });
+            return;
         }
+        var others = _layouts.Where(l => !(l.Tab == _tab && l.DeckId == deck.Id));
+        _layouts = LayoutEdits.IsEmpty(layout)
+            ? others.ToList()
+            : [.. others, new TabLayout(deck.Id, _tab, layout)];
     }
 
     private void Replace(BoardDeck deck) =>
@@ -297,15 +277,6 @@
             return;
         }
         Replace(deck with { Name = name });
-        Touch();
-    }
-
-    private void SetFollows(bool follows)
-    {
-        if (Deck is not { } deck) return;
-        Replace(deck with { FollowsTab = follows });
-        _always = false;
-        Reset();
         Touch();
     }
 
@@ -325,10 +296,8 @@
     private IReadOnlyList<string> HiddenBy(BoardDeck deck, int number)
     {
         if (!_always) return [];
-        if (!deck.FollowsTab)
-            return deck.Own is { } own && LayoutEdits.Claimed(own, number) ? ["der eigenen Seite"] : [];
         return _layouts
-            .Where(l => l.Columns == deck.Columns && l.Rows == deck.Rows && LayoutEdits.Claimed(l.Layout, number))
+            .Where(l => l.DeckId == deck.Id && LayoutEdits.Claimed(l.Layout, number))
             .Select(l => BoardTabs.Label(l.Tab))
             .ToList();
     }

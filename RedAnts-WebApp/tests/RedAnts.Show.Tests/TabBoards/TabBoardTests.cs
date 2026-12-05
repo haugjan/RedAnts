@@ -24,7 +24,7 @@ public class TabBoardTests
         Leagues,
         Einlaufen.Select(id => id is "mobiliar" or "lidl" ? Music(id, Lupl) : Music(id))
             .Append(Music("logo")).Append(Music("nur-lupl", Lupl)).ToList(),
-        [new TabLayout(BoardTabs.Before, 8, 4, layout)],
+        [.. (decks.Length > 0 ? decks : [Xl]).Select(d => new TabLayout(d.Id, BoardTabs.Before, layout))],
         decks.Length > 0 ? decks : [Xl]);
 
     private static BoardLayout Run(int start) =>
@@ -75,9 +75,9 @@ public class TabBoardTests
     [Fact]
     public void A_run_on_the_small_deck_carries_on_into_the_next_row()
     {
-        var mk2 = new BoardDeck("tabs-mk2", "Mk2", 5, 3, FollowsTab: false, Own: Run(1), PanicKey: 15, BackKey: 11);
+        var mk2 = new BoardDeck("tabs-mk2", "Mk2", 5, 3, PanicKey: 15, BackKey: 11);
 
-        var keys = Board(BoardLayout.Empty, mk2).Resolve(mk2, BoardTabs.Before, Lupl);
+        var keys = Board(Run(1), mk2).Resolve(mk2, BoardTabs.Before, Lupl);
 
         Assert.Equal(Enumerable.Range(1, 8), keys.Select(k => k.Number));
     }
@@ -95,14 +95,21 @@ public class TabBoardTests
     }
 
     [Fact]
-    public void A_deck_that_does_not_follow_the_tab_shows_its_own_page_on_every_tab()
+    public void Every_deck_carries_its_own_layout_for_the_same_tab()
     {
-        var pult = new BoardDeck("pult", "Pult", 5, 3, FollowsTab: false,
-            Own: new BoardLayout(Keys: [new Placement(1, "logo")]), PanicKey: 15, BackKey: 11);
-        var board = Board(Run(9), pult);
+        var pult = new BoardDeck("pult", "Pult", 5, 3, PanicKey: 15, BackKey: 11);
+        var board = Board(Run(9), Xl) with
+        {
+            Decks = [Xl, pult],
+            Layouts =
+            [
+                new TabLayout(Xl.Id, BoardTabs.Before, Run(9)),
+                new TabLayout(pult.Id, BoardTabs.Before, new BoardLayout(Keys: [new Placement(1, "logo")])),
+            ],
+        };
 
-        foreach (var (tab, _) in BoardTabs.All)
-            Assert.Equal("logo", Assert.Single(board.Resolve(pult, tab, Lupl)).Button.Id);
+        Assert.Equal("logo", Assert.Single(board.Resolve(pult, BoardTabs.Before, Lupl)).Button.Id);
+        Assert.Equal(Einlaufen.Length, board.Resolve(Xl, BoardTabs.Before, Lupl).Count);
     }
 
     [Fact]
@@ -120,7 +127,7 @@ public class TabBoardTests
     {
         var uses = Board(Run(9)).UsesOf("bully");
 
-        Assert.Equal(["Vor dem Spiel · 8×4"], uses);
+        Assert.Equal(["XL · Vor dem Spiel"], uses);
     }
 
     [Fact]
@@ -187,7 +194,7 @@ public class BoardCompilerTests
             new BoardButton("bully", "Bully", "#222222", new ButtonAction(KeyKinds.Music, MusicId: "b"),
                 PerLeague: new Dictionary<string, ButtonAction> { ["u21"] = new(KeyKinds.Music, MusicId: "b21") }),
         ],
-        [new TabLayout(BoardTabs.Before, 8, 4, new BoardLayout(
+        [new TabLayout(Xl.Id, BoardTabs.Before, new BoardLayout(
             Runs: [new NumberedRun("einlaufen", "Einlaufen", 9, ["mobiliar", "bully"])]))],
         [Xl]);
 

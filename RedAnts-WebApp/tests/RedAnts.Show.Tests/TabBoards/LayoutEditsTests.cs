@@ -12,7 +12,7 @@ public class LayoutEditsTests
 
     private static readonly BoardDeck Xl = new("xl", "XL", 8, 4, PanicKey: 32, BackKey: 25);
 
-    private static readonly BoardDeck Mk2 = new("mk2", "Mk2", 5, 3, FollowsTab: false, PanicKey: 15, BackKey: 11);
+    private static readonly BoardDeck Mk2 = new("mk2", "Mk2", 5, 3, PanicKey: 15, BackKey: 11);
 
     private static BoardButton Music(string id, params string[] leagues) =>
         new(id, id, "#2b3038", new ButtonAction(KeyKinds.Music, MusicId: id), Leagues: leagues.Length > 0 ? leagues : null);
@@ -20,7 +20,7 @@ public class LayoutEditsTests
     private static TabBoard Board(BoardLayout layout, BoardDeck? deck = null) => new(
         [new League(Lupl, "L-UPL"), new League(U21, "U21")],
         [Music("mobiliar", Lupl), Music("wartesong"), Music("lidl", Lupl), Music("bully"), Music("logo"), Music("play")],
-        [new TabLayout(BoardTabs.Before, 8, 4, layout)],
+        [new TabLayout((deck ?? Xl).Id, BoardTabs.Before, layout)],
         [deck ?? Xl]);
 
     private static BoardLayout Entrance(int start) =>
