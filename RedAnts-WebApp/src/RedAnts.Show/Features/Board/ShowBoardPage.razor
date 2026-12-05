@@ -278,7 +278,9 @@ else
         _league = "";
         _gameId = "";
         Defaults();
-        if (Hall is { ActiveGameId: { Length: > 0 } active }) _gameId = active;
+        if (Hall is not { } hall) return;
+        if (_board.Deck(hall.DefaultDeck) is { } standard) _deckId = standard.Id;
+        if (hall.ActiveGameId is { Length: > 0 } active) _gameId = active;
     }
 
     private IReadOnlyList<HallRow> _halls = [];

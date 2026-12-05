@@ -38,6 +38,26 @@ public class DeckResolveTests
     }
 
     [Fact]
+    public void The_halls_standard_deck_wins_among_several_of_that_name()
+    {
+        var hall = With(("tabs-xl", "Streamdeck XL (Tabs)"), ("tabs-xl-sound", "Streamdeck XL nur Sound"))
+            with { DefaultDeck = "tabs-xl-sound" };
+
+        Assert.Equal("tabs-xl-sound", hall.ResolveDeck("xl"));
+        Assert.Equal("tabs-xl-sound", hall.ResolveDeck(null));
+        Assert.Equal("tabs-xl", hall.ResolveDeck("tabs-xl"));
+    }
+
+    [Fact]
+    public void Without_a_match_the_halls_standard_deck_answers()
+    {
+        var hall = With(("tabs-xl", "Streamdeck XL (Tabs)"), ("tabs-mk2", "Streamdeck Mk2"))
+            with { DefaultDeck = "tabs-mk2" };
+
+        Assert.Equal("tabs-mk2", hall.ResolveDeck("plus"));
+    }
+
+    [Fact]
     public void Without_a_match_among_several_decks_the_id_stays()
     {
         Assert.Equal("plus", With(("deck-1", "Streamdeck XL"), ("deck-3", "Streamdeck Mk2")).ResolveDeck("plus"));

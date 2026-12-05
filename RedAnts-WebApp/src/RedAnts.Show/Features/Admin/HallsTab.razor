@@ -1,6 +1,8 @@
-@inherits HallTab
+﻿@inherits HallTab
 @using RedAnts.Show.Features.Music
+@using RedAnts.Show.Features.TabBoards
 @inject GetMusic.Handler MusicQuery
+@inject GetTabBoard.Handler BoardQuery
 @inject GetHalls.Handler HallsQuery
 @inject CreateHall.Handler HallCreation
 @inject RenewAgentKey.Handler KeyRenewal
@@ -55,6 +57,22 @@
                     Ohne <strong>Spielerinnen</strong> fragt keine Taste mehr nach einer Person: Tor und Strafe spielen
                     nur noch Musik und Einblender, Tasten, die ausschliesslich der Spielerwahl dienen, verschwinden.
                 </p>
+
+                <h3>Deck</h3>
+                <p class="sa-hint">
+                    Das Standarddeck dieser Halle: Es ist auf dem Bord vorgewählt, und das Streamdeck zeigt es,
+                    wenn Companion kein Deck verlangt oder sein Name auf mehrere Decks passt. Umschalten geht auf dem Bord
+                    weiterhin, und ein Deck, das Companion genau benennt, geht vor.
+                </p>
+                <label class="sa-inline">Standarddeck
+                    <select class="sa-input" @bind="_deck" @bind:after="Touch">
+                        <option value="">Erstes Deck der Bedienung</option>
+                        @foreach (var deck in _decks)
+                        {
+                            <option value="@deck.Id">@deck.Name (@deck.Columns × @deck.Rows)</option>
+                        }
+                    </select>
+                </label>
 
                 <h3>Sichtbarkeit</h3>
                 <label class="sa-check"><input type="checkbox" @bind="_hidden" @bind:after="Touch" /> Diese Halle ausblenden</label>
@@ -178,12 +196,15 @@
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
     private bool _sponsorOnGoal = true, _sponsorOnPenalty = true, _sponsorOnName = true, _sponsorOnBestPlayer = true;
     private IReadOnlyList<MusicItem> _sounds = [];
+    private IReadOnlyList<BoardDeck> _decks = [];
+    private string _deck = "";
 
     private string BaseUrl => new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
 
     protected override async Task OnInitializedAsync()
     {
         _sounds = await MusicQuery.HandleAsync(new GetMusic.Query());
+        _decks = (await BoardQuery.HandleAsync(new GetTabBoard.Query())).Decks;
         await base.OnInitializedAsync();
         await ReloadListAsync();
     }
@@ -212,6 +233,7 @@
         _animations = Hall.PlayerAnimations;
         _hidden = Hall.Hidden;
         _screen = Hall.DefaultScreen;
+        _deck = _decks.Any(d => d.Id == Hall.DefaultDeck) ? Hall.DefaultDeck : "";
         _breakSound = Hall.BreakMusicId;
         var sponsors = Hall.SponsorLogos;
         _sponsorHome = sponsors.HomeFolder;
@@ -252,6 +274,7 @@
         Hidden = _hidden,
         PlayerAnimations = _animations,
         DefaultScreen = _screen.Trim(),
+        DefaultDeck = _deck,
         BreakMusicId = _breakSound,
         Sponsors = PersonalSponsors.Parse(_sponsorCounts) with
         {

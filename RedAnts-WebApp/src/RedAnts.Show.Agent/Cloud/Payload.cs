@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace RedAnts.Show.Agent.Cloud;
@@ -259,7 +259,8 @@ public sealed record Hall(
     string BreakMusicId = "",
     string DefaultScreen = "",
     PersonalSponsors? Sponsors = null,
-    bool PlayerAnimations = false)
+    bool PlayerAnimations = false,
+    string DefaultDeck = "")
 {
     public static readonly Hall Offline = new("", "Keine Halle", 0, 0, new HallDevices(), [], []);
 
@@ -276,11 +277,12 @@ public sealed record Hall(
     public string ResolveDeck(string? requested)
     {
         if (Decks is not { Count: > 0 } decks) return requested ?? "";
-        if (requested is not { Length: > 0 }) return decks[0].Id;
+        var standard = decks.FirstOrDefault(d => d.Id.Equals(DefaultDeck, StringComparison.OrdinalIgnoreCase));
+        if (requested is not { Length: > 0 }) return (standard ?? decks[0]).Id;
         if (decks.FirstOrDefault(d => d.Id.Equals(requested, StringComparison.OrdinalIgnoreCase)) is { } exact) return exact.Id;
         var named = decks.Where(d => NameWords(d.Name).Contains(requested, StringComparer.OrdinalIgnoreCase)).ToList();
-        if (named.Count > 0) return named[0].Id;
-        return decks.Count == 1 ? decks[0].Id : requested;
+        if (named.Count > 0) return (named.FirstOrDefault(d => d == standard) ?? named[0]).Id;
+        return standard?.Id ?? (decks.Count == 1 ? decks[0].Id : requested);
     }
 
     static string[] NameWords(string name) =>

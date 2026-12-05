@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -46,7 +46,8 @@ public sealed partial record Hall(
     bool Hidden = false,
     string DefaultScreen = "",
     PersonalSponsors? Sponsors = null,
-    bool PlayerAnimations = false)
+    bool PlayerAnimations = false,
+    string DefaultDeck = "")
 {
     public HallCapabilities Offers => Offered ?? HallCapabilities.Default;
 
