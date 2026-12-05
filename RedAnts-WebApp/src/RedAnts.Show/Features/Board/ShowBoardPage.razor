@@ -18,7 +18,7 @@
     @if (_started)
     {
         <span class="hall">@HallName · @LeagueName</span>
-        <button class="setup" @onclick="Restart" title="Zurück zum Anfang: Halle und Liga neu wählen">↺ Neu wählen</button>
+        <button class="setup" @onclick="RestartAsync" title="Zurück zum Anfang: Halle und Liga neu wählen">↺ Neu wählen</button>
     }
     else
     {
@@ -324,7 +324,7 @@ else
         Hall is { } hall && League is { Players: true }
         && BoardFunctions.Available(hall.Offers) is { Players: true };
 
-    private void Restart()
+    private async Task RestartAsync()
     {
         _started = false;
         _hall = "";
@@ -332,6 +332,7 @@ else
         _gameId = "";
         _pick = null;
         _setup = false;
+        _halls = await HallsQuery.HandleAsync(new GetHalls.Query());
     }
 
     private async Task StartAsync()
