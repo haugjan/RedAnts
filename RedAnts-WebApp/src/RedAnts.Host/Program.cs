@@ -512,6 +512,7 @@ var gatePassword = app.Configuration["BasicAuth:Password"];
         path.StartsWithSegments("/umbraco")
         || path.StartsWithSegments("/umbraco-entra-signin")
         || path.StartsWithSegments("/umbraco-entra-signout")
+        || path.StartsWithSegments("/admin/login")
         || path.StartsWithSegments("/admin/ticketing")
         || path.StartsWithSegments("/admin/dj")
         || path.StartsWithSegments("/App_Plugins")
