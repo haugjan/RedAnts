@@ -1,26 +1,34 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace RedAnts.Show.Domain;
 
-public static class AnimationTemplateNames
+public static partial class AnimationTemplateNames
 {
-    public const string Render = "render.html";
     public const string Engine = "engine.js";
-    public const string Clips = "clips.js";
+    public const string Runtime = "runtime.js";
     public const string Styles = "animation.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> All = [Render, Engine, Clips, Styles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Styles, Fonts];
 
-    public static bool IsKnown(string name) => All.Contains(name, StringComparer.Ordinal);
+    public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
+
+    public static bool IsClip(string name) => ClipName().IsMatch(name);
+
+    public static bool IsKnown(string name) => IsShared(name) || IsClip(name);
+
+    public static string ClipId(string name) => Path.GetFileNameWithoutExtension(name);
+
+    public static string ClipFile(string id) => id + ".html";
 
     public static string Describe(string name) => name switch
     {
-        Render => "Die Seite, die der Agent im Browser öffnet; sie lädt die anderen Dateien.",
-        Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Wellen, Konfetti, Tafel).",
-        Clips => "Die einzelnen Situationen (Tor, Assist, Strafe …): Aufbau und Ablauf pro Clip.",
-        Styles => "Masse, Farben und Schriften der Bühne.",
+        Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Welle, Konfetti, Tafel) sowie der Katalog der Entwürfe.",
+        Runtime => "Start eines Clips: Job laden, Bühne bauen, Dauer melden. Oben drin die Übersicht der Bausteine für die Animationen.",
+        Styles => "Masse, Farben und Schriften der Bühne, nach Heim- und Gast-Bild gegliedert.",
         Fonts => "Die Schriftschnitte von Poppins; die Schriftdateien selbst liegen beim Agenten.",
         _ => "",
     };
@@ -32,6 +40,9 @@ public static class AnimationTemplateNames
         ".css" => "text/css; charset=utf-8",
         _ => "text/plain; charset=utf-8",
     };
+
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]*\\.html$")]
+    private static partial Regex ClipName();
 }
 
 public sealed record AnimationTemplate(string Name, string Content, DateTimeOffset? UpdatedAt = null)
@@ -42,10 +53,12 @@ public sealed record AnimationTemplate(string Name, string Content, DateTimeOffs
 
     public string Normalized => Content.Replace("\r\n", "\n");
 
+    public bool IsClip => AnimationTemplateNames.IsClip(Name);
+
     public AnimationTemplate Validated()
     {
         if (!AnimationTemplateNames.IsKnown(Name))
-            throw new ValidationException(nameof(Name), $"«{Name}» ist keine Vorlage. Es gibt {string.Join(", ", AnimationTemplateNames.All)}.");
+            throw new ValidationException(nameof(Name), $"«{Name}» ist keine Vorlage. Erlaubt sind {string.Join(", ", AnimationTemplateNames.Shared)} oder eine Animation «name.html» aus Kleinbuchstaben, Ziffern und Bindestrich.");
         if (Content.Trim().Length == 0)
             throw new ValidationException(nameof(Content), $"«{Name}» darf nicht leer sein. Zum Zurücksetzen gibt es «Standard».");
         if (Bytes > MaxBytes)
@@ -72,7 +85,10 @@ public sealed record AnimationTemplateSet(IReadOnlyList<AnimationTemplate>? Over
     public AnimationTemplateSet Without(string name) => new(Changed.Where(t => t.Name != name).ToList());
 
     public IReadOnlyList<AnimationTemplate> Effective(IReadOnlyList<AnimationTemplate> defaults) =>
-        defaults.Select(standard => Override(standard.Name) ?? standard).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        defaults.Select(standard => Override(standard.Name) ?? standard)
+            .Concat(Changed.Where(changed => defaults.All(standard => standard.Name != changed.Name)))
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToList();
 
     public AnimationTemplateSet Validated()
     {
@@ -94,33 +110,47 @@ public static class AnimationTemplateVersion
     }
 }
 
-public sealed record AnimationClip(string Id, string Label, bool Home, bool Penalty = false, bool Team = false);
+public sealed partial record AnimationClip(string Id, string Label, string Description, bool Home, bool Penalty, bool Team)
+{
+    public string File => AnimationTemplateNames.ClipFile(Id);
+
+    public static AnimationClip Parse(AnimationTemplate template)
+    {
+        var id = AnimationTemplateNames.ClipId(template.Name);
+        var title = Title().Match(template.Content) is { Success: true } found ? WebUtility.HtmlDecode(found.Groups[1].Value).Trim() : "";
+        string Meta(string key) =>
+            Regex.Match(template.Content, $"<meta\\s+name=\"{key}\"\\s+content=\"([^\"]*)\"", RegexOptions.IgnoreCase) is { Success: true } meta
+                ? WebUtility.HtmlDecode(meta.Groups[1].Value).Trim()
+                : "";
+        return new AnimationClip(
+            id,
+            title.Length > 0 ? title : id,
+            Meta("description"),
+            !Meta("side").Equals("away", StringComparison.OrdinalIgnoreCase),
+            Yes(Meta("penalty")),
+            Yes(Meta("team")));
+    }
+
+    static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");
+
+    [GeneratedRegex("<title>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex Title();
+}
 
 public static class AnimationClips
 {
-    public static readonly IReadOnlyList<AnimationClip> All =
-    [
-        new("tor", "Tor", true),
-        new("assist", "Assist", true),
-        new("gegentor", "Gegentor", false),
-        new("strafe-heim", "Strafe Heim", true, Penalty: true),
-        new("strafe-gast", "Strafe Gast", false, Penalty: true),
-        new("six-heim", "Starting Six Heim", true),
-        new("six-gast", "Starting Six Gast", false),
-        new("bp-heim", "Best Player Heim", true),
-        new("bp-gast", "Best Player Gast", false),
-        new("kader-heim", "Kader Heim", true),
-        new("kader-gast", "Kader Gast", false),
-        new("bigsave", "Big Save", true),
-        new("eigentor", "Eigentor des Gegners", true, Team: true),
-    ];
-
     public static readonly IReadOnlyList<(string Id, string Label)> Penalties =
         [("2", "2 Minuten"), ("22", "2+2 Minuten"), ("10", "10 Minuten"), ("match", "Matchstrafe")];
 
     public const string DefaultPenalty = "2";
 
-    public static AnimationClip? Find(string id) => All.FirstOrDefault(c => c.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+    public static IReadOnlyList<AnimationClip> From(IEnumerable<AnimationTemplate> templates) =>
+        templates.Where(t => t.IsClip).Select(AnimationClip.Parse).OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase).ToList();
+
+    public static AnimationClip? Find(IEnumerable<AnimationTemplate> templates, string id) =>
+        templates.FirstOrDefault(t => t.IsClip && AnimationTemplateNames.ClipId(t.Name).Equals(id, StringComparison.OrdinalIgnoreCase)) is { } template
+            ? AnimationClip.Parse(template)
+            : null;
 
     public static string PenaltyOf(AnimationClip clip, string wanted) =>
         !clip.Penalty ? "" : Penalties.Any(p => p.Id == wanted) ? wanted : DefaultPenalty;

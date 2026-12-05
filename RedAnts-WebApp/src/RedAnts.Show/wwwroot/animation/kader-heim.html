@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Standbild «Kader Heim»: wie Starting Six, aber mit dem Titel «Kader».
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Kader Heim</title>
+<meta name="description" content="Standbild wie bei der Starting Six, mit dem Titel «Kader».">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+animation({
+  side: 'home',
+  cls: VARS.ss10.cls,
+  head: 'Kader',
+  still: true,
+  fn: E => six_home(E, 0),
+});
+</script>
+</body>
+</html>

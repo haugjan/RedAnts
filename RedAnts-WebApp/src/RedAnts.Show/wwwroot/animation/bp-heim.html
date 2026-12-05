@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Best Player Heim»: die Katalog-Entwürfe bp7 (Stern) und bp4 (Welle) zusammen,
+     wobei die Welle nur einmal läuft. Felder und Bausteine erklärt runtime.js. -->
+<title>Best Player Heim</title>
+<meta name="description" content="Best Player der Red Ants mit Stern und Welle.">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+function bestPlayerHome(E) {
+  // Beide Entwürfe rufen wave(E); die zweite Welle wird abgefangen, damit sie nur einmal läuft.
+  const w0 = wave; let S = null; wave = (...a) => S != null ? S : (S = w0(...a));
+  try { V.bp7(E); return V.bp4(E); } finally { wave = w0; }
+}
+
+animation({
+  side: 'home',
+  cls: 'bp',
+  head: 'Best Player',
+  fn: bestPlayerHome,
+});
+</script>
+</body>
+</html>

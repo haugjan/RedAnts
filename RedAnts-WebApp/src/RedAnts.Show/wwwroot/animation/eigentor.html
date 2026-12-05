@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Eigentor des Gegners»: ohne Spielerin (team), ganzflächig «Eigentor!» mit Konfetti.
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Eigentor des Gegners</title>
+<meta name="description" content="Ganzflächig «Eigentor!» in Bordeaux mit Konfetti, ohne Spielerin.">
+<meta name="side" content="home">
+<meta name="team" content="yes">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+function ownGoal(E) {
+  const wall = div(E.fx, { inset: '0', background: STR.bord });
+  const t = txt(wall, 'Eigentor!', { left: '0', right: '0', top: '170px', textAlign: 'center', fontSize: '170px', color: '#fff', transform: 'rotate(-4deg)' });
+  A(wall, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], 320, 0, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });   // Fläche wischt von links herein
+  A(t, [{ opacity: 0, transform: 'rotate(-4deg) scale(1.4)' }, { opacity: 1, transform: 'rotate(-4deg)' }], 320, 220, { fill: 'forwards' });
+  kick(E, 260, .5);
+  confetti(E, 380, CONFETTI);
+}
+
+animation({
+  side: 'home',
+  cls: '',
+  head: 'Eigentor!',
+  fn: ownGoal,
+});
+</script>
+</body>
+</html>

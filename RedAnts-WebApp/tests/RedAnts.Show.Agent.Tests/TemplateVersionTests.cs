@@ -31,6 +31,22 @@ public class TemplateVersionTests
         Assert.Equal("EF07BD6AA739DC4F", AnimationTemplates.VersionOf(folder));
     }
 
+    [Fact]
+    public void A_clip_version_covers_the_shared_files_and_its_own_file_only()
+    {
+        var folder = Folder(("engine.js", "e"), ("runtime.js", "r"), ("animation.css", "c"), ("tor.html", "t"), ("assist.html", "a"));
+        var tor = AnimationTemplates.VersionOf(folder, "tor");
+        var assist = AnimationTemplates.VersionOf(folder, "assist");
+        Assert.NotEqual(tor, assist);
+
+        File.WriteAllText(Path.Combine(folder, "assist.html"), "a2");
+        Assert.Equal(tor, AnimationTemplates.VersionOf(folder, "tor"));
+        Assert.NotEqual(assist, AnimationTemplates.VersionOf(folder, "assist"));
+
+        File.WriteAllText(Path.Combine(folder, "engine.js"), "e2");
+        Assert.NotEqual(tor, AnimationTemplates.VersionOf(folder, "tor"));
+    }
+
     static string Folder(params (string Name, string Text)[] files)
     {
         var folder = Directory.CreateTempSubdirectory("templates").FullName;

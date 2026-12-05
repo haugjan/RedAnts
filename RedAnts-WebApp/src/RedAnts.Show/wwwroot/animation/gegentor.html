@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Gegentor»: die Torschützin der Gegnerinnen auf der grauen Tafel, dazu Regen.
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Gegentor</title>
+<meta name="description" content="Graue Tafel mit Name und Nummer der Gegnerin, dazu Regen.">
+<meta name="side" content="away">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+// 260 Tropfen fallen über 3 Sekunden verteilt durchs Bild; Aussehen der Tropfen in animation.css (.drop).
+function rain(E) {
+  const r = rng(7);
+  for (let i = 0; i < 260; i++) {
+    const h = 50 + r() * 80, x = r() * 1024, dur = 420 + r() * 260, t = 200 + 3000 * Math.pow(r(), 1.5);
+    const d = div(E.fx, { left: x + 'px', top: '0', height: h + 'px', opacity: .55 + r() * .45 }, null, 'drop');
+    A(d, [{ transform: `translateY(${-h - 20}px)` }, { transform: `translateY(${576 + 20}px)` }], dur, t, { e: 'linear' });
+  }
+}
+
+animation({
+  side: 'away',
+  cls: '',
+  head: 'Gegentor',
+  fn: E => {
+    tafel(E);
+    rain(E);
+  },
+});
+</script>
+</body>
+</html>

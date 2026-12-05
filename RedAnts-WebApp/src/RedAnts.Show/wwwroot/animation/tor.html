@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Tor» der Red Ants.
+     Titel, Beschreibung und Seite liest das Backoffice für Liste und Vorschau.
+     Der Ablauf steht unten in animation({ … }); Felder und Bausteine erklärt runtime.js. -->
+<title>Tor</title>
+<meta name="description" content="Welle mit Name und Nummer, Konfetti, danach Jubel.">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+animation({
+  side: 'home',
+  cls: '',
+  head: 'Tooor!',
+  fn: E => {
+    const S = wave(E);                 // Welle; ab S steht die Spielerin
+    confetti(E, S - 80, CONFETTI);     // Konfetti kurz vor dem Ende der Welle
+    return { j: S + 1350 };            // Jubel ab 1,35 s danach
+  },
+});
+</script>
+</body>
+</html>

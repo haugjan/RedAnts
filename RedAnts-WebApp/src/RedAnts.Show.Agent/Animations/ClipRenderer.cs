@@ -5,7 +5,7 @@ using SkiaSharp;
 
 namespace RedAnts.Show.Agent.Animations;
 
-public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
+public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, AnimationTemplates templates)
 {
     public const int Width = 1920;
     public const int Height = 996;
@@ -54,10 +54,11 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library)
 
     async Task<double> OpenAsync(DevToolsSession tools, ClipJob job, CancellationToken stop)
     {
+        if (!templates.Exists(job.Clip)) throw new InvalidOperationException($"Die Vorlage {AnimationTemplates.ClipFile(job.Clip)} fehlt");
         library.Announce(job);
         await tools.SendAsync("Emulation.setDeviceMetricsOverride",
             new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
-        await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/render.html?job={Uri.EscapeDataString(job.Key)}" }, stop);
+        await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/{AnimationTemplates.ClipFile(job.Clip)}?job={Uri.EscapeDataString(job.Key)}" }, stop);
         return await ReadyAsync(tools, stop);
     }
 

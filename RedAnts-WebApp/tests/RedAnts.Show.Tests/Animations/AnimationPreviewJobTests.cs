@@ -16,6 +16,20 @@ public class AnimationPreviewJobTests
             Task.FromResult<IReadOnlyDictionary<string, string>>(keys.ToDictionary(key => key, key => "/media/" + key + ".png"));
     }
 
+    private sealed class Templates : IAnimationTemplateRepository, IAnimationTemplateDefaults
+    {
+        public Task<AnimationTemplateSet> GetAsync() => Task.FromResult(AnimationTemplateSet.Empty);
+        public Task SaveAsync(AnimationTemplateSet templates) => Task.CompletedTask;
+        public IReadOnlyList<AnimationTemplate> All() =>
+        [
+            new("runtime.js", "x"),
+            new("tor.html", "<title>Tor</title><meta name=\"side\" content=\"home\">"),
+            new("assist.html", "<title>Assist</title>"),
+            new("strafe-gast.html", "<title>Strafe Gast</title><meta name=\"side\" content=\"away\"><meta name=\"penalty\" content=\"yes\">"),
+            new("eigentor.html", "<title>Eigentor</title><meta name=\"team\" content=\"yes\">"),
+        ];
+    }
+
     private static readonly Roster Full = new(
     [
         new RosterClub("ra", "Red Ants", "logo-ra", true,
@@ -29,7 +43,8 @@ public class AnimationPreviewJobTests
     private static GetAnimationPreviewJob.Handler Handler(Roster roster)
     {
         var rosters = new Rosters(roster);
-        return new GetAnimationPreviewJob.Handler(rosters, rosters);
+        var templates = new Templates();
+        return new GetAnimationPreviewJob.Handler(templates, templates, rosters, rosters);
     }
 
     [Fact]
@@ -79,7 +94,7 @@ public class AnimationPreviewJobTests
     }
 
     [Fact]
-    public async Task An_unknown_clip_has_no_preview()
+    public async Task A_clip_without_a_template_file_has_no_preview()
     {
         Assert.Null(await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tanz", "")));
     }

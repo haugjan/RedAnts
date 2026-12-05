@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Strafe Gast»: die bestrafte Gegnerin auf der Tafel, dann lädt das Powerplay
+     der Red Ants auf und die Banderole «Powerplay Red Ants» kommt. Felder und Bausteine erklärt runtime.js. -->
+<title>Strafe Gast</title>
+<meta name="description" content="Tafel der Gegnerin mit dem Strafmass, dann lädt das Powerplay auf.">
+<meta name="side" content="away">
+<meta name="penalty" content="yes">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+function powerplayGast(E) {
+  const T = tafel(E);                                   // T = Ende der Tafel-Animation
+  // Ladebalken «Powerplay lädt …» oben rechts, fünf Felder füllen sich nacheinander
+  const box = div(E.fx, { left: '560px', top: '26px', width: '440px', height: '110px' });
+  txt(box, 'Powerplay lädt …', { left: '0', top: '0', fontSize: '32px', fontStyle: 'normal', fontWeight: 600, textTransform: 'none', color: STR.g2 });
+  const bar = div(box, { left: '0', top: '46px', width: '432px', height: '54px', border: `4px solid ${STR.g1}`, borderRadius: '8px' });
+  for (let i = 0; i < 5; i++) {
+    const s = div(bar, { left: (5 + i * 84) + 'px', top: '5px', width: '76px', height: '36px', borderRadius: '4px', background: STR.bord });
+    s.style.opacity = 0;
+    A(s, [{ opacity: 1 }, { opacity: 1 }], 1, T + 400 + i * 260, { fill: 'forwards', e: 'linear' });
+  }
+  A(box, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .9 }, { opacity: 0 }], 1900, T + 100, { e: 'linear' });
+  str_pp(E, T + 1850);                                  // Banderole «Powerplay Red Ants»
+}
+
+animation({
+  side: 'away',
+  cls: 'ppon ppbig',
+  head: 'Strafe',
+  fn: powerplayGast,
+});
+</script>
+</body>
+</html>

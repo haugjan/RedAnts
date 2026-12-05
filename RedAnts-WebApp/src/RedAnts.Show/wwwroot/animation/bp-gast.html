@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Best Player Gast», wie im Katalog-Entwurf bg13.
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Best Player Gast</title>
+<meta name="description" content="Best Player der Gegnerinnen.">
+<meta name="side" content="away">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+animation({
+  side: 'away',
+  cls: VARS.bg13.cls,
+  head: VARS.bg13.head,
+  fn: E => V.bg13(E),
+});
+</script>
+</body>
+</html>

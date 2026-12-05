@@ -105,7 +105,7 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
             Sponsors = job.Sponsors.Select(ContentOf).OfType<string>().ToList(),
             Logo = ContentOf(job.Logo),
         };
-        var text = templates.Version + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipTiming.PipelineVersion}" + JsonSerializer.Serialize(content);
+        var text = templates.VersionFor(job.Clip) + $"{ClipRenderer.Width}x{ClipRenderer.Height}@{ClipTiming.PipelineVersion}" + JsonSerializer.Serialize(content);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return $"{job.Clip}-{job.Penalty}-{job.Number}-{Convert.ToHexString(hash)[..16]}".Replace("--", "-").ToLowerInvariant();
     }

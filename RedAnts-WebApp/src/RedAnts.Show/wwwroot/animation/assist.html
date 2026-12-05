@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Assist» der Red Ants: wie das Tor, aber ohne Konfetti.
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Assist</title>
+<meta name="description" content="Dieselbe Welle wie beim Tor, ohne Konfetti.">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+animation({
+  side: 'home',
+  cls: '',
+  head: 'Assist',
+  fn: E => {
+    const S = wave(E);
+    return { j: S + 1350 };
+  },
+});
+</script>
+</body>
+</html>

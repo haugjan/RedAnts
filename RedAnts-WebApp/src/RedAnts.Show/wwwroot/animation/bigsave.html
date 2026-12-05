@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Big Save» für die Torhüterin: wie das Tor, mit kleinerem Titel (Klasse bigsave).
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Big Save</title>
+<meta name="description" content="Welle und Konfetti für die Torhüterin.">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+animation({
+  side: 'home',
+  cls: 'bigsave',
+  head: 'Big Save!',
+  fn: E => {
+    const S = wave(E);
+    confetti(E, S - 80, CONFETTI);
+    return { j: S + 1350 };
+  },
+});
+</script>
+</body>
+</html>

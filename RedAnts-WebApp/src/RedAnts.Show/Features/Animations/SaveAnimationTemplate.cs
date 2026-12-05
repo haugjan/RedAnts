@@ -11,7 +11,7 @@ public static class SaveAnimationTemplate
     {
         public async Task HandleAsync(Command command)
         {
-            var template = new AnimationTemplate(command.Name, command.Content.Replace("\r\n", "\n"), SwissTime.Timestamp);
+            var template = new AnimationTemplate(command.Name.Trim().ToLowerInvariant(), command.Content.Replace("\r\n", "\n"), SwissTime.Timestamp);
             var set = await templates.GetAsync();
             var standard = defaults.All().FirstOrDefault(d => d.Name == template.Name);
             await templates.SaveAsync(set.With(template, standard));

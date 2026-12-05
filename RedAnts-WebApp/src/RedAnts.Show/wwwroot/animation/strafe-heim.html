@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Strafe Heim»: erst die Bordeaux-Mauer «Boxplay» mit Spruch, dann die
+     bestrafte Spielerin mit dem Strafmass. Das Strafmass kommt vom Board (job.penalty).
+     Felder und Bausteine erklärt runtime.js. -->
+<title>Strafe Heim</title>
+<meta name="description" content="Bordeaux-Mauer «Boxplay» mit Spruch, danach die Spielerin mit dem Strafmass.">
+<meta name="side" content="home">
+<meta name="penalty" content="yes">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+const SPRUCH = 'Mauer steht!';     // Zeile unter «Boxplay»
+
+function wallHome(E) {
+  // Mauer aus 6 Reihen zu 10 Steinen, fällt von oben ein; jeder siebte Stein rot
+  const wall = div(E.fx, { left: '-40px', right: '-40px', top: '200px', height: '376px' });
+  const r = rng(4);
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 10; i++) {
+    const b = div(wall, { left: (i * 124 - (row % 2 ? 62 : 0)) + 'px', top: (270 - row * 50) + 'px', width: '118px', height: '44px', borderRadius: '4px', background: (row * 3 + i) % 7 === 2 ? STR.red : STR.bord });
+    A(b, [{ transform: 'translateY(-420px)', opacity: 0 }, { transform: 'translateY(6px)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], 320, row * 170 + r() * 90);
+  }
+  // «Boxplay» und der Spruch auf der Mauer
+  const box = { left: '60px', right: '60px', textAlign: 'center', padding: '0 .1em' };
+  const t = txt(wall, 'Boxplay', Object.assign({ top: '30px', fontSize: '120px', color: '#fff' }, box));
+  const t2 = txt(wall, SPRUCH, Object.assign({ top: '166px', fontSize: '60px', color: STR.sand }, box)); fitTxt(t2, 60);
+  A(t, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 300, 1150);
+  A(t2, [{ opacity: 0 }, { opacity: 1 }], 300, 1350, { e: 'linear' });
+  kick(E, 1180, .5);
+  // Mauer sinkt ab 2,35 s nach unten weg, danach die Spielerin
+  A(wall, [{ transform: 'none' }, { transform: 'translateY(440px)' }], 480, 2350, { e: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' });
+  str_home(E, 2500, {});
+}
+
+animation({
+  side: 'home',
+  cls: 'pen flat',
+  head: job => job.penalty === 'match' ? PENALTIES.match : 'Strafe',
+  sub: job => job.penalty === 'match' ? '' : PENALTIES[job.penalty] || '',
+  fn: wallHome,
+});
+</script>
+</body>
+</html>

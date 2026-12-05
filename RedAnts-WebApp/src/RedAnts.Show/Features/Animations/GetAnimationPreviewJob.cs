@@ -11,11 +11,12 @@ public static class GetAnimationPreviewJob
 
     public sealed record Query(string Clip, string Penalty);
 
-    public sealed class Handler(IRosterRepository rosters, IRosterMedia media)
+    public sealed class Handler(IAnimationTemplateRepository templates, IAnimationTemplateDefaults defaults, IRosterRepository rosters, IRosterMedia media)
     {
         public async Task<AnimationPreviewJob?> HandleAsync(Query query)
         {
-            if (AnimationClips.Find(query.Clip) is not { } clip) return null;
+            var effective = (await templates.GetAsync()).Effective(defaults.All());
+            if (AnimationClips.Find(effective, query.Clip) is not { } clip) return null;
             var roster = await rosters.GetAsync();
             var club = clip.Home
                 ? roster.Teams.FirstOrDefault(c => c.IsHome) ?? roster.Teams.FirstOrDefault()

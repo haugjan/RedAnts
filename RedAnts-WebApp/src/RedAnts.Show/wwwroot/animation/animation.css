@@ -1,139 +1,358 @@
-:root{--paper:#ECEAE5;--sand:#E6DAB0;--bord:#7A0B0F;--red:#D7262F;--ink:#1d1818;--font:'Poppins',system-ui,sans-serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#d9d6cf;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
-header.top{padding:28px 32px 8px;max-width:1500px;margin:0 auto}
-header.top h1{font-weight:800;font-size:26px;letter-spacing:-.01em}
-header.top p{max-width:980px;color:#4a4440;margin-top:4px}
-nav.toc{max-width:1500px;margin:0 auto;padding:6px 32px 0;display:flex;flex-wrap:wrap;gap:8px}
-nav.toc a{font:600 13px var(--font);color:var(--ink);text-decoration:none;border:1px solid #a9a397;border-radius:3px;padding:4px 9px;background:#f3f1ec}
-.controls{position:sticky;top:0;z-index:20;background:#d9d6cfee;backdrop-filter:blur(6px);border-bottom:1px solid #bdb8ae}
-.controls form{max-width:1500px;margin:0 auto;padding:12px 32px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
-.controls label{display:flex;flex-direction:column;font:600 11px/1.2 var(--font);text-transform:uppercase;letter-spacing:.06em;color:#5a534d;gap:4px}
-.controls label.chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:8px}
-.controls select{font:500 14px var(--font);padding:6px 8px;border:1px solid #a9a397;border-radius:3px;background:#f6f4ef}
-button{font:600 12px var(--font);border:1px solid #8c867c;background:transparent;padding:6px 10px;border-radius:3px;cursor:pointer;white-space:nowrap}
-button.main{background:var(--red);border-color:var(--red);color:#fff}
-section.sit{max-width:1500px;margin:0 auto;padding:30px 32px 10px;scroll-margin-top:70px}
-section.sit h2{font-weight:800;font-size:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-section.sit h2 .mood{font:600 12px var(--font);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:3px;background:#f3f1ec;color:#5a534d}
-section.sit h2 .mood.good{background:var(--red);color:#fff}
-section.sit h2 .mood.bad{background:#55524E;color:#fff}
-section.sit > p{color:#4a4440;max-width:980px;margin-top:2px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px;margin-top:14px}
-figure{margin:0}
-.frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;box-shadow:0 1px 0 #0002,0 10px 30px -12px #0005;cursor:pointer}
-.frame:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}
-figcaption{margin-top:10px}
-figcaption .row{display:flex;gap:10px;align-items:baseline}
-figcaption b{font-weight:700;font-size:16px;flex:1}
-figcaption p{color:#4a4440;font-size:14px;margin-top:2px;max-width:640px}
-figcaption code{font-size:12px;color:#6a635c}
-.stage{position:absolute;left:var(--ox,0px);top:var(--oy,0px);width:1024px;height:576px;overflow:hidden;transform:scale(var(--s,1));transform-origin:0 0;font-family:var(--font)}
-.stage *{position:absolute}
-[data-fit]{white-space:nowrap;overflow:hidden}
-.home{background:var(--paper)}
-.home .cam{inset:0}
-.home .face{left:440px;right:0;top:0;bottom:0;background:var(--photo) no-repeat;background-size:1290px auto;background-position:-295px -182px;filter:grayscale(1) contrast(1.1) blur(.6px);opacity:.17;mix-blend-mode:multiply;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%);mask-image:linear-gradient(90deg,transparent 0,#000 34%)}
-.home .glow{inset:0;background:linear-gradient(0deg,#D7262F40 0%,#D7262F1c 45%,#D7262F00 85%)}
-.home .panel{left:0;top:0;bottom:0;width:var(--pw,467px);background:linear-gradient(180deg,#EDEAE6 0px,#ECE6E2 226px,#CE8F8D 389px,#86282A 576px)}
-.home .pwrap{left:0;bottom:0;transform-origin:50% 100%}
-.home .pwrap img{position:relative;display:block;height:460px;width:auto}
-.home .band{left:-30px;top:30px;height:150px;background:var(--red);transform:rotate(-4deg);transform-origin:0 50%;padding:0 40px 0 50px;display:flex;align-items:center;box-shadow:0 12px 26px -14px #7A0B0F}
-.home .band .head{position:relative;max-width:590px;color:#fff;font-style:italic;font-weight:900;font-size:120px;line-height:1.25;padding:0 .14em 0 .02em;text-transform:uppercase;letter-spacing:-.02em}
-.home .band .head.open{overflow:visible}
-.home .band .bsub{position:relative;display:none;color:#fff;font-style:italic;font-weight:800;font-size:40px;line-height:1.1;text-transform:uppercase;white-space:nowrap;margin-left:4px;padding-right:.1em;align-self:center;opacity:.92}
-.home .head .ch,.home .ftext .ch{position:relative;display:inline-block}
-.home .num{right:44px;top:16px;padding-right:.1em;font-style:italic;font-weight:900;font-size:140px;line-height:1.1;color:var(--bord);letter-spacing:-.03em;transform-origin:100% 55%}
-.home .num::before{content:"#";font-size:.6em;vertical-align:.45em;margin-right:4px;position:static}
-.home .namebox{left:24px;bottom:69px;padding:8px 20px 10px;max-width:440px;background:#fff;box-shadow:0 8px 24px -10px #7A0B0F80}
-.home .namebox span{position:static;display:block;text-transform:uppercase}
-.home .namebox .first{font-weight:600;font-size:24px;line-height:1.15;letter-spacing:.05em;color:var(--red)}
-.home .namebox .last{font-weight:800;font-size:48px;line-height:1.08;max-width:400px;color:var(--ink)}
-.home .sponsors{left:572px;top:160px;width:420px;height:352px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-.home .sponsors .sp{position:relative;background:#fff;border-radius:10px;overflow:hidden;flex:none;box-shadow:0 6px 20px -10px #7A0B0F66}
-.home .sponsors .sp img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
-.home .sponsors.n1 .sp{width:420px;height:200px}.home .sponsors.n2 .sp{width:360px;height:150px}.home .sponsors.n3 .sp{width:320px;height:104px}
-.home .stripes{inset:0;pointer-events:none}
-.home .stripes div{left:-60px;width:1240px;opacity:0;transform-origin:0 50%}
-.home .stripes .s1{top:250px;height:46px;background:var(--bord)}
-.home .stripes .s2{top:318px;height:14px;background:var(--red)}
-.home .stripes .s3{top:346px;height:26px;background:var(--sand)}
-.home .confetti{inset:0;pointer-events:none}
-.home .flood2{inset:0;background:var(--bord);opacity:0;pointer-events:none}
-.home .flood{inset:0;background:var(--red);opacity:0;pointer-events:none}
-.home .flood .ftext{inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-style:italic;font-weight:900;font-size:230px;line-height:1;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;padding-right:.1em;transform:rotate(-4deg)}
-.home.pen .band{background:var(--bord);box-shadow:0 12px 26px -14px #3a0507}
-.home.pen .band .head{max-width:400px;font-size:104px}
-.home.pen .band{padding-right:30px}
-.home.pen .band .bsub{display:block}
-.home.pen .glow{opacity:.45}
-.home.pen.flat .band{transform:none;top:26px}
-.home.bp .band{background:var(--sand);box-shadow:0 12px 26px -14px #7A0B0F}
-.home.bp .band .head{color:var(--bord)}
-.home.bp .flood{background:var(--sand)}
-.home.bp .flood .ftext{color:var(--bord)}
-.away{--g-head:#55524E;--g-text:#7A7671;--g-last:#3A3835;background:linear-gradient(180deg,#E8E7E4 0%,#DAD8D4 100%)}
-.away .cam{inset:0}
-.away .apanel{right:0;top:0;bottom:0;width:var(--pw,480px);background:linear-gradient(180deg,#EDECEA 0%,#EDECEA 28%,#C4C1BC 62%,#7C7873 100%)}
-.away .apanel .ghost{left:50%;top:50%;width:300px;translate:-50% -50%;opacity:.3;display:none;filter:grayscale(1)}
-.away.nophoto .apanel .ghost{display:block}
-.away .awrap{right:0;bottom:0}
-.away .awrap img{position:relative;display:block;height:460px;width:auto}
-.away.nophoto .awrap{display:none}
-.away .tlogo{left:40px;top:34px;height:104px}
-.away .tlogo img{position:relative;height:100%;width:auto}
-.away .tname{left:166px;top:62px;width:340px;font-weight:600;font-size:24px;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;color:var(--g-text)}
-.away .head{left:34px;top:160px;width:460px;font-weight:300;font-size:120px;line-height:1.1;letter-spacing:0;color:var(--g-head);padding-bottom:.12em}
-.away .head.open{overflow:visible}
-.away .head .ch{position:relative;display:inline-block}
-.away .hl{display:none;background:var(--sand)}
-.away .rule{left:40px;top:336px;width:60px;height:4px;background:var(--g-text);transform-origin:0 50%}
-.away .sub{left:116px;top:318px;font-weight:500;font-size:30px;line-height:1.2;color:var(--g-text)}
-.away .numrow{left:40px;top:356px;display:flex;align-items:baseline;gap:16px;white-space:nowrap}
-.away .numrow span{position:static}
-.away .numrow .num{font-weight:400;font-size:44px;color:var(--g-head)}
-.away .numrow .num:not(:empty)::before{content:"#"}
-.away .first{left:40px;top:418px;font-weight:500;font-size:30px;line-height:1.1;letter-spacing:.04em;text-transform:uppercase;color:var(--g-text)}
-.away .last{left:38px;top:452px;width:470px;font-weight:600;font-size:54px;line-height:1.1;text-transform:uppercase;color:var(--g-last)}
-.away .paper{inset:0;pointer-events:none}
-.away .paper i{left:0;top:0;box-shadow:0 1px 2px #0000002a}
-.away .pp{display:none;right:-34px;top:26px;height:76px;background:var(--red);transform:rotate(-4deg);transform-origin:100% 50%;padding:0 64px 0 30px;align-items:center;gap:12px;box-shadow:0 10px 22px -12px #7A0B0F;white-space:nowrap}
-.away .pp span{position:relative;color:#fff;font-style:italic;font-weight:900;font-size:44px;line-height:1;text-transform:uppercase;letter-spacing:-.01em;padding-right:.08em}
-.away .pp small{position:relative;color:#fff;font-style:italic;font-weight:800;font-size:22px;line-height:1;text-transform:uppercase;opacity:.9;padding-right:.08em}
-.away.ppon .pp{display:flex}
-.away.bpg .hl{display:block}
-.away.bpg .rule{background:#B39C5B}
-body.solo{background:#000;overflow:hidden}
-body.solo > :not(#solo){display:none!important}
-#solo{position:relative;width:1024px;height:576px;overflow:hidden}
-nav.tabs{max-width:1500px;margin:0 auto;padding:14px 32px 0;display:flex;flex-wrap:wrap;gap:8px}
-nav.tabs a{font:700 15px var(--font);color:var(--ink);text-decoration:none;border:1px solid #a9a397;border-radius:4px;padding:7px 14px;background:#f3f1ec}
-nav.tabs a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-nav.tabs a small{font-weight:500;opacity:.7;margin-left:6px}
-.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
-figcaption .tag{font:600 10px var(--font);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:3px;background:#f3f1ec;color:#6a635c;margin-left:6px;vertical-align:2px}
-figcaption .tag.neu{background:#E6DAB0;color:#7A0B0F}
-figcaption .tag.mutig{background:#7A0B0F;color:#fff}
-.stage .fx,.stage .fxb{inset:0;pointer-events:none;overflow:hidden}
-.stage .fx *,.stage .fxb *{position:absolute}
-.stage svg{overflow:visible}
-.away.ppbig .pp{height:136px;top:18px;right:-40px;padding:0 76px 0 36px;gap:8px;flex-direction:column;align-items:flex-start;justify-content:center}
-.away.ppbig .pp span{font-size:68px}
-.away.ppbig .pp small{font-size:32px;letter-spacing:.08em}
-.stage .fx .drop{width:3px;border-radius:2px;background:linear-gradient(180deg,#4a474200,#4a4742a6);box-shadow:1px 0 0 #ffffff59}
-html,body{margin:0;background:#000}
-.stage.nohead .band,.stage.nohead .head,.stage.nohead .hl{visibility:hidden}
-/* Farben wie «Strafe Red Ants»: Banderole Bordeaux mit weisser Schrift auch bei Tor, Starting Six, Kader und Best Player */
-.home .band{background:var(--bord);box-shadow:0 12px 26px -14px #3a0507}
-.home .band .head,.home .band .bsub{color:#fff}
-.home.bp .band{background:var(--bord)}
-.home.bp .band .head{color:#fff}
-/* Grosses «TOOOR!» am Anfang im dunkleren Rot, die Vorwelle darunter rot */
-.home:not(.bp) .flood{background:var(--bord)}
-.home:not(.bp) .flood2{background:var(--red)}
-/* «Powerplay Red Ants» im dunkleren Rot */
-.away .pp{background:var(--bord);box-shadow:0 10px 22px -12px #3a0507}
-/* «Big Save!» ist länger als «Tooor!» */
-.home.bigsave .flood .ftext{font-size:148px}
-.home.bigsave .band .head{font-size:104px}
+/* ==========================================================================
+   Bühne der LED-Clips
+   --------------------------------------------------------------------------
+   Die Bühne ist 1024 × 576 Pixel gross; der Agent rendert sie auf 1920 × 996
+   für die LED-Wand. Jede Animation (tor.html, assist.html, …) baut auf dieser
+   Bühne auf und ergänzt nur ihren Ablauf.
+
+   Aufbau dieser Datei:
+     1. Farben und Schrift
+     2. Grundgerüst der Bühne
+     3. Heim-Bild (Red Ants): Panel, Banderole, Nummer, Namensschild, Sponsoren
+     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave)
+     5. Gast-Bild: Logo, Vereinsname, Titel, Nummer, Name
+     6. Gast-Varianten: Powerplay (.ppon, .ppbig), Best Player (.bpg), ohne Titel (.nohead)
+
+   Masse in Pixeln der Bühne, Zeiten stehen in den Animationsdateien.
+   ========================================================================== */
+
+
+/* 1. Farben und Schrift -------------------------------------------------- */
+
+:root {
+  --paper: #ECEAE5;   /* helles Beige, Hintergrund des Heim-Bilds */
+  --sand: #E6DAB0;    /* Sand, Akzent und Streifen */
+  --bord: #7A0B0F;    /* Bordeaux, das dunkle Rot der Banderole */
+  --red: #D7262F;     /* Red-Ants-Rot */
+  --ink: #1d1818;     /* Schriftfarbe */
+  --font: 'Poppins', system-ui, sans-serif;
+}
+
+
+/* 2. Grundgerüst der Bühne ----------------------------------------------- */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  margin: 0;
+  background: #000;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* Beim Rendern steht nur die eine Bühne (#solo) auf schwarzem Grund. */
+body.solo { overflow: hidden; }
+body.solo > :not(#solo) { display: none !important; }
+#solo { position: relative; width: 1024px; height: 576px; overflow: hidden; }
+
+.stage {
+  position: absolute;
+  left: var(--ox, 0px);
+  top: var(--oy, 0px);
+  width: 1024px;
+  height: 576px;
+  overflow: hidden;
+  transform: scale(var(--s, 1));
+  transform-origin: 0 0;
+  font-family: var(--font);
+}
+.stage * { position: absolute; }
+.stage svg { overflow: visible; }
+
+/* Zwei Ebenen für Effekte: .fx liegt über allem, .fxb hinter dem Gast-Panel. */
+.stage .fx, .stage .fxb { inset: 0; pointer-events: none; overflow: hidden; }
+.stage .fx *, .stage .fxb * { position: absolute; }
+
+/* Regentropfen (Gegentor) */
+.stage .fx .drop {
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4a474200, #4a4742a6);
+  box-shadow: 1px 0 0 #ffffff59;
+}
+
+/* Variante ohne Titel, zum Beispiel Kader Gast */
+.stage.nohead .band, .stage.nohead .head, .stage.nohead .hl { visibility: hidden; }
+
+/* Texte, die die Engine auf ihre Breite einpasst */
+[data-fit] { white-space: nowrap; overflow: hidden; }
+
+
+/* 3. Heim-Bild (Red Ants) ------------------------------------------------ */
+
+.home { background: var(--paper); }
+.home .cam { inset: 0; }
+
+/* Das Foto der Spielerin noch einmal gross und blass als Hintergrund rechts */
+.home .face {
+  left: 440px; right: 0; top: 0; bottom: 0;
+  background: var(--photo) no-repeat;
+  background-size: 1290px auto;
+  background-position: -295px -182px;
+  filter: grayscale(1) contrast(1.1) blur(.6px);
+  opacity: .17;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+}
+
+/* Roter Schimmer von unten */
+.home .glow { inset: 0; background: linear-gradient(0deg, #D7262F40 0%, #D7262F1c 45%, #D7262F00 85%); }
+
+/* Linkes Panel mit dem Foto */
+.home .panel {
+  left: 0; top: 0; bottom: 0;
+  width: var(--pw, 467px);
+  background: linear-gradient(180deg, #EDEAE6 0px, #ECE6E2 226px, #CE8F8D 389px, #86282A 576px);
+}
+.home .pwrap { left: 0; bottom: 0; transform-origin: 50% 100%; }
+.home .pwrap img { position: relative; display: block; height: 460px; width: auto; }
+
+/* Banderole oben links mit dem Titel («Tooor!», «Strafe», …) */
+.home .band {
+  left: -30px; top: 30px;
+  height: 150px;
+  padding: 0 40px 0 50px;
+  display: flex;
+  align-items: center;
+  background: var(--bord);
+  transform: rotate(-4deg);
+  transform-origin: 0 50%;
+  box-shadow: 0 12px 26px -14px #3a0507;
+}
+.home .band .head {
+  position: relative;
+  max-width: 590px;
+  padding: 0 .14em 0 .02em;
+  color: #fff;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 120px;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+.home .band .head.open { overflow: visible; }
+
+/* Untertitel in der Banderole, nur bei Strafen sichtbar (Strafmass) */
+.home .band .bsub {
+  position: relative;
+  display: none;
+  margin-left: 4px;
+  padding-right: .1em;
+  align-self: center;
+  color: #fff;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: .92;
+}
+
+/* Einzelne Buchstaben, damit Titel Buchstabe für Buchstabe erscheinen können */
+.home .head .ch, .home .ftext .ch { position: relative; display: inline-block; }
+
+/* Rückennummer oben rechts */
+.home .num {
+  right: 44px; top: 16px;
+  padding-right: .1em;
+  color: var(--bord);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 140px;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  transform-origin: 100% 55%;
+}
+.home .num::before { content: "#"; font-size: .6em; vertical-align: .45em; margin-right: 4px; position: static; }
+
+/* Namensschild unten links */
+.home .namebox {
+  left: 24px; bottom: 69px;
+  max-width: 440px;
+  padding: 8px 20px 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px -10px #7A0B0F80;
+}
+.home .namebox span { position: static; display: block; text-transform: uppercase; }
+.home .namebox .first { color: var(--red); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: .05em; }
+.home .namebox .last { color: var(--ink); font-weight: 800; font-size: 48px; line-height: 1.08; max-width: 400px; }
+
+/* Persönliche Sponsoren rechts: ein, zwei oder drei Logos übereinander */
+.home .sponsors {
+  left: 572px; top: 160px;
+  width: 420px; height: 352px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.home .sponsors .sp { position: relative; flex: none; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 20px -10px #7A0B0F66; }
+.home .sponsors .sp img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+.home .sponsors.n1 .sp { width: 420px; height: 200px; }
+.home .sponsors.n2 .sp { width: 360px; height: 150px; }
+.home .sponsors.n3 .sp { width: 320px; height: 104px; }
+
+/* Drei Streifen, die beim Tor durchs Bild fahren */
+.home .stripes { inset: 0; pointer-events: none; }
+.home .stripes div { left: -60px; width: 1240px; opacity: 0; transform-origin: 0 50%; }
+.home .stripes .s1 { top: 250px; height: 46px; background: var(--bord); }
+.home .stripes .s2 { top: 318px; height: 14px; background: var(--red); }
+.home .stripes .s3 { top: 346px; height: 26px; background: var(--sand); }
+
+.home .confetti { inset: 0; pointer-events: none; }
+
+/* Die Welle am Anfang: erst eine Vorwelle (.flood2), dann die grosse Fläche
+   mit dem Titel (.flood), beide schieben sich schräg ins Bild. */
+.home .flood2 { inset: 0; background: var(--red); opacity: 0; pointer-events: none; }
+.home .flood { inset: 0; background: var(--bord); opacity: 0; pointer-events: none; }
+.home .flood .ftext {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: .1em;
+  color: #fff;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 230px;
+  line-height: 1;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+
+/* 4. Heim-Varianten ------------------------------------------------------ */
+
+/* Strafe (.pen): kleinerer Titel, Strafmass daneben, weniger Schimmer */
+.home.pen .band { padding-right: 30px; }
+.home.pen .band .head { max-width: 400px; font-size: 104px; }
+.home.pen .band .bsub { display: block; }
+.home.pen .glow { opacity: .45; }
+
+/* Strafe mit gerader Banderole (.flat) */
+.home.pen.flat .band { transform: none; top: 26px; }
+
+/* Best Player (.bp): Banderole mit dem alten Schatten, Welle in Sand */
+.home.bp .band { background: var(--bord); box-shadow: 0 12px 26px -14px #7A0B0F; }
+.home.bp .band .head { color: #fff; }
+.home.bp .flood { background: var(--sand); }
+.home.bp .flood2 { background: var(--bord); }
+.home.bp .flood .ftext { color: var(--bord); }
+
+/* Big Save (.bigsave): «Big Save!» ist länger als «Tooor!», darum kleiner */
+.home.bigsave .flood .ftext { font-size: 148px; }
+.home.bigsave .band .head { font-size: 104px; }
+
+
+/* 5. Gast-Bild ----------------------------------------------------------- */
+
+.away {
+  --g-head: #55524E;   /* Titel */
+  --g-text: #7A7671;   /* Vereinsname, Vorname, Untertitel */
+  --g-last: #3A3835;   /* Nachname */
+  background: linear-gradient(180deg, #E8E7E4 0%, #DAD8D4 100%);
+}
+.away .cam { inset: 0; }
+
+/* Rechtes Panel mit dem Foto; ohne Foto steht das Vereinslogo blass dahinter */
+.away .apanel {
+  right: 0; top: 0; bottom: 0;
+  width: var(--pw, 480px);
+  background: linear-gradient(180deg, #EDECEA 0%, #EDECEA 28%, #C4C1BC 62%, #7C7873 100%);
+}
+.away .apanel .ghost { left: 50%; top: 50%; width: 300px; translate: -50% -50%; opacity: .3; display: none; filter: grayscale(1); }
+.away.nophoto .apanel .ghost { display: block; }
+.away .awrap { right: 0; bottom: 0; }
+.away .awrap img { position: relative; display: block; height: 460px; width: auto; }
+.away.nophoto .awrap { display: none; }
+
+/* Logo und Vereinsname oben links */
+.away .tlogo { left: 40px; top: 34px; height: 104px; }
+.away .tlogo img { position: relative; height: 100%; width: auto; }
+.away .tname {
+  left: 166px; top: 62px;
+  width: 340px;
+  color: var(--g-text);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* Titel («Gegentor», «Strafe», …) */
+.away .head {
+  left: 34px; top: 160px;
+  width: 460px;
+  padding-bottom: .12em;
+  color: var(--g-head);
+  font-weight: 300;
+  font-size: 120px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.away .head.open { overflow: visible; }
+.away .head .ch { position: relative; display: inline-block; }
+.away .hl { display: none; background: var(--sand); }
+
+/* Strich, Untertitel (Strafmass) und Nummer */
+.away .rule { left: 40px; top: 336px; width: 60px; height: 4px; background: var(--g-text); transform-origin: 0 50%; }
+.away .sub { left: 116px; top: 318px; color: var(--g-text); font-weight: 500; font-size: 30px; line-height: 1.2; }
+.away .numrow { left: 40px; top: 356px; display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+.away .numrow span { position: static; }
+.away .numrow .num { color: var(--g-head); font-weight: 400; font-size: 44px; }
+.away .numrow .num:not(:empty)::before { content: "#"; }
+
+/* Vor- und Nachname */
+.away .first { left: 40px; top: 418px; color: var(--g-text); font-weight: 500; font-size: 30px; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; }
+.away .last { left: 38px; top: 452px; width: 470px; color: var(--g-last); font-weight: 600; font-size: 54px; line-height: 1.1; text-transform: uppercase; }
+
+/* Papierschnipsel-Effekt */
+.away .paper { inset: 0; pointer-events: none; }
+.away .paper i { left: 0; top: 0; box-shadow: 0 1px 2px #0000002a; }
+
+/* Banderole «Powerplay Red Ants» oben rechts, erscheint nur mit .ppon */
+.away .pp {
+  display: none;
+  right: -34px; top: 26px;
+  height: 76px;
+  padding: 0 64px 0 30px;
+  align-items: center;
+  gap: 12px;
+  background: var(--bord);
+  transform: rotate(-4deg);
+  transform-origin: 100% 50%;
+  box-shadow: 0 10px 22px -12px #3a0507;
+  white-space: nowrap;
+}
+.away .pp span { position: relative; padding-right: .08em; color: #fff; font-style: italic; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: -.01em; text-transform: uppercase; }
+.away .pp small { position: relative; padding-right: .08em; color: #fff; font-style: italic; font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; opacity: .9; }
+
+
+/* 6. Gast-Varianten ------------------------------------------------------ */
+
+/* Powerplay (.ppon) und die grosse Ausgabe davon (.ppbig) */
+.away.ppon .pp { display: flex; }
+.away.ppbig .pp {
+  height: 136px;
+  top: 18px; right: -40px;
+  padding: 0 76px 0 36px;
+  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.away.ppbig .pp span { font-size: 68px; }
+.away.ppbig .pp small { font-size: 32px; letter-spacing: .08em; }
+
+/* Best Player Gast (.bpg): Titel mit sandfarbenem Hintergrund, goldener Strich */
+.away.bpg .hl { display: block; }
+.away.bpg .rule { background: #B39C5B; }

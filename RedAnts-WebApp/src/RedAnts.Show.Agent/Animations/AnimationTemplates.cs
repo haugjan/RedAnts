@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using RedAnts.Show.Agent.Cloud;
@@ -12,6 +13,7 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
 
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
     readonly object _gate = new();
+    readonly ConcurrentDictionary<string, string> _clipVersions = new();
     string? _version;
     TaskCompletionSource _wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -23,27 +25,37 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
 
     public bool Synced => Directory.Exists(Folder) && Directory.EnumerateFiles(Folder).Any(IsTemplateFile);
 
-    static bool IsTemplateFile(string path) => IsTemplate(Path.GetFileName(path));
+    public string? EffectiveFolder => Synced ? Folder : Directory.Exists(BuiltIn) ? BuiltIn : null;
 
     public string Version
     {
-        get { lock (_gate) return _version ??= Current(); }
+        get { lock (_gate) return _version ??= EffectiveFolder is { } folder ? VersionOf(folder) : AgentConfig.Version; }
     }
+
+    public string VersionFor(string clip) =>
+        _clipVersions.GetOrAdd(clip, wanted => EffectiveFolder is { } folder ? VersionOf(folder, wanted) : AgentConfig.Version + "/" + wanted);
+
+    public bool Exists(string clip) => EffectiveFolder is { } folder && File.Exists(Path.Combine(folder, ClipFile(clip)));
+
+    public static string ClipFile(string clip) => clip + ".html";
 
     public static bool IsTemplate(string name) =>
         Types.Contains(Path.GetExtension(name).ToLowerInvariant()) && name.IndexOfAny(['/', '\\']) < 0 && !name.Contains("..");
 
-    public static string VersionOf(string folder)
+    static bool IsTemplateFile(string path) => IsTemplate(Path.GetFileName(path));
+
+    static bool IsClipFile(string path) => Path.GetExtension(path).Equals(".html", StringComparison.OrdinalIgnoreCase);
+
+    public static string VersionOf(string folder, string? clip = null)
     {
         var text = new StringBuilder();
         foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly)
                      .Where(IsTemplateFile)
+                     .Where(file => clip is null || !IsClipFile(file) || Path.GetFileName(file) == ClipFile(clip))
                      .Order(StringComparer.Ordinal))
             text.Append(Path.GetFileName(file)).Append('\n').Append(File.ReadAllText(file).Replace("\r\n", "\n")).Append('\n');
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
     }
-
-    string Current() => Synced ? VersionOf(Folder) : Directory.Exists(BuiltIn) ? VersionOf(BuiltIn) : AgentConfig.Version;
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -96,6 +108,7 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
             foreach (var file in Directory.GetFiles(fresh)) File.Move(file, Path.Combine(Folder, Path.GetFileName(file)), overwrite: true);
             Directory.Delete(fresh, true);
             _version = null;
+            _clipVersions.Clear();
         }
     }
 

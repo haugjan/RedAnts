@@ -7,24 +7,30 @@ namespace RedAnts.Show.Agent.Tests;
 public class AnimationTemplatesTests
 {
     [Fact]
-    public void Synced_templates_take_the_version_over_the_built_in_ones()
+    public void Synced_templates_take_the_version_over_the_built_in_ones_and_tell_which_clips_exist()
     {
         var templates = new AnimationTemplates(new AgentConfig(), new PayloadStore(NullLogger<PayloadStore>.Instance), NullLogger<AnimationTemplates>.Instance);
         var before = templates.Version;
         Directory.CreateDirectory(AnimationTemplates.Folder);
-        var file = Path.Combine(AnimationTemplates.Folder, "clips.js");
+        var runtime = Path.Combine(AnimationTemplates.Folder, "runtime.js");
+        var tor = Path.Combine(AnimationTemplates.Folder, "tor.html");
         try
         {
-            File.WriteAllText(file, "synced();\n");
+            File.WriteAllText(runtime, "synced();\n");
+            File.WriteAllText(tor, "<title>Tor</title>\n");
             var synced = new AnimationTemplates(new AgentConfig(), new PayloadStore(NullLogger<PayloadStore>.Instance), NullLogger<AnimationTemplates>.Instance);
 
             Assert.True(synced.Synced);
             Assert.Equal(AnimationTemplates.VersionOf(AnimationTemplates.Folder), synced.Version);
             Assert.NotEqual(before, synced.Version);
+            Assert.Equal(AnimationTemplates.VersionOf(AnimationTemplates.Folder, "tor"), synced.VersionFor("tor"));
+            Assert.True(synced.Exists("tor"));
+            Assert.False(synced.Exists("assist"));
         }
         finally
         {
-            File.Delete(file);
+            File.Delete(runtime);
+            File.Delete(tor);
         }
     }
 
