@@ -22,16 +22,6 @@ public static class BoardTabs
     public static string Label(string id) => All.FirstOrDefault(tab => tab.Id == id).Label ?? id;
 }
 
-public sealed record Venue(string Id, string Name, HallDevices Devices, HallCapabilities Equipment)
-{
-    public Venue Validated()
-    {
-        ValidationException.ThrowIfBlank(Id, nameof(Id), "Halle: Kennung");
-        ValidationException.ThrowIfBlank(Name, nameof(Name), "Halle: Name");
-        return this;
-    }
-}
-
 public sealed record League(string Id, string Name, bool Livestream = true, bool Players = true, string Screen = "")
 {
     public string ScreenOrDefault => Screen is { Length: > 0 } chosen ? chosen : Hall.FallbackScreen;
@@ -179,15 +169,14 @@ public sealed record BoardDeck(
 public sealed record ResolvedKey(int Number, BoardButton Button, ButtonAction Action, int? Position);
 
 public sealed record TabBoard(
-    IReadOnlyList<Venue> Venues,
     IReadOnlyList<League> Leagues,
     IReadOnlyList<BoardButton> Buttons,
     IReadOnlyList<TabLayout> Layouts,
     IReadOnlyList<BoardDeck> Decks)
 {
-    public static readonly TabBoard Empty = new([], [], [], [], []);
+    public static readonly TabBoard Empty = new([], [], [], []);
 
-    public bool IsEmpty => Venues.Count == 0 && Leagues.Count == 0 && Buttons.Count == 0;
+    public bool IsEmpty => Leagues.Count == 0 && Buttons.Count == 0;
 
     public BoardButton? Button(string? id) =>
         id is null ? null : Buttons.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -242,7 +231,6 @@ public sealed record TabBoard(
 
     public TabBoard Validated()
     {
-        Unique(Venues.Select(v => v.Validated().Id), "Halle");
         Unique(Leagues.Select(l => l.Validated().Id), "Liga");
         var leagues = Leagues.Select(l => l.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Unique(Buttons.Select(b => b.Validated(leagues).Id), "Button");
@@ -360,13 +348,13 @@ public sealed record BoardFunctions(bool Sound, bool Clock, bool Livestream, boo
         (PlayersId, "Spielerinnen"),
     ];
 
-    public static BoardFunctions Available(Venue venue) =>
-        new(venue.Equipment.Sound, venue.Equipment.Clock, venue.Equipment.Vmix, venue.Equipment.Led,
-            venue.Equipment.Players && (venue.Equipment.Vmix || venue.Equipment.Led));
+    public static BoardFunctions Available(HallCapabilities hall) =>
+        new(hall.Sound, hall.Clock, hall.Vmix, hall.Led,
+            hall.Players && (hall.Vmix || hall.Led));
 
-    public static BoardFunctions Defaults(Venue venue, League league)
+    public static BoardFunctions Defaults(HallCapabilities hall, League league)
     {
-        var available = Available(venue);
+        var available = Available(hall);
         return available with
         {
             Livestream = available.Livestream && league.Livestream,

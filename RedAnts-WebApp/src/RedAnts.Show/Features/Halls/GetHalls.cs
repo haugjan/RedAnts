@@ -1,8 +1,9 @@
+using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Agents;
 
 namespace RedAnts.Show.Features.Halls;
 
-public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool MusicOnly = false, bool Hidden = false, bool Players = true);
+public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool Hidden, HallCapabilities Offers);
 
 public static class GetHalls
 {

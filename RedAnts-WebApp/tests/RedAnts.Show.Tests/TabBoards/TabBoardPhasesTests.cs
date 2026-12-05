@@ -38,7 +38,7 @@ public class TabBoardPhasesTests
             ]),
             new DeckPage("pause-lupl", "Pause L-UPL", DeckPage.HomeId, [new DeckKey(1, KeyKinds.Music, "2. Werbung Gastro", MusicId: "pause")]),
         ], PanicKey: 25, BackKey: 17),
-    ], new Dictionary<string, Hall>(), Music).Validated();
+    ], Music).Validated();
 
     private static ResolvedKey[] Tab(string tab, string league)
     {

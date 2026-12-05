@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
 using Xunit;
@@ -21,7 +21,6 @@ public class TabBoardTests
         ["mobiliar", "wartesong", "lidl", "einlauf", "torbeschwoerung", "ss-gast", "ss-heim", "bully"];
 
     private static TabBoard Board(BoardLayout layout, params BoardDeck[] decks) => new(
-        [],
         Leagues,
         Einlaufen.Select(id => id is "mobiliar" or "lidl" ? Music(id, Lupl) : Music(id))
             .Append(Music("logo")).Append(Music("nur-lupl", Lupl)).ToList(),
@@ -182,7 +181,6 @@ public class BoardCompilerTests
     private static readonly BoardDeck Xl = new("tabs-xl", "XL", 8, 4, PanicKey: 25, BackKey: 17);
 
     private static TabBoard Board() => new(
-        [],
         [new League("lupl", "L-UPL"), new League("u21", "U21")],
         [
             new BoardButton("mobiliar", "Mobiliar", "#111111", new ButtonAction(KeyKinds.Music, MusicId: "m"), Leagues: ["lupl"]),

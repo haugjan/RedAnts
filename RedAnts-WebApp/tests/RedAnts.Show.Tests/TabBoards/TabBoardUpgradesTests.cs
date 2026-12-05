@@ -1,4 +1,4 @@
-using RedAnts.Show.Domain;
+﻿using RedAnts.Show.Domain;
 using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
@@ -10,7 +10,7 @@ public class TabBoardUpgradesTests
     [
         new Deck("xl", "Streamdeck XL", 8, 4, [new DeckPage(DeckPage.HomeId, "Start", null, [])], PanicKey: 25, BackKey: 17),
         new Deck("mk2", "Streamdeck Mk2", 5, 3, [new DeckPage(DeckPage.HomeId, "Start", null, [])], PanicKey: 15, BackKey: 11),
-    ], new Dictionary<string, Hall>());
+    ]);
 
     private static string? SpecialAt(TabBoard board, string deck, int number) =>
         board.Resolve(board.Deck(deck)!, BoardTabs.During, TabBoardStart.Lupl).FirstOrDefault(k => k.Number == number)?.Action.Special;

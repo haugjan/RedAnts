@@ -5,8 +5,8 @@ namespace RedAnts.Show.Tests.TabBoards;
 
 public class BoardFunctionsTests
 {
-    private static readonly Venue Win4 = new("win4", "WIN4", new HallDevices(), new HallCapabilities());
-    private static readonly Venue Rennweg = new("rennweg", "Rennweg", new HallDevices(), new HallCapabilities(Sound: true, Clock: false, Vmix: false, Led: false));
+    private static readonly HallCapabilities Win4 = new();
+    private static readonly HallCapabilities Rennweg = new(Sound: true, Clock: false, Vmix: false, Led: false);
     private static readonly League Lupl = new("lupl", "L-UPL", Livestream: true, Players: true);
     private static readonly League U21 = new("u21", "U21", Livestream: false, Players: false);
 

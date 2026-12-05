@@ -1,4 +1,4 @@
-using RedAnts.Domain;
+﻿using RedAnts.Domain;
 using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Admin;
 using Xunit;
@@ -18,7 +18,6 @@ public class LayoutEditsTests
         new(id, id, "#2b3038", new ButtonAction(KeyKinds.Music, MusicId: id), Leagues: leagues.Length > 0 ? leagues : null);
 
     private static TabBoard Board(BoardLayout layout, BoardDeck? deck = null) => new(
-        [],
         [new League(Lupl, "L-UPL"), new League(U21, "U21")],
         [Music("mobiliar", Lupl), Music("wartesong"), Music("lidl", Lupl), Music("bully"), Music("logo"), Music("play")],
         [new TabLayout(BoardTabs.Before, 8, 4, layout)],

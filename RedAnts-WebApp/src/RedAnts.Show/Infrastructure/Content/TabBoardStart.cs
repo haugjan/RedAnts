@@ -6,10 +6,6 @@ namespace RedAnts.Show.Infrastructure.Content;
 
 public static class TabBoardStart
 {
-    public const string Win4 = "win4";
-    public const string Oberseen = "oberseen";
-    public const string Rennweg = "rennweg";
-
     public const string Lupl = "lupl";
     public const string U21 = "u21";
     public const string U17 = "u17";
@@ -21,17 +17,10 @@ public static class TabBoardStart
     private static readonly string[] Transport =
         [SpecialKey.MusicPrevious, SpecialKey.MusicPause, SpecialKey.MusicNext, SpecialKey.MusicStop];
 
-    public static readonly IReadOnlyList<(string Id, string[] Halls)> VenueSources =
-    [
-        (Win4, ["win4"]),
-        (Oberseen, ["oberseen-notebook", "oberseen"]),
-        (Rennweg, ["rennweg-ipad"]),
-    ];
-
-    public static TabBoard Build(IReadOnlyList<Deck> decks, IReadOnlyDictionary<string, Hall> halls, IReadOnlyList<(string Id, string Name)>? music = null)
+    public static TabBoard Build(IReadOnlyList<Deck> decks, IReadOnlyList<(string Id, string Name)>? music = null)
     {
         var buttons = TransportButtons().Concat(ButtonsFrom(decks)).ToList();
-        return TabBoardPhases.Arrange(new TabBoard(Venues(halls), Leagues, buttons, [], Decks(decks)), music ?? []);
+        return TabBoardPhases.Arrange(new TabBoard(Leagues, buttons, [], Decks(decks)), music ?? []);
     }
 
     public static IReadOnlyList<League> Leagues { get; } =
@@ -41,25 +30,6 @@ public static class TabBoardStart
         new(U17, "U17", Livestream: false, Players: false, Screen: "spiel-u21"),
         new(FirstLeague, "1. Liga", Livestream: false, Players: false),
     ];
-
-    private static IReadOnlyList<Venue> Venues(IReadOnlyDictionary<string, Hall> halls) =>
-        VenueSources.Select(source =>
-        {
-            var hall = source.Halls.Select(id => halls.GetValueOrDefault(id)).OfType<Hall>().FirstOrDefault();
-            return new Venue(
-                source.Id,
-                Name(source.Id),
-                hall?.Devices ?? new HallDevices(),
-                hall?.Offers ?? new HallCapabilities(Sound: true, Clock: false, Vmix: false, Led: false));
-        }).ToList();
-
-    private static string Name(string venue) => venue switch
-    {
-        Win4 => "WIN4",
-        Oberseen => "Oberseen",
-        Rennweg => "Rennweg",
-        _ => venue,
-    };
 
     private static IEnumerable<BoardButton> TransportButtons() =>
         Transport.Select(id => SpecialKey.Of(id)!).Select(special => new BoardButton(

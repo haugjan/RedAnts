@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Admin;
-using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.TabBoards;
 using Umbraco.Cms.Core.Events;
@@ -11,7 +10,6 @@ namespace RedAnts.Show.Infrastructure.Content;
 
 public sealed class TabBoardSeeder(
     ITabBoardRepository boards,
-    IHallRepository halls,
     IMusicLibrary music,
     IDJSettings settings,
     ILogger<TabBoardSeeder> log) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
@@ -23,18 +21,15 @@ public sealed class TabBoardSeeder(
             var current = await boards.GetAsync();
             if (current.IsEmpty)
             {
-                var known = new Dictionary<string, Hall>(StringComparer.OrdinalIgnoreCase);
-                foreach (var id in TabBoardStart.VenueSources.SelectMany(source => source.Halls))
-                    if (await halls.GetByIdAsync(id) is { } hall) known[id] = hall;
                 var library = (await music.AllAsync()).Select(m => (m.Id, m.Display)).ToList();
-                var board = TabBoardUpgrades.NoiseAsMedium(TabBoardUpgrades.LedPlayerButtons(TabBoardUpgrades.MusicOnSmallDeck(TabBoardStart.Build(DefaultDecks.All, known, library)))).Validated();
+                var board = TabBoardUpgrades.NoiseAsMedium(TabBoardUpgrades.LedPlayerButtons(TabBoardUpgrades.MusicOnSmallDeck(TabBoardStart.Build(DefaultDecks.All, library)))).Validated();
                 await boards.SaveAsync(board);
                 await settings.SetAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.SquadAwayKey, DateTimeOffset.UtcNow.ToString("O"));
                 await settings.SetAsync(TabBoardUpgrades.NoiseMediumKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord angelegt: {Venues} Hallen, {Leagues} Ligen, {Buttons} Buttons",
-                    board.Venues.Count, board.Leagues.Count, board.Buttons.Count);
+                log.LogInformation("Tab-Bord angelegt: {Leagues} Ligen, {Buttons} Buttons",
+                    board.Leagues.Count, board.Buttons.Count);
                 return;
             }
             await settings.LoadAsync();
