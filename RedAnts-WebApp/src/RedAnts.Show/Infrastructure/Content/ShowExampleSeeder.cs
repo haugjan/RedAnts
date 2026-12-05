@@ -1,4 +1,4 @@
-using RedAnts.Show.Domain;
+﻿using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Agents;
 using RedAnts.Show.Features.Halls;
@@ -12,6 +12,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 
 public sealed class ShowExampleSeeder(
     IHallRepository halls,
+    IHallReader hallList,
     IMusicLibrary music,
     IDJProfiles profiles,
     IShowSetup setup,
@@ -21,13 +22,9 @@ public sealed class ShowExampleSeeder(
 {
     public const string HallId = "win4";
     public const string HallName = "WIN4 Stratos";
-    public const string SoundHallId = "win4-sound";
     public const string StreamHallId = "win4-livestream";
     public const string SoundLedHallId = "win4-sound-led";
-    public const string MusicHallId = "oberseen";
-    public const string MusicHallName = "Oberseen iPad";
-    public const string NotebookHallId = "oberseen-notebook";
-    public const string RennwegHallId = "rennweg-ipad";
+    public const string HallSeedKey = "Show:Halls:Seeded";
 
     public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken stop)
     {
@@ -41,32 +38,7 @@ public sealed class ShowExampleSeeder(
             await TopUpTitleTopScorerAsync();
             await TopUpClockPortAsync();
             await TopUpOverlayAsync();
-            if (await halls.GetByIdAsync(HallId) is not { } known)
-            {
-                var hall = Example(library);
-                await halls.SaveAsync(hall);
-                log.LogInformation("Beispielhalle {Hall} angelegt", hall.Name);
-            }
-            else if (Refreshed(known, library) is { } updated)
-            {
-                await halls.SaveAsync(updated);
-                await sync.PushAsync(updated.Id);
-                log.LogInformation("Halle {Hall} nachgeführt", updated.Name);
-            }
-            foreach (var (id, build) in Others)
-            {
-                if (await halls.GetByIdAsync(id) is { } other)
-                {
-                    if (Refreshed(other, library) is not { } fresh) continue;
-                    await halls.SaveAsync(fresh);
-                    await sync.PushAsync(fresh.Id);
-                    log.LogInformation("Halle {Hall} nachgeführt", fresh.Name);
-                    continue;
-                }
-                var hall = build(library);
-                await halls.SaveAsync(hall);
-                log.LogInformation("Halle {Hall} angelegt", hall.Name);
-            }
+            await SeedFirstHallAsync(library);
         }
         catch (Exception e)
         {
@@ -74,10 +46,17 @@ public sealed class ShowExampleSeeder(
         }
     }
 
-    public static Hall? Refreshed(Hall hall, IReadOnlyList<MusicItem> library)
+    private async Task SeedFirstHallAsync(IReadOnlyList<MusicItem> library)
     {
-        var name = hall.Id == MusicHallId && hall.Name == "Oberseen" ? MusicHallName : hall.Name;
-        return name != hall.Name ? hall with { Name = name } : null;
+        await settings.LoadAsync();
+        if (settings.Get(HallSeedKey) is not null) return;
+        if ((await hallList.ListAsync()).Count == 0)
+        {
+            var hall = Example(library);
+            await halls.SaveAsync(hall);
+            log.LogInformation("Beispielhalle {Hall} angelegt", hall.Name);
+        }
+        await settings.SetAsync(HallSeedKey, DateTimeOffset.UtcNow.ToString("O"));
     }
 
     private async Task FlattenLibraryAsync()
@@ -201,57 +180,6 @@ public sealed class ShowExampleSeeder(
             Devices = new HallDevices(VmixHost: "127.0.0.1", SednaHost: "127.0.0.1", ClockType: "iCast"),
             Offered = new HallCapabilities(Sound: true, Clock: true, Vmix: true, Led: true),
             BreakMusicId = Find(library, "Spielunterbruch")?.Id ?? "",
-        };
-    }
-
-    private static readonly IReadOnlyList<(string Id, Func<IReadOnlyList<MusicItem>, Hall> Build)> Others =
-    [
-        (SoundHallId, library => SoundOnly(SoundHallId, "WIN4 nur Sound", library)),
-        (StreamHallId, StreamOnly),
-        (SoundLedHallId, SoundAndLed),
-        (MusicHallId, library => SoundOnly(MusicHallId, MusicHallName, library)),
-        (NotebookHallId, Notebook),
-        (RennwegHallId, library => SoundOnly(RennwegHallId, "Rennweg iPad", library)),
-    ];
-
-    public static Hall MusicHall(IReadOnlyList<MusicItem> library) => SoundOnly(MusicHallId, MusicHallName, library);
-
-    public static Hall SoundOnly(string id, string name, IReadOnlyList<MusicItem> library)
-    {
-        return Hall.Create(id, name) with
-        {
-            Offered = new HallCapabilities(Sound: true, Clock: false, Vmix: false, Led: false),
-            BreakMusicId = Find(library, "Spielunterbruch")?.Id ?? "",
-        };
-    }
-
-    public static Hall Notebook(IReadOnlyList<MusicItem> library)
-    {
-        return Hall.Create(NotebookHallId, "Oberseen Notebook") with
-        {
-            Devices = new HallDevices(ClockType: "Bodet", ClockPort: 4001),
-            Offered = new HallCapabilities(Sound: true, Clock: true, Vmix: false, Led: false),
-            BreakMusicId = Find(library, "Spielunterbruch")?.Id ?? "",
-        };
-    }
-
-    public static Hall SoundAndLed(IReadOnlyList<MusicItem> library)
-    {
-        return Hall.Create(SoundLedHallId, "WIN4 Sound + LED (U17, U21)") with
-        {
-            Devices = new HallDevices(SednaHost: "172.20.1.49", ClockType: "iCast"),
-            Offered = new HallCapabilities(Sound: true, Clock: true, Vmix: false, Led: true, Players: false),
-            DefaultScreen = "spiel-u21",
-            BreakMusicId = Find(library, "Spielunterbruch")?.Id ?? "",
-        };
-    }
-
-    public static Hall StreamOnly(IReadOnlyList<MusicItem> library)
-    {
-        return Hall.Create(StreamHallId, "WIN4 nur Livestream") with
-        {
-            Devices = new HallDevices(VmixHost: "127.0.0.1", ClockType: "iCast"),
-            Offered = new HallCapabilities(Sound: false, Clock: true, Vmix: true, Led: false),
         };
     }
 
