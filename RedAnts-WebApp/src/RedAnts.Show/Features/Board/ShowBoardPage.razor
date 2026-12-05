@@ -108,19 +108,19 @@
                     </label>
                 }
             </div>
-            <h2>4. Spiel <span class="tw-why">für die Spielerinnen-Auswahl, freiwillig</span></h2>
-            @if (HallId is not null)
+            @if (available.Players)
             {
+                <h2>4. Spiel <span class="tw-why">für die Spielerinnen-Auswahl, freiwillig</span></h2>
                 <p class="hint">Mit <button class="tw-inline" @onclick="() => _setup = true">⚙ Spiel</button> liest du die Spielkonfiguration der Halle ein oder bearbeitest sie. Das aktive Spiel der Halle ist dann hier gewählt.</p>
+                <select class="tw-game" @bind="_gameId">
+                    <option value="">Kein Spiel, Beispiel-Spielerinnen</option>
+                    @foreach (var game in _games)
+                    {
+                        <option value="@game.Id">@GameLabel(game)</option>
+                    }
+                </select>
             }
-            <select class="tw-game" @bind="_gameId">
-                <option value="">Kein Spiel, Beispiel-Spielerinnen</option>
-                @foreach (var game in _games)
-                {
-                    <option value="@game.Id">@GameLabel(game)</option>
-                }
-            </select>
-            <h2>5. Deck</h2>
+            <h2>@(available.Players ? "5." : "4.") Deck</h2>
             <div class="tw-choices">
                 <button class="tw-choice @(_icons ? "on" : "")" @onclick="() => _icons = true">Mit Icons</button>
                 <button class="tw-choice @(_icons ? "" : "on")" @onclick="() => _icons = false">Ohne Icons, grosse Schrift</button>
