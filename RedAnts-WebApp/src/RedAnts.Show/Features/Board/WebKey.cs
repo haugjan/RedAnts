@@ -5,6 +5,7 @@ namespace RedAnts.Show.Features.Board;
 public sealed record WebKey(string? MusicId, string? Control)
 {
     public static readonly WebKey Nothing = new(null, null);
+    public static readonly WebKey Panic = new(null, "stop");
 
     public bool Works => MusicId is not null || Control is not null;
 

@@ -187,14 +187,17 @@ else
                     var number = n;
                     var key = Keys.GetValueOrDefault(number);
                     var switchedOff = key is not null && !_functions.Runs(key.Action);
-                    var web = key is null || switchedOff ? WebKey.Nothing : WebKey.Of(key.Action);
-                    var music = web.MusicId is { } musicId ? _music.FirstOrDefault(m => m.Id == musicId) : null;
                     var reserved = current.Reserved(number);
-                    var works = key is not null && !switchedOff;
+                    var panic = reserved && number == current.Panic;
+                    var web = panic
+                        ? WebKey.Panic
+                        : key is null || switchedOff ? WebKey.Nothing : WebKey.Of(key.Action);
+                    var music = web.MusicId is { } musicId ? _music.FirstOrDefault(m => m.Id == musicId) : null;
+                    var works = panic || (key is not null && !switchedOff);
                     <button class="key @(works ? "" : "flat") @(music is not null && music.Id == _playing ? "playing" : "")"
                             style="background:@(key?.Button.Color ?? (reserved ? "#3a3f47" : "#111"));color:#fff"
                             disabled="@(!works)"
-                            title="@(switchedOff ? "Für dieses Spiel ausgeschaltet" : key is not null && !web.Works ? "Livestream und LED nur als Vorschau" : "")"
+                            title="@(panic ? "Alles sofort aus" : switchedOff ? "Für dieses Spiel ausgeschaltet" : key is not null && !web.Works ? "Livestream und LED nur als Vorschau" : "")"
                             data-play="@(music is null ? null : "songs")"
                             data-label="@(key?.Button.Label)"
                             @onclick="() => PressAsync(key, web, music)"
