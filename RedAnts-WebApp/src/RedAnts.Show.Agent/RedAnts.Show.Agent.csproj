@@ -29,8 +29,16 @@
       <AnimationTemplates Include="../RedAnts.Show/wwwroot/animation/**/*" />
     </ItemGroup>
     <Copy SourceFiles="@(ShowIcons)" DestinationFolder="Icons" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(AnimationTemplates)" DestinationFiles="@(AnimationTemplates->'wwwroot/animation/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <RemoveDir Directories="wwwroot/animation" />
+    <Copy SourceFiles="@(AnimationTemplates)" DestinationFiles="@(AnimationTemplates->'wwwroot/animation/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ItemGroup>
+      <Content Include="wwwroot/animation/**" />
+    </ItemGroup>
   </Target>
+
+  <ItemGroup>
+    <Content Remove="wwwroot/animation/**" />
+  </ItemGroup>
 
 
   <ItemGroup>
