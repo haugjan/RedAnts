@@ -1,4 +1,4 @@
-extern alias AzureId;
+﻿extern alias AzureId;
 using System.Globalization;
 using System.Runtime.Loader;
 using Microsoft.AspNetCore.DataProtection;
@@ -96,7 +96,7 @@ await app.BootUmbracoAsync();
 if (migrateOnly)
 {
     app.Logger.LogInformation("Database migrations finished; exiting because --migrate was given.");
-    return;
+    Environment.Exit(0);
 }
 
 app.UseForwardedHeaders();

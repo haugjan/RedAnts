@@ -124,7 +124,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p migrate && unzip -q app.zip -d migrate
-          cd migrate && dotnet RedAnts.dll --migrate 2>&1 | tee ../migrate.log
+          cd migrate && timeout --signal=KILL 10m dotnet RedAnts.dll --migrate 2>&1 | tee ../migrate.log
       - name: Report the failed migration in the job summary
         if: failure() && steps.migrate.outcome == 'failure'
         run: |
@@ -298,7 +298,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p migrate && unzip -q app.zip -d migrate
-          cd migrate && dotnet RedAnts.dll --migrate 2>&1 | tee ../migrate.log
+          cd migrate && timeout --signal=KILL 10m dotnet RedAnts.dll --migrate 2>&1 | tee ../migrate.log
       - name: Report the failed migration in the job summary
         if: failure() && steps.migrate.outcome == 'failure'
         run: |
