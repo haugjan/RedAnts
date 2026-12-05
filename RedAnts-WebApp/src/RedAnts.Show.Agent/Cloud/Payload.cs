@@ -279,7 +279,7 @@ public sealed record Hall(
         if (requested is not { Length: > 0 }) return decks[0].Id;
         if (decks.FirstOrDefault(d => d.Id.Equals(requested, StringComparison.OrdinalIgnoreCase)) is { } exact) return exact.Id;
         var named = decks.Where(d => NameWords(d.Name).Contains(requested, StringComparer.OrdinalIgnoreCase)).ToList();
-        if (named.Count == 1) return named[0].Id;
+        if (named.Count > 0) return named[0].Id;
         return decks.Count == 1 ? decks[0].Id : requested;
     }
 
