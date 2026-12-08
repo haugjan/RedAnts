@@ -5,8 +5,12 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using RedAnts.Domain;
+using RedAnts.Infrastructure.Shared;
 using RedAnts.Show.Infrastructure;
 using RedAnts.Ticketing.Infrastructure;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Services;
 using Umbraco.StorageProviders.AzureBlob.IO;
 
 AssemblyLoadContext.Default.Resolving += (ctx, name) =>
@@ -66,6 +70,8 @@ var umbracoBuilder = builder.CreateUmbracoBuilder()
     .AddWebsite()
     .AddComposers();
 
+umbracoBuilder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, UmbracoStartupSignal>();
+
 var mediaAccountUrl = builder.Configuration["Umbraco:Storage:AzureBlob:Media:AccountUrl"];
 if (!string.IsNullOrWhiteSpace(mediaAccountUrl))
 {
@@ -95,6 +101,7 @@ await app.BootUmbracoAsync();
 
 if (migrateOnly)
 {
+    await CompleteUmbracoStartupAsync(app);
     app.Logger.LogInformation("Database migrations finished; exiting because --migrate was given.");
     Environment.Exit(0);
 }
@@ -648,3 +655,26 @@ app.UseUmbraco()
     });
 
 await app.RunAsync();
+
+static async Task CompleteUmbracoStartupAsync(WebApplication app)
+{
+    await app.StartAsync();
+    try
+    {
+        await UmbracoStartupSignal.Started.WaitAsync(TimeSpan.FromMinutes(8));
+    }
+    catch (TimeoutException)
+    {
+        app.Logger.LogError("Umbraco did not finish starting within eight minutes.");
+    }
+    finally
+    {
+        await app.StopAsync();
+    }
+
+    var runtimeState = app.Services.GetRequiredService<IRuntimeState>();
+    if (runtimeState.Level == RuntimeLevel.Run) return;
+
+    app.Logger.LogError("Umbraco stopped at {Level} ({Reason}); the database is not fully migrated.", runtimeState.Level, runtimeState.Reason);
+    Environment.Exit(1);
+}

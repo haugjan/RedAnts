@@ -121,6 +121,7 @@ jobs:
           Azure__KeyVaultUri: ''
           Umbraco__CMS__Runtime__Mode: BackofficeDevelopment
           Migrations__RunAtBoot: 'true'
+          ASPNETCORE_URLS: http://127.0.0.1:5099
         run: |
           set -o pipefail
           mkdir -p migrate && unzip -q app.zip -d migrate
@@ -295,6 +296,7 @@ jobs:
           Azure__KeyVaultUri: ''
           Umbraco__CMS__Runtime__Mode: BackofficeDevelopment
           Migrations__RunAtBoot: 'true'
+          ASPNETCORE_URLS: http://127.0.0.1:5099
         run: |
           set -o pipefail
           mkdir -p migrate && unzip -q app.zip -d migrate
