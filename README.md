@@ -269,6 +269,8 @@ erDiagram
         int Quota "null; Kontingent per category"
         datetime AvailableUntil "null; sale deadline"
         guid ArticleGuid "null; stable article id"
+        int PartnerEventId "null; combo ticket: second event node"
+        decimal PartnerPrice "null; share of SalePrice booked on the partner ticket"
     }
 
     SeasonPrices {
@@ -408,6 +410,8 @@ Enum integer values (order defines the stored number):
 `TicketCategory` is retained on issued rows for labelling, but **live pricing is keyed by per-season price tiers** (`SeasonPriceTiers`), not the fixed category: a tier carries a `Name`, optional `MaxAge`, and an optional `PromoOfTierId` that makes it the Sonderaktion variant of a base tier. `EventPriceCategories`/`SeasonPriceCategories` and the issued tickets/passes therefore carry a nullable `TierId`.
 
 Availability for sale is resolved by `EventPricingReader`: a category is sold out once its own `Quota`, or the event's `TotalSalesQuota`, is reached by the valid `EventTickets` already issued. `AdmissionQuota` caps the number of admitted persons (tickets plus free entries).
+
+A **combo ticket** is a price row with a `PartnerEventId`: buying it issues one `EventTickets` row per event, so admission, PDF/QR delivery and the per-event statistics stay untouched. `SalePrice` is what the buyer pays for both games, `PartnerPrice` the share booked on the partner event's ticket (0 keeps the whole revenue on the event that offers the combo). The partner event must offer the same tier; both quotas are reserved, and the combo is configured on one of the two events only.
 
 ## Documentation
 

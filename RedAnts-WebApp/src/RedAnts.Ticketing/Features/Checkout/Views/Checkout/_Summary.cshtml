@@ -9,6 +9,10 @@
                 <span>@item.Quantity × @item.EventName <span class="text-muted">@(string.IsNullOrWhiteSpace(item.StandardCategoryName) ? item.CategoryName : item.StandardCategoryName)</span></span>
                 <span class="text-nowrap">CHF @MoneyFormat.Chf(item.UnitPrice * item.Quantity)</span>
             </li>
+            @if (item.ComboEventName is { Length: > 0 } comboEvent)
+            {
+                <li class="list-group-item px-0 ps-3 small text-muted">+ @item.Quantity × @comboEvent (im Kombipreis enthalten)</li>
+            }
             @foreach (var addOn in item.AddOns)
             {
                 <li class="list-group-item d-flex justify-content-between px-0 ps-3 small text-muted">

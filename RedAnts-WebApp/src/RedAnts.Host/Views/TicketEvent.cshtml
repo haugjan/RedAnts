@@ -208,6 +208,10 @@ else
                             <div>
                                 <span class="evt-cat__name">@cat.Name@if (cat.AgeText is { } ageText)
                                 {<span class="evt-cat__age"> (@ageText)</span>}</span>
+                                @if (cat.PartnerEventName is { Length: > 0 } partnerName)
+                                {
+                                    <span class="evt-cat__note">Kombiticket: gilt auch für @partnerName</span>
+                                }
                                 @if (cat.OriginalPrice is { } orig)
                                 {
                                     <span class="evt-cat__price"><s style="opacity:.6">CHF @MoneyFormat.Chf(orig)</s> CHF @MoneyFormat.Chf(cat.Price)</span>

@@ -31,6 +31,8 @@ public class EventPriceCategoryRecord
     [Column("AvailableUntil")] [NullSetting(NullSetting = NullSettings.Null)] public DateTime? AvailableUntil { get; set; }
     [Column("ArticleGuid")] [NullSetting(NullSetting = NullSettings.Null)] public Guid? ArticleGuid { get; set; }
     [Column("Reserved")] [NullSetting(NullSetting = NullSettings.NotNull)] public int Reserved { get; set; }
+    [Column("PartnerEventId")] [NullSetting(NullSetting = NullSettings.Null)] public int? PartnerEventId { get; set; }
+    [Column("PartnerPrice")] [NullSetting(NullSetting = NullSettings.Null)] public decimal? PartnerPrice { get; set; }
 }
 
 [TableName("SeasonPrices")]

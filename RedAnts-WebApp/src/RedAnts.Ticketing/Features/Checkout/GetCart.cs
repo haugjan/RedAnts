@@ -14,7 +14,8 @@ public sealed record CartLineSummary(
     decimal LineTotal,
     IReadOnlyList<CartAddOnSummary> AddOns,
     bool IsConversion,
-    int OriginCap);
+    int OriginCap,
+    string? ComboEventName = null);
 
 public sealed record CartSummary(
     IReadOnlyList<CartLineSummary> Items,
@@ -39,7 +40,7 @@ public static class GetCart
 
         private static CartLineSummary ToLine(CartLine line) =>
             new(line.Key, line.EventName, line.CategoryName, line.StandardCategoryName, line.UnitPrice.Amount, line.Quantity, line.LineTotal.Amount,
-                line.AddOns.Select(ToAddOn).ToList(), line.IsConversion, line.OriginCap);
+                line.AddOns.Select(ToAddOn).ToList(), line.IsConversion, line.OriginCap, line.Combo?.EventName);
 
         private static CartAddOnSummary ToAddOn(CartAddOn addOn) => new(addOn.Id, addOn.Label, addOn.Price.Amount, addOn.SeasonName);
     }

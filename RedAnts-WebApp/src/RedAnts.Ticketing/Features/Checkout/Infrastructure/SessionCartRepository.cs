@@ -34,7 +34,13 @@ public static class CartJson
 
     private static CartLine ToLine(CartItemDto i) =>
         CartLine.FromPersistence((CartLineKind)i.Kind, i.EventId, i.SeasonId, i.EventName, i.TierId, i.CategoryName,
-            i.StandardCategoryName, Money.Stored(i.UnitPrice), i.Quantity, i.AddOns.Select(ToAddOn).ToList(), ToOrigin(i));
+            i.StandardCategoryName, Money.Stored(i.UnitPrice), i.Quantity, i.AddOns.Select(ToAddOn).ToList(), ToOrigin(i),
+            ToCombo(i));
+
+    private static ComboPartner? ToCombo(CartItemDto i) =>
+        i.ComboEventId is > 0
+            ? new ComboPartner(i.ComboEventId.Value, i.ComboEventName ?? "", i.ComboTierId, Money.Stored(i.ComboPrice))
+            : null;
 
     private static ConversionOrigin? ToOrigin(CartItemDto i) =>
         i.OriginType is { } type && Guid.TryParse(i.OriginCardUuid, out var uuid)
@@ -66,7 +72,11 @@ public static class CartJson
         OriginCardUuid = line.Origin?.CardUuid.ToString(),
         OriginLabel = line.Origin?.Label,
         OriginCategory = line.Origin?.Category ?? 0,
-        OriginCap = line.Origin?.Cap ?? 0
+        OriginCap = line.Origin?.Cap ?? 0,
+        ComboEventId = line.Combo?.EventId,
+        ComboEventName = line.Combo?.EventName,
+        ComboTierId = line.Combo?.TierId ?? 0,
+        ComboPrice = line.Combo?.Price.Amount ?? 0m
     };
 
     private static CartAddOnDto ToDto(CartAddOn a) => new()
@@ -102,6 +112,10 @@ public static class CartJson
         public string? OriginLabel { get; set; }
         public int OriginCategory { get; set; }
         public int OriginCap { get; set; }
+        public int? ComboEventId { get; set; }
+        public string? ComboEventName { get; set; }
+        public int ComboTierId { get; set; }
+        public decimal ComboPrice { get; set; }
     }
 
     public sealed class CartAddOnDto
