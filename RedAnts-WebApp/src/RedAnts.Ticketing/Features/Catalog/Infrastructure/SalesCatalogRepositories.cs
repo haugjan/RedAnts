@@ -45,7 +45,9 @@ public sealed class EventPriceRepository(IScopeProvider scopeProvider) : IEventP
                 Quota = c.Quota,
                 AvailableUntil = c.AvailableUntil?.ToDateTime(TimeOnly.MinValue),
                 ArticleGuid = articles.Keep(c.TierId, (int)c.Category),
-                Reserved = reserved.Keep(c.TierId, (int)c.Category)
+                Reserved = reserved.Keep(c.TierId, (int)c.Category),
+                PartnerEventId = c.PartnerEventId,
+                PartnerPrice = c.PartnerEventId is null ? null : c.PartnerPrice.Amount
             });
 
         var stored = await scope.Database.SingleByIdAsync<EventPriceRecord>(parent.Id);
@@ -78,7 +80,8 @@ public sealed class EventPriceRepository(IScopeProvider scopeProvider) : IEventP
     private static EventPrice Map(EventPriceRecord p, IEnumerable<EventPriceCategoryRecord> cats) =>
         EventPrice.FromPersistence(p.Id, p.EventId, p.TotalSalesQuota, p.AdmissionQuota,
             cats.Select(c => CategoryPrice.FromPersistence(
-                (TicketCategory)c.Category, c.SalePrice, c.Quota, ToDateOnly(c.AvailableUntil), c.TierId, c.Reserved)).ToList(),
+                (TicketCategory)c.Category, c.SalePrice, c.Quota, ToDateOnly(c.AvailableUntil), c.TierId, c.Reserved,
+                c.PartnerEventId, c.PartnerPrice ?? 0m)).ToList(),
             p.ConversionOnly, p.Reserved, p.Version);
 
     private static DateOnly? ToDateOnly(DateTime? value) => value is { } v ? DateOnly.FromDateTime(v) : null;
@@ -247,7 +250,8 @@ public sealed class PriceTierRepository(IScopeProvider scopeProvider) : IPriceTi
 internal sealed record TierRow(
     int TierId, string Name, int? PromoOfTierId, int SortOrder,
     bool Offered, decimal Price, int? Quota, DateOnly? AvailableFrom, DateOnly? AvailableUntil, int Sold,
-    int? MinAge = null, int? MaxAge = null);
+    int? MinAge = null, int? MaxAge = null,
+    int? PartnerEventId = null, string? PartnerEventName = null, decimal PartnerPrice = 0m);
 
 internal static class TierOffer
 {
@@ -290,7 +294,10 @@ internal static class TierOffer
         return new AvailableTicketCategory(r.TierId, r.Name, r.Price, available, remaining, r.AvailableUntil)
         {
             MinAge = r.MinAge,
-            MaxAge = r.MaxAge
+            MaxAge = r.MaxAge,
+            PartnerEventId = r.PartnerEventId,
+            PartnerEventName = r.PartnerEventName,
+            PartnerPrice = r.PartnerPrice
         };
     }
 

@@ -10,6 +10,11 @@ public sealed record CartAddOn(int Id, string Label, Money Price, int SeasonId, 
 
 public sealed record ConversionOrigin(TicketType CardType, Guid CardUuid, string Label, int Category, int Cap);
 
+public sealed record ComboPartner(int EventId, string EventName, int TierId, Money Price);
+
+public sealed record TicketAllocation(int EventId, string EventName, int TierId, string CategoryName, Money UnitPrice,
+    int Quantity, bool IsConversion);
+
 public sealed class CartLine
 {
     public CartLineKind Kind { get; }
@@ -23,9 +28,11 @@ public sealed class CartLine
     public int Quantity { get; internal set; }
     public IReadOnlyList<CartAddOn> AddOns { get; private set; }
     public ConversionOrigin? Origin { get; private set; }
+    public ComboPartner? Combo { get; private set; }
 
     internal CartLine(CartLineKind kind, int eventId, int seasonId, string eventName, int tierId, string categoryName,
-        string standardCategoryName, Money unitPrice, int quantity, IReadOnlyList<CartAddOn> addOns, ConversionOrigin? origin)
+        string standardCategoryName, Money unitPrice, int quantity, IReadOnlyList<CartAddOn> addOns, ConversionOrigin? origin,
+        ComboPartner? combo = null)
     {
         Kind = kind;
         EventId = eventId;
@@ -38,20 +45,35 @@ public sealed class CartLine
         Quantity = quantity;
         AddOns = addOns;
         Origin = origin;
+        Combo = combo;
     }
 
     public static CartLine FromPersistence(CartLineKind kind, int eventId, int seasonId, string eventName, int tierId,
         string categoryName, string standardCategoryName, Money unitPrice, int quantity,
-        IReadOnlyList<CartAddOn>? addOns = null, ConversionOrigin? origin = null) =>
+        IReadOnlyList<CartAddOn>? addOns = null, ConversionOrigin? origin = null, ComboPartner? combo = null) =>
         new(kind, eventId, seasonId, eventName ?? "", tierId, categoryName ?? "", standardCategoryName ?? "",
-            unitPrice, Math.Max(1, quantity), addOns ?? [], origin);
+            unitPrice, Math.Max(1, quantity), addOns ?? [], origin, combo);
 
     public bool IsConversion => Origin is not null;
+    public bool IsCombo => Combo is not null;
     public int OriginCap => Origin?.Cap ?? 0;
     public string? OriginLabel => Origin?.Label;
     public int RefId => Kind == CartLineKind.SeasonPass ? SeasonId : EventId;
     public string AddOnKey => AddOns.Count == 0 ? "" : string.Join("-", AddOns.Select(a => a.Id).OrderBy(x => x));
-    public string Key => $"{(int)Kind}:{RefId}:{TierId}:{AddOnKey}" + (Origin is null ? "" : ":" + Origin.CardUuid);
+    public string Key => $"{(int)Kind}:{RefId}:{TierId}:{AddOnKey}" + (Origin is null ? "" : ":" + Origin.CardUuid)
+                         + (Combo is null ? "" : ":k" + Combo.EventId);
+
+    public IReadOnlyList<TicketAllocation> Allocations()
+    {
+        if (Kind != CartLineKind.EventTicket) return [];
+        if (Combo is not { } combo)
+            return [new TicketAllocation(EventId, EventName, TierId, CategoryName, UnitPrice, Quantity, IsConversion)];
+        return
+        [
+            new TicketAllocation(EventId, EventName, TierId, CategoryName, UnitPrice - combo.Price, Quantity, false),
+            new TicketAllocation(combo.EventId, combo.EventName, combo.TierId, CategoryName, combo.Price, Quantity, false)
+        ];
+    }
     public Money AddOnTotal => Money.Sum(AddOns.Select(a => a.Price));
     public Money LineTotal => AddOns.Count == 0
         ? UnitPrice.Times(Quantity)
@@ -66,6 +88,8 @@ public sealed class CartLine
     }
 
     internal void ReplaceAddOns(IReadOnlyList<CartAddOn> addOns) => AddOns = addOns;
+
+    internal void RefreshCombo(ComboPartner? combo) => Combo = combo;
 
     internal void RefreshOrigin(ConversionOrigin origin) => Origin = origin;
 }
@@ -127,9 +151,11 @@ public sealed class Cart
     public Money TotalAmount => Money.Sum(_items.Select(i => i.LineTotal).Concat(_orderAddOns.Select(a => a.Price)));
     public bool QualifiesForExpress => !IsEmpty && TotalAmount < ExpressLimit && _items.All(i => i.Kind != CartLineKind.SeasonPass);
     public bool RequiresMobileNumber => _items.SelectMany(i => i.AddOns).Concat(_orderAddOns).Any(a => a.RequiresMobileNumber);
-    public IReadOnlyList<int> EventIds => _items.Where(i => i.Kind == CartLineKind.EventTicket).Select(i => i.EventId).Distinct().ToList();
+    public IReadOnlyList<int> EventIds => Allocations().Select(a => a.EventId).Distinct().ToList();
     public IReadOnlyList<int> SeasonIds => _items.Where(i => i.Kind == CartLineKind.SeasonPass).Select(i => i.SeasonId).Distinct().ToList();
-    public bool HasRegularTicketsFor(int eventId) => _items.Any(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId && !i.IsConversion);
+    public bool HasRegularTicketsFor(int eventId) => Allocations().Any(a => a.EventId == eventId && !a.IsConversion);
+
+    public IReadOnlyList<TicketAllocation> Allocations() => _items.SelectMany(i => i.Allocations()).ToList();
 
     public CheckResult ConversionBlocker(int eventId, Guid cardUuid, int cap, int? eventRemaining)
     {
@@ -149,9 +175,9 @@ public sealed class Cart
         return CheckResult.Allow();
     }
 
-    public IReadOnlyList<TierDemand> EventDemand(int eventId) => _items
-        .Where(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId)
-        .Select(i => new TierDemand(i.TierId, i.Quantity, i.IsConversion))
+    public IReadOnlyList<TierDemand> EventDemand(int eventId) => Allocations()
+        .Where(a => a.EventId == eventId)
+        .Select(a => new TierDemand(a.TierId, a.Quantity, a.IsConversion))
         .ToList();
 
     public IReadOnlyList<TierDemand> PassDemand(int seasonId) => _items
@@ -159,18 +185,23 @@ public sealed class Cart
         .Select(i => new TierDemand(i.TierId, i.Quantity))
         .ToList();
 
-    public void AddEventTickets(int eventId, string eventName, int tierId, string categoryName, string standardCategoryName, Money unitPrice, int quantity)
+    public void AddEventTickets(int eventId, string eventName, int tierId, string categoryName, string standardCategoryName,
+        Money unitPrice, int quantity, ComboPartner? combo = null)
     {
         RequirePositive(quantity);
-        var existing = _items.FirstOrDefault(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId && i.TierId == tierId && !i.IsConversion);
+        if (combo is not null && (combo.EventId == eventId || combo.Price > unitPrice))
+            throw new DomainException("Der Partneranlass des Kombitickets ist nicht gültig.");
+        var existing = _items.FirstOrDefault(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId && i.TierId == tierId
+                                                  && !i.IsConversion && i.Combo?.EventId == combo?.EventId);
         if (existing is not null)
         {
             existing.Quantity = Math.Min(existing.Quantity + quantity, MaxQuantityPerLine);
             existing.Refresh(eventName, categoryName, standardCategoryName, unitPrice);
+            existing.RefreshCombo(combo);
             return;
         }
         _items.Add(new CartLine(CartLineKind.EventTicket, eventId, 0, eventName, tierId, categoryName, standardCategoryName,
-            unitPrice, Math.Min(quantity, MaxQuantityPerLine), [], null));
+            unitPrice, Math.Min(quantity, MaxQuantityPerLine), [], null, combo));
     }
 
     public void AddSeasonPasses(int seasonId, string seasonName, int tierId, string categoryName, string standardCategoryName,
@@ -248,9 +279,9 @@ public sealed class Cart
         _orderAddOns.RemoveAll(a => !seasonsWithPass.Contains(a.SeasonId));
     }
 
-    private int TicketsFor(int eventId) => _items
-        .Where(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId)
-        .Sum(i => i.Quantity);
+    private int TicketsFor(int eventId) => Allocations()
+        .Where(a => a.EventId == eventId)
+        .Sum(a => a.Quantity);
 
     private int ConversionsFor(int eventId, Guid cardUuid) => _items
         .Where(i => i.Kind == CartLineKind.EventTicket && i.EventId == eventId && i.Origin?.CardUuid == cardUuid)

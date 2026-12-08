@@ -1,39 +1,63 @@
 using NPoco;
 using RedAnts.Ticketing.Domain.Sales;
+using RedAnts.Ticketing.Features.Catalog;
 using RedAnts.Ticketing.Features.Catalog.Infrastructure;
 using Umbraco.Cms.Infrastructure.Scoping;
 
 namespace RedAnts.Ticketing.Features.Checkout.Infrastructure;
 
-public sealed class EventPricingReader(IScopeProvider scopeProvider) : IEventPricing
+public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReader events) : IEventPricing
 {
     public async Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId)
     {
-        using var scope = scopeProvider.CreateScope(autoComplete: true);
-
-        var parent = await scope.Database.FirstOrDefaultAsync<EventPriceRecord>("WHERE EventId = @0", eventId);
-        if (parent is null) return [];
-
-        var cats = await scope.Database.FetchAsync<EventPriceCategoryRecord>("WHERE EventPriceId = @0", parent.Id);
-        var tierIds = cats.Where(c => c.TierId is not null).Select(c => c.TierId!.Value).Distinct().ToList();
-        if (tierIds.Count == 0) return [];
-
-        var tiers = await scope.Database.FetchAsync<SeasonPriceTierRecord>("WHERE Id IN (@0)", tierIds);
-        var tierById = tiers.ToDictionary(t => t.Id);
-
-        var soldByTier = await SoldByTierAsync(scope.Database, eventId);
-        int? totalRemaining = parent.TotalSalesQuota is { } tq
-            ? Math.Max(0, tq - await SoldTotalAsync(scope.Database, eventId) - parent.Reserved) : null;
-
         var rows = new List<TierRow>();
-        foreach (var c in cats)
+        int? totalRemaining;
+
+        using (var scope = scopeProvider.CreateScope(autoComplete: true))
         {
-            if (c.TierId is not { } tid || !tierById.TryGetValue(tid, out var t)) continue;
-            rows.Add(new TierRow(tid, t.Name, t.PromoOfTierId, t.SortOrder, true,
-                c.SalePrice, c.Quota, null, ToDateOnly(c.AvailableUntil), soldByTier.GetValueOrDefault(tid) + c.Reserved,
-                t.MinAge, t.MaxAge));
+            var parent = await scope.Database.FirstOrDefaultAsync<EventPriceRecord>("WHERE EventId = @0", eventId);
+            if (parent is null) return [];
+
+            var cats = await scope.Database.FetchAsync<EventPriceCategoryRecord>("WHERE EventPriceId = @0", parent.Id);
+            var tierIds = cats.Where(c => c.TierId is not null).Select(c => c.TierId!.Value).Distinct().ToList();
+            if (tierIds.Count == 0) return [];
+
+            var tiers = await scope.Database.FetchAsync<SeasonPriceTierRecord>("WHERE Id IN (@0)", tierIds);
+            var tierById = tiers.ToDictionary(t => t.Id);
+
+            var soldByTier = await SoldByTierAsync(scope.Database, eventId);
+            totalRemaining = parent.TotalSalesQuota is { } tq
+                ? Math.Max(0, tq - await SoldTotalAsync(scope.Database, eventId) - parent.Reserved) : null;
+
+            foreach (var c in cats)
+            {
+                if (c.TierId is not { } tid || !tierById.TryGetValue(tid, out var t)) continue;
+                rows.Add(new TierRow(tid, t.Name, t.PromoOfTierId, t.SortOrder, true,
+                    c.SalePrice, c.Quota, null, ToDateOnly(c.AvailableUntil), soldByTier.GetValueOrDefault(tid) + c.Reserved,
+                    t.MinAge, t.MaxAge, c.PartnerEventId, null, c.PartnerPrice ?? 0m));
+            }
         }
-        return TierOffer.Resolve(rows, totalRemaining);
+
+        return TierOffer.Resolve(await WithPartnerNamesAsync(rows), totalRemaining);
+    }
+
+    private async Task<List<TierRow>> WithPartnerNamesAsync(List<TierRow> rows)
+    {
+        var partnerIds = rows.Where(r => r.PartnerEventId is > 0).Select(r => r.PartnerEventId!.Value).Distinct().ToList();
+        if (partnerIds.Count == 0) return rows;
+
+        var names = new Dictionary<int, string>();
+        foreach (var id in partnerIds)
+            if (await events.FindByIdAsync(id) is { } partner)
+                names[id] = partner.Name;
+
+        return rows
+            .Select(r => r.PartnerEventId is not { } id
+                ? r
+                : names.TryGetValue(id, out var name)
+                    ? r with { PartnerEventName = name }
+                    : r with { Offered = false })
+            .ToList();
     }
 
     public async Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId)

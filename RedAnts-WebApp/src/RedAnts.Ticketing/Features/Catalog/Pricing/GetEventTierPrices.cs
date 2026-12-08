@@ -1,6 +1,7 @@
 namespace RedAnts.Ticketing.Features.Catalog.Pricing;
 
-public sealed record EventTierPrice(int TierId, string Name, bool Offered, decimal Price, int? Quota, DateOnly? AvailableUntil);
+public sealed record EventTierPrice(int TierId, string Name, bool Offered, decimal Price, int? Quota, DateOnly? AvailableUntil,
+    int? PartnerEventId = null, decimal PartnerPrice = 0m);
 
 public static class GetEventTierPrices
 {

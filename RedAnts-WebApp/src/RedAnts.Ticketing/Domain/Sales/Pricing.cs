@@ -2,14 +2,21 @@ namespace RedAnts.Ticketing.Domain.Sales;
 
 public sealed class CategoryPrice
 {
+    public const string PartnerPriceNegative = "Der Anteil des Partneranlasses darf nicht negativ sein.";
+    public const string PartnerPriceAbovePrice = "Der Anteil des Partneranlasses darf den Kombipreis nicht übersteigen.";
+    public const string PartnerPriceWithoutPartner = "Ein Anteil für den Partneranlass braucht einen Partneranlass.";
+
     public TicketCategory Category { get; private set; }
     public int? TierId { get; private set; }
     public Money SalePrice { get; private set; }
     public int? Quota { get; private set; }
     public DateOnly? AvailableUntil { get; private set; }
     public int Reserved { get; private set; }
+    public int? PartnerEventId { get; private set; }
+    public Money PartnerPrice { get; private set; }
 
-    private CategoryPrice(TicketCategory category, int? tierId, Money salePrice, int? quota, DateOnly? availableUntil, int reserved)
+    private CategoryPrice(TicketCategory category, int? tierId, Money salePrice, int? quota, DateOnly? availableUntil,
+        int reserved, int? partnerEventId, Money partnerPrice)
     {
         Category = category;
         TierId = tierId;
@@ -17,19 +24,30 @@ public sealed class CategoryPrice
         Quota = quota;
         AvailableUntil = availableUntil;
         Reserved = reserved;
+        PartnerEventId = partnerEventId;
+        PartnerPrice = partnerPrice;
     }
 
     public static CategoryPrice Create(TicketCategory category, Money salePrice, int? quota,
-        DateOnly? availableUntil = null, int? tierId = null)
+        DateOnly? availableUntil = null, int? tierId = null, int? partnerEventId = null, decimal partnerPrice = 0m)
     {
         if (quota is < 0) throw new DomainException("Kontingent darf nicht negativ sein.");
-        return new CategoryPrice(category, tierId, Money.Chf(salePrice.Amount, "salePrice", "Verkaufspreis"),
-            quota, availableUntil, 0);
+        var price = Money.Chf(salePrice.Amount, "salePrice", "Verkaufspreis");
+        var partner = partnerEventId is > 0 ? partnerEventId : null;
+        if (partnerPrice < 0m) throw new DomainException(PartnerPriceNegative);
+        if (partnerPrice > price.Amount) throw new DomainException(PartnerPriceAbovePrice);
+        if (partner is null && partnerPrice > 0m) throw new DomainException(PartnerPriceWithoutPartner);
+        return new CategoryPrice(category, tierId, price, quota, availableUntil, 0,
+            partner, Money.Chf(partner is null ? 0m : partnerPrice, "partnerPrice", "Anteil Partneranlass"));
     }
 
     public static CategoryPrice FromPersistence(TicketCategory category, decimal salePrice, int? quota,
-        DateOnly? availableUntil = null, int? tierId = null, int reserved = 0) =>
-        new(category, tierId, Money.Stored(salePrice), quota, availableUntil, reserved);
+        DateOnly? availableUntil = null, int? tierId = null, int reserved = 0,
+        int? partnerEventId = null, decimal partnerPrice = 0m) =>
+        new(category, tierId, Money.Stored(salePrice), quota, availableUntil, reserved,
+            partnerEventId is > 0 ? partnerEventId : null, Money.Stored(partnerPrice));
+
+    public bool HasPartner => PartnerEventId is > 0;
 
     public bool IsOnSale(DateOnly today) => AvailableUntil is null || today <= AvailableUntil.Value;
 

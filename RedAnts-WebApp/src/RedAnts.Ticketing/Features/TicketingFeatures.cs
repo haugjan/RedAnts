@@ -167,6 +167,7 @@ public static class TicketingFeatures
     [
         typeof(CapacityReservation),
         typeof(CheckoutEligibility),
+        typeof(ComboResolution),
         typeof(OrderFulfillment),
         typeof(TicketScanning),
         typeof(WebTicketResolution)

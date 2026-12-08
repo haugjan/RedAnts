@@ -76,6 +76,20 @@ public class TicketingMigrationPlan : MigrationPlan
         To<AddTicketCustomName>("ticket-custom-name");
         To<AddTicketEmailIndexes>("ticket-email-indexes");
         To<AddTicketPrintOffset>("ticket-print-offset");
+        To<AddEventComboTiers>("event-combo-tiers");
+    }
+}
+
+public class AddEventComboTiers(IMigrationContext context) : AsyncMigrationBase(context)
+{
+    protected override Task MigrateAsync()
+    {
+        if (!TableExists("EventPriceCategories")) return Task.CompletedTask;
+        if (!ColumnExists("EventPriceCategories", "PartnerEventId"))
+            Alter.Table("EventPriceCategories").AddColumn("PartnerEventId").AsInt32().Nullable().Do();
+        if (!ColumnExists("EventPriceCategories", "PartnerPrice"))
+            Alter.Table("EventPriceCategories").AddColumn("PartnerPrice").AsDecimal(20, 2).Nullable().Do();
+        return Task.CompletedTask;
     }
 }
 

@@ -11,8 +11,13 @@ public sealed record AvailableTicketCategory(
     string? ActionText = null,
     decimal? OriginalPrice = null,
     int? MinAge = null,
-    int? MaxAge = null)
+    int? MaxAge = null,
+    int? PartnerEventId = null,
+    string? PartnerEventName = null,
+    decimal PartnerPrice = 0m)
 {
+    public bool IsCombo => PartnerEventId is > 0;
+
     public string? AgeText => (MinAge, MaxAge) switch
     {
         ({ } lo, { } hi) => $"{lo} bis {hi} Jahre",

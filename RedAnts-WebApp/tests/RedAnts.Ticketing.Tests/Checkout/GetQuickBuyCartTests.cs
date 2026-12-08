@@ -10,7 +10,8 @@ public class GetQuickBuyCartTests
     private const int EventId = 7;
 
     private static GetQuickBuyCart.Handler Handler(QuickBuyPricing pricing, bool conversionOnly = false) =>
-        new(pricing, new QuickBuyEvents(), new QuickBuyConversionRules(conversionOnly));
+        new(pricing, new QuickBuyEvents(), new QuickBuyConversionRules(conversionOnly),
+            new ComboResolution(new InMemoryEventPrices(), new QuickBuyEvents()));
 
     private static QuickBuyPricing Pricing() => new()
     {

@@ -95,7 +95,12 @@ internal sealed class InMemoryEventPrices : IEventPriceRepository
     public Task<EventPrice?> GetByEventAsync(int eventId) =>
         Task.FromResult(_prices.TryGetValue(eventId, out var price) ? Copy(price, price.Version) : null);
 
-    public Task<EventPrice> SaveAsync(EventPrice price) => throw new NotSupportedException();
+    public Task<EventPrice> SaveAsync(EventPrice price)
+    {
+        var stored = Copy(price, price.Version);
+        _prices[price.EventId] = stored;
+        return Task.FromResult(stored);
+    }
 
     public Task DeleteAsync(int eventPriceId) => throw new NotSupportedException();
 
@@ -115,7 +120,8 @@ internal sealed class InMemoryEventPrices : IEventPriceRepository
 
     private static EventPrice Copy(EventPrice price, int version) =>
         EventPrice.FromPersistence(price.Id, price.EventId, price.TotalSalesQuota, price.AdmissionQuota,
-            price.Categories.Select(c => CategoryPrice.FromPersistence(c.Category, c.SalePrice.Amount, c.Quota, c.AvailableUntil, c.TierId, c.Reserved)).ToList(),
+            price.Categories.Select(c => CategoryPrice.FromPersistence(c.Category, c.SalePrice.Amount, c.Quota, c.AvailableUntil,
+                c.TierId, c.Reserved, c.PartnerEventId, c.PartnerPrice.Amount)).ToList(),
             price.ConversionOnly, price.Reserved, version);
 }
 

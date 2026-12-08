@@ -11,7 +11,8 @@ public static class GetQuickBuyCart
 
     public sealed record Query(int EventId, IReadOnlyList<Line> Lines);
 
-    public sealed class Handler(IEventPricing pricing, IEventReader events, IEventConversionRuleReader conversionRules)
+    public sealed class Handler(IEventPricing pricing, IEventReader events, IEventConversionRuleReader conversionRules,
+        ComboResolution combos)
     {
         public async Task<Cart?> HandleAsync(Query query)
         {
@@ -35,8 +36,11 @@ public static class GetQuickBuyCart
                 if (available.Remaining is { } remaining) quantity = Math.Min(quantity, remaining);
                 if (quantity < 1) continue;
 
+                var combo = await combos.ResolveAsync(available);
+                if (combo is ComboResolution.Result.Blocked) continue;
+
                 cart.AddEventTickets(query.EventId, evt.Name, available.TierId, available.Name, available.StandardName(),
-                    Money.Of(available.Price), quantity);
+                    Money.Of(available.Price), quantity, (combo as ComboResolution.Result.Partner)?.Combo);
             }
 
             return cart.IsEmpty ? null : cart;

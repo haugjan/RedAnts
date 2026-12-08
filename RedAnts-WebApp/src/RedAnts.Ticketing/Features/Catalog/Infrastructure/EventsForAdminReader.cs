@@ -59,7 +59,8 @@ public sealed class EventsForAdminReader(
             byTier[c.TierId!.Value] = c;
 
         return tiers.Select(t => byTier.TryGetValue(t.Id, out var existing)
-                ? new EventTierPrice(t.Id, t.Name, true, decimal.Round(existing.SalePrice, 2), existing.Quota, ToDateOnly(existing.AvailableUntil))
+                ? new EventTierPrice(t.Id, t.Name, true, decimal.Round(existing.SalePrice, 2), existing.Quota,
+                    ToDateOnly(existing.AvailableUntil), existing.PartnerEventId, decimal.Round(existing.PartnerPrice ?? 0m, 2))
                 : new EventTierPrice(t.Id, t.Name, false, 0m, null, null))
             .ToList();
     }

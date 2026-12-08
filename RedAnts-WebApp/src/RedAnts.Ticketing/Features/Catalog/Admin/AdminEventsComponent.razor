@@ -177,12 +177,14 @@
             <h2 class="ta-modal-title">Preise &amp; Kontingente</h2>
             <p class="ta-modal-sub">@_pricingEvent.Name · @_pricingEvent.Date.ToString("dd.MM.yyyy")</p>
 
-            <div style="display:grid; grid-template-columns:1.5fr .7fr 1fr 1fr 1.2fr; gap:.4rem .75rem; align-items:center; margin-top:.5rem;">
+            <div style="display:grid; grid-template-columns:1.3fr .6fr .9fr .9fr 1.1fr 1.3fr .9fr; gap:.4rem .75rem; align-items:center; margin-top:.5rem;">
                 <span class="ta-label">Stufe</span>
                 <span class="ta-label" style="text-align:center;">Anbieten</span>
                 <span class="ta-label">Preis (CHF)</span>
                 <span class="ta-label">Kontingent</span>
                 <span class="ta-label">Verkauf bis</span>
+                <span class="ta-label">Kombi mit Anlass</span>
+                <span class="ta-label">Anteil (CHF)</span>
 
                 @foreach (var row in _priceRows)
                 {
@@ -193,9 +195,18 @@
                     <input type="number" min="0" step="0.01" class="ta-input" @bind="row.Price" @bind:after="() => row.Price = decimal.Round(row.Price, 2)" disabled="@(!row.Enabled)" />
                     <input type="number" min="0" step="1" class="ta-input" placeholder="∞" @bind="row.Quota" disabled="@(!row.Enabled)" />
                     <DateBox @bind-Value="row.AvailableUntil" Disabled="@(!row.Enabled)" />
+                    <select class="ta-select" @bind="row.PartnerEventId" disabled="@(!row.Enabled)">
+                        <option value="0">— kein Kombi —</option>
+                        @foreach (var candidate in PartnerCandidates())
+                        {
+                            <option value="@candidate.Id">@candidate.Name (@candidate.Date.ToString("dd.MM.yyyy"))</option>
+                        }
+                    </select>
+                    <input type="number" min="0" step="0.01" class="ta-input" @bind="row.PartnerPrice" @bind:after="() => row.PartnerPrice = decimal.Round(row.PartnerPrice, 2)" disabled="@(!row.Enabled || row.PartnerEventId == 0)" />
                 }
             </div>
             <p class="ta-field-hint">„Anbieten" abwählen entfernt die Kategorie aus dem Verkauf. Kontingent leer = für diese Kategorie unbegrenzt; das Totalkontingent des Anlasses zählt trotzdem. „Verkauf bis" leer = kein Enddatum; sonst ist die Kategorie nach diesem Tag nicht mehr verkäuflich. Massgebend ist, was zuerst erreicht wird: Kontingent oder Datum.</p>
+            <p class="ta-field-hint">„Kombi mit Anlass": Ein Kauf dieser Stufe löst zusätzlich ein Ticket für den gewählten Anlass. Der Preis oben ist der Gesamtpreis des Kombitickets, „Anteil" der Betrag, der dem Partneranlass gutgeschrieben wird (0 = ganzer Umsatz auf diesem Anlass). Der Partneranlass muss dieselbe Preisstufe anbieten; beide Kontingente werden geprüft, und der Käufer erhält zwei Tickets mit je eigenem QR-Code. Die Kombi wird nur auf einer der beiden Seiten konfiguriert.</p>
 
             @if (_pricingError is not null)
             {
@@ -520,6 +531,8 @@
         public decimal Price { get; set; }
         public int? Quota { get; set; }
         public DateOnly? AvailableUntil { get; set; }
+        public int PartnerEventId { get; set; }
+        public decimal PartnerPrice { get; set; }
     }
 
     private EventForAdmin? _pricingEvent;
@@ -532,9 +545,17 @@
         _pricingEvent = e;
         _pricingError = null;
         _priceRows = (await EventTierPrices.HandleAsync(new GetEventTierPrices.Query(e.Id)))
-            .Select(t => new CategoryRow { TierId = t.TierId, Name = t.Name, Enabled = t.Offered, Price = t.Price, Quota = t.Quota, AvailableUntil = t.AvailableUntil })
+            .Select(t => new CategoryRow
+            {
+                TierId = t.TierId, Name = t.Name, Enabled = t.Offered, Price = t.Price, Quota = t.Quota,
+                AvailableUntil = t.AvailableUntil, PartnerEventId = t.PartnerEventId ?? 0, PartnerPrice = t.PartnerPrice
+            })
             .ToList();
     }
+
+    private IEnumerable<EventForAdmin> PartnerCandidates() => _events
+        .Where(e => _pricingEvent is null || e.Id != _pricingEvent.Id)
+        .OrderBy(e => e.Date);
 
     private void CancelPricing() { _pricingEvent = null; _pricingError = null; }
 
@@ -547,7 +568,8 @@
         {
             var categories = _priceRows
                 .Where(r => r.Enabled)
-                .Select(r => new EventCategoryPriceInput(r.TierId, r.Price, r.Quota, r.AvailableUntil))
+                .Select(r => new EventCategoryPriceInput(r.TierId, r.Price, r.Quota, r.AvailableUntil,
+                    r.PartnerEventId > 0 ? r.PartnerEventId : null, r.PartnerEventId > 0 ? r.PartnerPrice : 0m))
                 .ToList();
             await SetPricing.HandleAsync(new SetEventPricing.Command(_pricingEvent.Id, categories));
             _pricingEvent = null;

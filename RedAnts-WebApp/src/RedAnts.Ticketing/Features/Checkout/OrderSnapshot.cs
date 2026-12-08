@@ -30,8 +30,7 @@ public sealed record OrderSnapshot(
     public static OrderSnapshot FromCart(Cart cart, bool subscribeNewsletter, CheckoutSource source)
     {
         var items = cart.Items
-            .Select(i => new OrderSnapshotItem((int)i.Kind, i.EventId, i.SeasonId, i.TierId, i.UnitPrice.Amount, i.Quantity, i.EventName, i.CategoryName,
-                i.Origin is { } o ? (int)o.CardType : null, i.Origin?.CardUuid.ToString(), i.Origin?.Category ?? 0))
+            .SelectMany(ToItems)
             .ToList();
         var addOns = cart.Items
             .Where(i => i.Kind == CartLineKind.SeasonPass && i.AddOns.Count > 0)
@@ -39,6 +38,17 @@ public sealed record OrderSnapshot(
             .Concat(cart.OrderAddOns.Select(a => new OrderSnapshotAddOn(a.Id, a.SeasonId, a.SeasonName, 0, "", a.Label, a.Price.Amount, 1)))
             .ToList();
         return new OrderSnapshot(items, addOns, subscribeNewsletter, source.ToString());
+    }
+
+    private static IEnumerable<OrderSnapshotItem> ToItems(CartLine line)
+    {
+        if (line.Kind == CartLineKind.SeasonPass)
+            return [new OrderSnapshotItem((int)line.Kind, line.EventId, line.SeasonId, line.TierId, line.UnitPrice.Amount,
+                line.Quantity, line.EventName, line.CategoryName)];
+
+        return line.Allocations().Select(a => new OrderSnapshotItem((int)line.Kind, a.EventId, line.SeasonId, a.TierId,
+            a.UnitPrice.Amount, a.Quantity, a.EventName, a.CategoryName,
+            line.Origin is { } o ? (int)o.CardType : null, line.Origin?.CardUuid.ToString(), line.Origin?.Category ?? 0));
     }
 
     [JsonIgnore] public IReadOnlyList<int> EventIds => Items.Where(i => !i.IsSeasonPass).Select(i => i.EventId).Distinct().ToList();
