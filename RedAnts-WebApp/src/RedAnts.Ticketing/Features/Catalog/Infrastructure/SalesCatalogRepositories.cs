@@ -251,7 +251,7 @@ internal sealed record TierRow(
     int TierId, string Name, int? PromoOfTierId, int SortOrder,
     bool Offered, decimal Price, int? Quota, DateOnly? AvailableFrom, DateOnly? AvailableUntil, int Sold,
     int? MinAge = null, int? MaxAge = null,
-    int? PartnerEventId = null, string? PartnerEventName = null, decimal PartnerPrice = 0m);
+    int? PartnerEventId = null, decimal PartnerPrice = 0m);
 
 internal static class TierOffer
 {
@@ -296,7 +296,6 @@ internal static class TierOffer
             MinAge = r.MinAge,
             MaxAge = r.MaxAge,
             PartnerEventId = r.PartnerEventId,
-            PartnerEventName = r.PartnerEventName,
             PartnerPrice = r.PartnerPrice
         };
     }
