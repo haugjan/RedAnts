@@ -57,9 +57,9 @@ public sealed class CartController(
 
     [HttpPost("/cart/add")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Add(int eventId, int tierId, int quantity, string? returnUrl)
+    public async Task<IActionResult> Add(int eventId, int tierId, int quantity, string? returnUrl, int? offerEventId)
     {
-        var result = await addEventTickets.HandleAsync(new AddEventTicketsToCart.Command(eventId, tierId, quantity));
+        var result = await addEventTickets.HandleAsync(new AddEventTicketsToCart.Command(eventId, tierId, quantity, offerEventId));
         if (!IsFetchRequest()) return RedirectBack(returnUrl);
 
         if (result.Message is { } message)

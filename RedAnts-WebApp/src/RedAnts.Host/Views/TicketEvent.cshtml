@@ -87,6 +87,18 @@
         .evt-cat__age { font-weight: 400; font-size: .85rem; color: #666; }
         .evt-cat__price { color: var(--ink-light); margin-left: 0.5rem; font-weight: 400; }
         .evt-cat__note { display: block; font-size: 0.8rem; color: var(--ink-light); margin-top: 0.15rem; }
+        .evt-cat__combo {
+            display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+            margin-top: .45rem; padding: .5rem .7rem;
+            background: rgba(200,16,46,.07); border-left: 4px solid var(--red); border-radius: 0 6px 6px 0;
+        }
+        .evt-cat__combo-tag {
+            background: var(--red); color: #fff; border-radius: 999px; padding: .15rem .6rem;
+            font-family: var(--display); font-size: .74rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .06em;
+        }
+        .evt-cat__combo-text { font-size: .95rem; color: var(--ink); }
+        .evt-cat__combo-text strong { font-weight: 700; }
         .evt-cat form { display: flex; align-items: center; gap: 0.5rem; }
         .evt-cat input[type=number] {
             width: 4.5rem; padding: 0.45rem; border: 1px solid #ccc; border-radius: 4px; font: inherit;
@@ -210,7 +222,10 @@ else
                                 {<span class="evt-cat__age"> (@ageText)</span>}</span>
                                 @if (cat.PartnerEventName is { Length: > 0 } partnerName)
                                 {
-                                    <span class="evt-cat__note">Kombiticket: gilt auch für @partnerName</span>
+                                    <span class="evt-cat__combo">
+                                        <span class="evt-cat__combo-tag">Kombiticket</span>
+                                        <span class="evt-cat__combo-text">gilt auch für <strong>@partnerName</strong></span>
+                                    </span>
                                 }
                                 @if (cat.OriginalPrice is { } orig)
                                 {
@@ -235,6 +250,10 @@ else
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="eventId" value="@evt.Id" />
                                     <input type="hidden" name="tierId" value="@cat.TierId" />
+                                    @if (cat.OfferEventId is { } offerEventId)
+                                    {
+                                        <input type="hidden" name="offerEventId" value="@offerEventId" />
+                                    }
                                     <input type="hidden" name="returnUrl" value="@returnUrl" />
                                     <input type="number" name="quantity" value="1" min="1" aria-label="Menge" />
                                     <button type="submit" class="evt-addbtn">In den Warenkorb</button>

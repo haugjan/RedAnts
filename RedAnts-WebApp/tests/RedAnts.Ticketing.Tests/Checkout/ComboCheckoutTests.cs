@@ -120,6 +120,27 @@ public class ComboCheckoutTests
     }
 
     [Fact]
+    public async Task Buying_the_combo_from_the_partner_page_books_the_same_two_events()
+    {
+        var cart = new InMemoryCart();
+        var prices = new InMemoryEventPrices();
+        prices.Seed(PriceRow(EventB, 20m));
+
+        var result = await Handler(cart, prices, ComboOffer(partnerPrice: 5m))
+            .HandleAsync(new AddEventTicketsToCart.Command(EventB, Tier, 1, OfferEventId: EventA));
+
+        Assert.True(result.Added);
+        var line = Assert.Single(result.Cart.Items);
+        Assert.Equal(EventA, line.EventId);
+        Assert.Equal(EventB, line.Combo!.EventId);
+        Assert.Equal(10m, result.Cart.TotalAmount.Amount);
+
+        var allocations = result.Cart.Allocations();
+        Assert.Equal(5m, allocations.Single(a => a.EventId == EventA).UnitPrice.Amount);
+        Assert.Equal(5m, allocations.Single(a => a.EventId == EventB).UnitPrice.Amount);
+    }
+
+    [Fact]
     public async Task A_tier_without_a_partner_stays_a_plain_ticket()
     {
         var cart = new InMemoryCart();

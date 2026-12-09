@@ -13,7 +13,14 @@ internal static class SaleOffers
 
     public static UpcomingEvent ToUpcoming(Event e, string? venueName, string? url, IReadOnlyList<AvailableTicketCategory> categories) =>
         new(e.Id, e.Name, e.Date, e.StartTime, e.TimeUnknown, venueName, e.ImageUrl, e.HomeTeamLogoUrl, e.AwayTeamLogoUrl, url,
-            Buyable(categories), SoldOut(categories));
+            Buyable(categories), SoldOut(categories), false, ComboWith(categories));
+
+    public static string? ComboWith(IReadOnlyList<AvailableTicketCategory> categories) =>
+        categories
+            .Where(c => c.Available && c.PartnerEventName is { Length: > 0 })
+            .Select(c => c.PartnerEventName!)
+            .Distinct()
+            .FirstOrDefault();
 }
 
 internal sealed class VenueNames(IVenueReader venues)
