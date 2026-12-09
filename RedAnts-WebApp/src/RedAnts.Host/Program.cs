@@ -632,7 +632,9 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
     {
-        if (context.Context.Request.Path.StartsWithSegments("/_content/RedAnts.Show/show/icons"))
+        var path = context.Context.Request.Path;
+        if (path.StartsWithSegments("/_content/RedAnts.Show/show/icons")
+            || path.Value?.Contains("/App_Plugins/", StringComparison.OrdinalIgnoreCase) == true)
             context.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
     },
 });
