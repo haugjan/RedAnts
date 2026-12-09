@@ -1,4 +1,5 @@
 using NPoco;
+using RedAnts.Ticketing.Domain;
 using RedAnts.Ticketing.Domain.Sales;
 using RedAnts.Ticketing.Features.Catalog;
 using RedAnts.Ticketing.Features.Catalog.Infrastructure;
@@ -9,6 +10,35 @@ namespace RedAnts.Ticketing.Features.Checkout.Infrastructure;
 public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReader events) : IEventPricing
 {
     public async Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId)
+    {
+        var own = await GetOwnAsync(eventId);
+        var mirrored = await GetMirroredAsync(eventId);
+        return mirrored.Count == 0 ? own : [.. own, .. mirrored];
+    }
+
+    private async Task<IReadOnlyList<AvailableTicketCategory>> GetMirroredAsync(int eventId)
+    {
+        var mirrored = new List<AvailableTicketCategory>();
+        foreach (var ownerId in await OwningEventIdsAsync(eventId))
+        {
+            if (await events.FindByIdAsync(ownerId) is not { Status: EventStatus.Open } owner) continue;
+            foreach (var offer in await GetOwnAsync(ownerId))
+                if (offer.PartnerEventId == eventId)
+                    mirrored.Add(offer with { PartnerEventName = owner.Name, OfferEventId = ownerId });
+        }
+        return mirrored;
+    }
+
+    private async Task<IReadOnlyList<int>> OwningEventIdsAsync(int eventId)
+    {
+        using var scope = scopeProvider.CreateScope(autoComplete: true);
+        return await scope.Database.FetchAsync<int>(
+            "SELECT DISTINCT p.EventId FROM EventPrices p " +
+            "INNER JOIN EventPriceCategories c ON c.EventPriceId = p.Id " +
+            "WHERE c.PartnerEventId = @0 AND p.EventId <> @0", eventId);
+    }
+
+    private async Task<IReadOnlyList<AvailableTicketCategory>> GetOwnAsync(int eventId)
     {
         var rows = new List<TierRow>();
         int? totalRemaining;
@@ -60,10 +90,12 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
             .ToList();
     }
 
-    public async Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId)
+    public async Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId, int? offerEventId = null)
     {
-        var all = await GetAvailableAsync(eventId);
-        return all.FirstOrDefault(c => c.TierId == tierId);
+        if (offerEventId is { } ownerId && ownerId != eventId)
+            return (await GetOwnAsync(ownerId)).FirstOrDefault(c => c.TierId == tierId && c.PartnerEventId == eventId);
+
+        return (await GetOwnAsync(eventId)).FirstOrDefault(c => c.TierId == tierId);
     }
 
     public async Task<string?> CheckCapacityAsync(IReadOnlyList<TicketDemand> demand)

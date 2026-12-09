@@ -411,7 +411,7 @@ Enum integer values (order defines the stored number):
 
 Availability for sale is resolved by `EventPricingReader`: a category is sold out once its own `Quota`, or the event's `TotalSalesQuota`, is reached by the valid `EventTickets` already issued. `AdmissionQuota` caps the number of admitted persons (tickets plus free entries).
 
-A **combo ticket** is a price row with a `PartnerEventId`: buying it issues one `EventTickets` row per event, so admission, PDF/QR delivery and the per-event statistics stay untouched. `SalePrice` is what the buyer pays for both games, `PartnerPrice` the share booked on the partner event's ticket (0 keeps the whole revenue on the event that offers the combo). The partner event must offer the same tier; both quotas are reserved, and the combo is configured on one of the two events only.
+A **combo ticket** is a price row with a `PartnerEventId`: buying it issues one `EventTickets` row per event, so admission, PDF/QR delivery and the per-event statistics stay untouched. `SalePrice` is what the buyer pays for both games, `PartnerPrice` the share booked on the partner event's ticket (0 keeps the whole revenue on the event that offers the combo). The partner event must offer the same tier; both quotas are reserved. The combo is configured on one of the two events only, yet it is advertised and sold on both event pages and teased in the event list on the ticketing home.
 
 ## Documentation
 

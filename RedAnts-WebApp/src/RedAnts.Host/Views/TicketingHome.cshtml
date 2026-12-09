@@ -108,6 +108,10 @@
                                     <span class="event-item-venue">
                                         @if (!string.IsNullOrEmpty(evt.VenueName)) { <text>@evt.VenueName</text> }
                                     </span>
+                                    @if (!string.IsNullOrEmpty(evt.ComboWith))
+                                    {
+                                        <span class="event-item-combo">Kombiticket mit @evt.ComboWith</span>
+                                    }
                                 </span>
                                 <span class="event-item-cta @(soldOut ? "event-item-cta--soldout" : "") @(away ? "event-item-cta--away" : "")">@(away ? "Auswärtsspiel" : soldOut ? "Ausverkauft" : "Zu den Tickets →")</span>
                             </a>
@@ -144,6 +148,12 @@
     .event-item-name { font-family: 'Oswald', sans-serif; font-size: 1.5rem; line-height: 1.1; color: #101010; letter-spacing: .5px; }
     .pass-teaser-age { font-family: 'Oswald', sans-serif; font-size: 1rem; color: #666; letter-spacing: .3px; }
     .event-item-venue { font-size: .9rem; color: #666; }
+    .event-item-combo {
+        align-self: flex-start; margin-top: .35rem; padding: .2rem .55rem;
+        background: #C8102E; color: #fff; border-radius: 999px;
+        font-family: 'Oswald', sans-serif; font-size: .78rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: .4px;
+    }
     .event-item-cta { flex: 0 0 auto; font-weight: 700; color: #C8102E; white-space: nowrap; }
     .event-item-link--soldout { cursor: default; }
     .event-item-link--soldout:hover { background: none; box-shadow: none; border-bottom-color: #eee; border-radius: 0; }

@@ -14,9 +14,12 @@ public sealed record AvailableTicketCategory(
     int? MaxAge = null,
     int? PartnerEventId = null,
     string? PartnerEventName = null,
-    decimal PartnerPrice = 0m)
+    decimal PartnerPrice = 0m,
+    int? OfferEventId = null)
 {
     public bool IsCombo => PartnerEventId is > 0;
+
+    public bool IsMirroredCombo => OfferEventId is > 0;
 
     public string? AgeText => (MinAge, MaxAge) switch
     {
@@ -32,6 +35,6 @@ public sealed record TicketDemand(int EventId, int TierId, int Quantity, bool Is
 public interface IEventPricing
 {
     Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId);
-    Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId);
+    Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId, int? offerEventId = null);
     Task<string?> CheckCapacityAsync(IReadOnlyList<TicketDemand> demand);
 }

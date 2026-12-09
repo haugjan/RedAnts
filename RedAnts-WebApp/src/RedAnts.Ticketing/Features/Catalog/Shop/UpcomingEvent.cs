@@ -13,4 +13,5 @@ public sealed record UpcomingEvent(
     string? Url,
     bool Buyable,
     bool SoldOut,
-    bool IsAway = false);
+    bool IsAway = false,
+    string? ComboWith = null);

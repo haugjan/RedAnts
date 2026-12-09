@@ -122,8 +122,10 @@ internal sealed class QuickBuyPricing : IEventPricing
     public Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId) =>
         Task.FromResult<IReadOnlyList<AvailableTicketCategory>>(Categories);
 
-    public Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId) =>
-        Task.FromResult(Categories.FirstOrDefault(c => c.TierId == tierId));
+    public Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId, int? offerEventId = null) =>
+        Task.FromResult(offerEventId is { } owner && owner != eventId
+            ? Categories.FirstOrDefault(c => c.TierId == tierId && c.PartnerEventId == eventId)
+            : Categories.FirstOrDefault(c => c.TierId == tierId));
 
     public Task<string?> CheckCapacityAsync(IReadOnlyList<TicketDemand> demand) => Task.FromResult<string?>(null);
 }
