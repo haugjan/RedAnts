@@ -1,9 +1,8 @@
-// Backoffice dashboard element for the "Ticketing" section.
-// A bare custom element that embeds the Blazor admin app in an iframe, isolating it from the
-// backoffice styles/DOM. The admin tabs are in-app state inside the Blazor app. Mirrors the
-// Sporthalle pattern.
-class TicketingAdminView extends HTMLElement {
+import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
+
+export default class TicketingAdminView extends UmbElementMixin(HTMLElement) {
   connectedCallback() {
+    super.connectedCallback();
     this.style.cssText = 'display:block;width:100%;height:100%;';
     const iframe = document.createElement('iframe');
     iframe.src = '/admin/ticketing';
@@ -13,6 +12,7 @@ class TicketingAdminView extends HTMLElement {
   }
 
   disconnectedCallback() {
+    super.disconnectedCallback();
     this.innerHTML = '';
   }
 }
