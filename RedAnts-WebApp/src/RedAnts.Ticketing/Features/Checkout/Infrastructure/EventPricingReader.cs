@@ -7,8 +7,10 @@ using Umbraco.Cms.Infrastructure.Scoping;
 
 namespace RedAnts.Ticketing.Features.Checkout.Infrastructure;
 
-public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReader events) : IEventPricing
+public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReader events, IContentUrls urls) : IEventPricing
 {
+    private sealed record PartnerEvent(string Name, DateOnly Date, string? Url);
+
     public async Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId)
     {
         var mirrored = await GetMirroredAsync(eventId);
@@ -24,9 +26,16 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
         foreach (var ownerId in await OwningEventIdsAsync(eventId))
         {
             if (await events.FindByIdAsync(ownerId) is not { Status: EventStatus.Open } owner) continue;
+            var ownerUrl = urls.GetUrl(ownerId);
             foreach (var offer in await GetOwnAsync(ownerId))
                 if (offer.PartnerEventId == eventId)
-                    mirrored.Add(offer with { PartnerEventName = owner.Name, OfferEventId = ownerId });
+                    mirrored.Add(offer with
+                    {
+                        PartnerEventName = owner.Name,
+                        PartnerEventDate = owner.Date,
+                        PartnerEventUrl = string.IsNullOrEmpty(ownerUrl) ? null : ownerUrl,
+                        OfferEventId = ownerId
+                    });
         }
         return mirrored;
     }
@@ -67,30 +76,32 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
                 if (replacedTierIds is not null && (replacedTierIds.Contains(tid) || (t.PromoOfTierId is { } b && replacedTierIds.Contains(b)))) continue;
                 rows.Add(new TierRow(tid, t.Name, t.PromoOfTierId, t.SortOrder, true,
                     c.SalePrice, c.Quota, null, ToDateOnly(c.AvailableUntil), soldByTier.GetValueOrDefault(tid) + c.Reserved,
-                    t.MinAge, t.MaxAge, c.PartnerEventId, null, c.PartnerPrice ?? 0m));
+                    t.MinAge, t.MaxAge, c.PartnerEventId, c.PartnerPrice ?? 0m));
             }
         }
 
-        return TierOffer.Resolve(await WithPartnerNamesAsync(rows), totalRemaining);
+        var partners = await PartnerEventsAsync(rows);
+        var offered = rows
+            .Select(r => r.PartnerEventId is { } id && !partners.ContainsKey(id) ? r with { Offered = false } : r)
+            .ToList();
+
+        return TierOffer.Resolve(offered, totalRemaining)
+            .Select(c => c.PartnerEventId is { } id && partners.TryGetValue(id, out var p)
+                ? c with { PartnerEventName = p.Name, PartnerEventDate = p.Date, PartnerEventUrl = p.Url }
+                : c)
+            .ToList();
     }
 
-    private async Task<List<TierRow>> WithPartnerNamesAsync(List<TierRow> rows)
+    private async Task<Dictionary<int, PartnerEvent>> PartnerEventsAsync(List<TierRow> rows)
     {
-        var partnerIds = rows.Where(r => r.PartnerEventId is > 0).Select(r => r.PartnerEventId!.Value).Distinct().ToList();
-        if (partnerIds.Count == 0) return rows;
-
-        var names = new Dictionary<int, string>();
-        foreach (var id in partnerIds)
+        var partners = new Dictionary<int, PartnerEvent>();
+        foreach (var id in rows.Where(r => r.PartnerEventId is > 0).Select(r => r.PartnerEventId!.Value).Distinct())
             if (await events.FindByIdAsync(id) is { } partner)
-                names[id] = partner.Name;
-
-        return rows
-            .Select(r => r.PartnerEventId is not { } id
-                ? r
-                : names.TryGetValue(id, out var name)
-                    ? r with { PartnerEventName = name }
-                    : r with { Offered = false })
-            .ToList();
+            {
+                var url = urls.GetUrl(id);
+                partners[id] = new PartnerEvent(partner.Name, partner.Date, string.IsNullOrEmpty(url) ? null : url);
+            }
+        return partners;
     }
 
     public async Task<AvailableTicketCategory?> FindAvailableByTierAsync(int eventId, int tierId, int? offerEventId = null)

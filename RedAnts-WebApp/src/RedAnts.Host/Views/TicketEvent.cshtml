@@ -99,6 +99,10 @@
         }
         .evt-cat__combo-text { font-size: .95rem; color: var(--ink); }
         .evt-cat__combo-text strong { font-weight: 700; }
+        .evt-cat__combo-link { color: var(--red); font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
+        .evt-cat__combo-link:hover { color: var(--red-dark); }
+        .evt-cat__combo-date { color: var(--ink-light); }
+        .evt-cat__combo-date::before { content: "· "; }
         .evt-cat form { display: flex; align-items: center; gap: 0.5rem; }
         .evt-cat input[type=number] {
             width: 4.5rem; padding: 0.45rem; border: 1px solid #ccc; border-radius: 4px; font: inherit;
@@ -224,7 +228,21 @@ else
                                 {
                                     <span class="evt-cat__combo">
                                         <span class="evt-cat__combo-tag">Kombiticket</span>
-                                        <span class="evt-cat__combo-text">gilt auch für <strong>@partnerName</strong></span>
+                                        <span class="evt-cat__combo-text">
+                                            gilt auch für
+                                            @if (cat.PartnerEventUrl is { Length: > 0 } partnerUrl)
+                                            {
+                                                <a class="evt-cat__combo-link" href="@partnerUrl">@partnerName</a>
+                                            }
+                                            else
+                                            {
+                                                <strong>@partnerName</strong>
+                                            }
+                                            @if (cat.PartnerEventDate is { } partnerDate)
+                                            {
+                                                <span class="evt-cat__combo-date">@partnerDate.ToString("dddd, dd.MM.yyyy", culture)</span>
+                                            }
+                                        </span>
                                     </span>
                                 }
                                 @if (cat.OriginalPrice is { } orig)

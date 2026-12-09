@@ -15,7 +15,9 @@ public sealed record AvailableTicketCategory(
     int? PartnerEventId = null,
     string? PartnerEventName = null,
     decimal PartnerPrice = 0m,
-    int? OfferEventId = null)
+    int? OfferEventId = null,
+    DateOnly? PartnerEventDate = null,
+    string? PartnerEventUrl = null)
 {
     public bool IsCombo => PartnerEventId is > 0;
 
