@@ -34,10 +34,10 @@ public interface IFlexTicketBundleRepository
     Task<bool> ReferenceExistsAsync(int seasonId, string reference);
 
     Task<int> CreateAsync(int seasonId, TicketCategory category, string reference, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null);
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m);
 
     Task<int> AddTicketsAsync(int bundleId, TicketCategory category, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null);
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m);
 
     Task<int> CreateEmptyAsync(int seasonId, TicketCategory category, string reference,
         string? createdByName = null, string? createdByEmail = null);

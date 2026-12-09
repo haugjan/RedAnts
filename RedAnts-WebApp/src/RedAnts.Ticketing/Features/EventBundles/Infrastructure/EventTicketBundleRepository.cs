@@ -17,7 +17,7 @@ public sealed class EventTicketBundleRepository(IScopeProvider scopeProvider) : 
     }
 
     public async Task<int> CreateAsync(int eventId, TicketCategory category, string reference, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
         if (quantity < 1) throw new DomainException("Die Anzahl muss mindestens 1 sein.");
         if (quantity > MaxBundleSize) throw new DomainException($"Die Anzahl darf höchstens {MaxBundleSize} sein.");
@@ -45,7 +45,8 @@ public sealed class EventTicketBundleRepository(IScopeProvider scopeProvider) : 
 
         for (var i = 0; i < quantity; i++)
         {
-            var ticket = EventTicket.CreateForBundle(eventId, category, record.Id, bundle.CreatedByName, bundle.CreatedByEmail, orderId: orderId);
+            var ticket = EventTicket.CreateForBundle(eventId, category, record.Id, bundle.CreatedByName, bundle.CreatedByEmail,
+                orderId: orderId, price: unitPrice);
             var uuid = await TicketCode.AllocateAsync(db, ticket.Uuid);
             await db.InsertAsync(new EventTicketRecord
             {

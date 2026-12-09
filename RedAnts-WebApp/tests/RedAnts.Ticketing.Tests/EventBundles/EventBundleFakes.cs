@@ -7,15 +7,15 @@ namespace RedAnts.Ticketing.Tests.EventBundles;
 internal sealed class RecordingEventTicketBundles : IEventTicketBundleRepository
 {
     public HashSet<string> Existing { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<(int EventId, TicketCategory Category, string Reference, int Quantity, int? OrderId)> Created { get; } = [];
+    public List<(int EventId, TicketCategory Category, string Reference, int Quantity, int? OrderId, decimal UnitPrice)> Created { get; } = [];
     public List<(int EventId, string DefaultBundle)> Imports { get; } = [];
 
     public Task<bool> ReferenceExistsAsync(int eventId, string reference) => Task.FromResult(Existing.Contains(reference));
 
     public Task<int> CreateAsync(int eventId, TicketCategory category, string reference, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
-        Created.Add((eventId, category, reference, quantity, orderId));
+        Created.Add((eventId, category, reference, quantity, orderId, unitPrice));
         return Task.FromResult(Created.Count);
     }
 

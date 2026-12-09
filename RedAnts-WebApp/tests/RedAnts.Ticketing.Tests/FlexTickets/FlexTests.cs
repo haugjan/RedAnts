@@ -47,6 +47,23 @@ public class FlexTests
     }
 
     [Fact]
+    public async Task A_bundle_and_added_tickets_carry_the_price_per_ticket()
+    {
+        var bundles = new RecordingFlexBundles();
+
+        await new CreateFlexBundle.Handler(bundles).HandleAsync(
+            new CreateFlexBundle.Command(SeasonId, TicketCategory.Adult, "Sponsor", 4, "admin", null, 9, 25m));
+        await new AddFlexTickets.Handler(bundles).HandleAsync(
+            new AddFlexTickets.Command(1, TicketCategory.Adult, 2, "admin", null, 9, 25m));
+        var negative = await Assert.ThrowsAsync<DomainException>(() => new CreateFlexBundle.Handler(bundles).HandleAsync(
+            new CreateFlexBundle.Command(SeasonId, TicketCategory.Adult, "Minus", 1, "admin", null, 9, -5m)));
+
+        Assert.Equal(25m, Assert.Single(bundles.Created).UnitPrice);
+        Assert.Equal(25m, Assert.Single(bundles.AddedPrices));
+        Assert.Equal("Der Preis darf nicht negativ sein.", negative.Message);
+    }
+
+    [Fact]
     public async Task Add_tickets_rejects_a_quantity_below_one()
     {
         var bundles = new RecordingFlexBundles();

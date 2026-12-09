@@ -37,4 +37,18 @@ public class EventBundleTests
         Assert.Equal(("Sponsor B", 3, 42), (created.Reference, created.Quantity, created.OrderId));
         Assert.Equal(1, bundleId);
     }
+
+    [Fact]
+    public async Task Bundle_creation_hands_the_price_per_ticket_down_and_rejects_a_negative_one()
+    {
+        var bundles = new RecordingEventTicketBundles();
+        var handler = new CreateEventTicketBundle.Handler(bundles);
+
+        await handler.HandleAsync(new CreateEventTicketBundle.Command(EventId, TicketCategory.Adult, "Sponsor C", 4, null, null, 7, 12.50m));
+        var negative = await Assert.ThrowsAsync<DomainException>(() => handler.HandleAsync(
+            new CreateEventTicketBundle.Command(EventId, TicketCategory.Adult, "Sponsor D", 4, null, null, 7, -1m)));
+
+        Assert.Equal(12.50m, Assert.Single(bundles.Created).UnitPrice);
+        Assert.Equal("Der Preis darf nicht negativ sein.", negative.Message);
+    }
 }

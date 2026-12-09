@@ -56,11 +56,13 @@ public sealed class EventTicket
     }
 
     public static EventTicket CreateForBundle(int eventId, TicketCategory category, int bundleId,
-        string? createdByName = null, string? createdByEmail = null, int? tierId = null, int? orderId = null, TimeProvider? time = null)
+        string? createdByName = null, string? createdByEmail = null, int? tierId = null, int? orderId = null,
+        decimal price = 0m, TimeProvider? time = null)
     {
         if (eventId <= 0) throw new DomainException("Ein Anlass muss zugewiesen sein.");
         if (bundleId <= 0) throw new DomainException("Ein Bundle muss zugewiesen sein.");
-        return new EventTicket(0, Guid.NewGuid(), eventId, category, tierId, 0m, orderId,
+        if (price < 0) throw new DomainException("Preis darf nicht negativ sein.");
+        return new EventTicket(0, Guid.NewGuid(), eventId, category, tierId, decimal.Round(price, 2), orderId,
             TicketStatus.Valid, SwissTime.TimestampOf(time), false, null, Clean(createdByName), Clean(createdByEmail),
             bundleId, null, null, null);
     }

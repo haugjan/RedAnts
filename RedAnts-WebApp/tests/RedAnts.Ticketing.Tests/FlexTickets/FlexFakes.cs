@@ -11,7 +11,7 @@ internal sealed class RecordingFlexBundles : IFlexTicketBundleRepository
     public HashSet<string> Existing { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<FlexTicketBundle> Saved { get; } = [];
     public List<string> Calls { get; } = [];
-    public List<(int SeasonId, string Reference, int Quantity)> Created { get; } = [];
+    public List<(int SeasonId, string Reference, int Quantity, decimal UnitPrice)> Created { get; } = [];
 
     public Task<FlexRebookResult> RebookByUuidAsync(int targetBundleId, Guid uuid, string? operatorName)
     {
@@ -58,23 +58,26 @@ internal sealed class RecordingFlexBundles : IFlexTicketBundleRepository
     public Task<bool> ReferenceExistsAsync(int seasonId, string reference) => Task.FromResult(Existing.Contains(reference));
 
     public Task<int> CreateAsync(int seasonId, TicketCategory category, string reference, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
-        Created.Add((seasonId, reference, quantity));
+        Created.Add((seasonId, reference, quantity, unitPrice));
         return Task.FromResult(Created.Count);
     }
 
     public Task<int> AddTicketsAsync(int bundleId, TicketCategory category, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
         Calls.Add($"add:{bundleId}:{quantity}");
+        AddedPrices.Add(unitPrice);
         return Task.FromResult(bundleId);
     }
+
+    public List<decimal> AddedPrices { get; } = [];
 
     public Task<int> CreateEmptyAsync(int seasonId, TicketCategory category, string reference,
         string? createdByName = null, string? createdByEmail = null)
     {
-        Created.Add((seasonId, reference, 0));
+        Created.Add((seasonId, reference, 0, 0m));
         return Task.FromResult(Created.Count);
     }
 

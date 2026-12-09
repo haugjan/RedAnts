@@ -25,9 +25,14 @@
             <input id="bundleQuantity" class="ta-input" type="number" min="1" max="1000" @bind="_quantity" />
         </div>
         <div class="ta-field">
+            <label class="ta-label" for="bundlePrice">Abgabepreis pro Ticket (CHF)</label>
+            <input id="bundlePrice" type="number" step="0.01" min="0" class="ta-input" @bind="_price" @bind:after="OnPriceChanged" />
+            <p class="ta-field-hint">Total: CHF @Total.Amount.ToString("N2")</p>
+        </div>
+        <div class="ta-field">
             <label class="ta-label" for="bundlePaymentSource">Zahlart</label>
             <select id="bundlePaymentSource" class="ta-select" @bind="_paymentSource">
-                @foreach (var ps in PaymentSourceExtensions.AdminChoicesForPrice(0m))
+                @foreach (var ps in PaymentSourceExtensions.AdminChoicesForPrice(_price))
                 {
                     <option value="@ps">@ps.DisplayName()</option>
                 }
@@ -63,9 +68,19 @@
     private TicketCategory _category = TicketCategory.Adult;
     private string _reference = "";
     private int _quantity = 1;
+    private decimal _price;
     private PaymentSource _paymentSource = PaymentSourceExtensions.AdminChoicesForPrice(0m)[0];
     private bool _saving;
     private string? _error;
+
+    private Money Total => Money.Chf(_price < 0 ? 0m : _price).Times(Math.Max(_quantity, 0));
+
+    private void OnPriceChanged()
+    {
+        _price = decimal.Round(_price, 2);
+        var choices = PaymentSourceExtensions.AdminChoicesForPrice(_price);
+        if (!choices.Contains(_paymentSource)) _paymentSource = choices[0];
+    }
 
     private Task CloseAsync() => OnClosed.InvokeAsync();
 
@@ -76,17 +91,20 @@
         if (EventId <= 0) { _error = "Es ist kein Anlass gewählt."; return; }
         if (reference.Length == 0) { _error = "Bitte einen Bundlenamen angeben."; return; }
         if (_quantity < 1) { _error = "Die Anzahl muss mindestens 1 sein."; return; }
+        if (_price < 0) { _error = "Der Abgabepreis darf nicht negativ sein."; return; }
         if ((await Occupancy.HandleAsync(new GetOccupancy.Query(EventId))).Full)
         { _error = "Halle voll: Es können keine Tickets mehr erstellt werden."; return; }
 
         _saving = true;
         try
         {
+            var choices = PaymentSourceExtensions.AdminChoicesForPrice(_price);
+            var paymentSource = choices.Contains(_paymentSource) ? _paymentSource : choices[0];
             var order = await OrderCreation.HandleAsync(new CreateAdminOrder.Command(Buyer.Create(BuyerType.Company, null, null, reference), Identity?.Email,
-                [new AdminOrderLine(OrderItemKind.EventTicket, EventId, _category, $"Ticket-Bundle · {reference}", _quantity, Money.Chf(0m))],
-                Identity?.Name ?? AdminUser, _paymentSource));
+                [new AdminOrderLine(OrderItemKind.EventTicket, EventId, _category, $"Ticket-Bundle · {reference}", _quantity, Money.Chf(_price))],
+                Identity?.Name ?? AdminUser, paymentSource));
             await BundleCreation.HandleAsync(new CreateEventTicketBundle.Command(EventId, _category, reference, _quantity,
-                Identity?.Name ?? AdminUser, Identity?.Email, order.Id));
+                Identity?.Name ?? AdminUser, Identity?.Email, order.Id, _price));
             await OnSaved.InvokeAsync();
         }
         catch (DomainException ex) { _error = ex.Message; }

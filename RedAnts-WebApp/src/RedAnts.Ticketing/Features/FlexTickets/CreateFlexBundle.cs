@@ -5,7 +5,7 @@ namespace RedAnts.Ticketing.Features.FlexTickets;
 public static class CreateFlexBundle
 {
     public sealed record Command(int SeasonId, TicketCategory Category, string Reference, int Quantity,
-        string? CreatedByName, string? CreatedByEmail, int? OrderId);
+        string? CreatedByName, string? CreatedByEmail, int? OrderId, decimal UnitPrice = 0m);
 
     public sealed class Handler(IFlexTicketBundleRepository bundles)
     {
@@ -13,9 +13,10 @@ public static class CreateFlexBundle
         {
             var reference = FlexBundleReference.Clean(command.Reference);
             if (command.Quantity < 1) throw new DomainException("Menge muss mindestens 1 sein.");
+            if (command.UnitPrice < 0) throw new DomainException("Der Preis darf nicht negativ sein.");
             await FlexBundleReference.RequireFreeAsync(bundles, command.SeasonId, reference);
             return await bundles.CreateAsync(command.SeasonId, command.Category, reference, command.Quantity,
-                command.CreatedByName, command.CreatedByEmail, command.OrderId);
+                command.CreatedByName, command.CreatedByEmail, command.OrderId, command.UnitPrice);
         }
     }
 }

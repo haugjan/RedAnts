@@ -169,7 +169,7 @@ public sealed class FlexTicketBundleRepository(IScopeProvider scopeProvider) : I
     }
 
     public async Task<int> CreateAsync(int seasonId, TicketCategory category, string reference, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
         if (quantity < 1) throw new DomainException("Die Anzahl muss mindestens 1 sein.");
         if (quantity > MaxBundleSize) throw new DomainException($"Die Anzahl darf höchstens {MaxBundleSize} sein.");
@@ -197,7 +197,7 @@ public sealed class FlexTicketBundleRepository(IScopeProvider scopeProvider) : I
 
         for (var i = 0; i < quantity; i++)
         {
-            var ticket = SeasonSingleTicket.CreateForBundle(seasonId, category, 0m, record.Id, orderId: orderId);
+            var ticket = SeasonSingleTicket.CreateForBundle(seasonId, category, unitPrice, record.Id, orderId: orderId);
             var uuid = await TicketCode.AllocateAsync(db, ticket.Uuid);
             await db.InsertAsync(new SeasonSingleTicketRecord
             {
@@ -218,7 +218,7 @@ public sealed class FlexTicketBundleRepository(IScopeProvider scopeProvider) : I
     }
 
     public async Task<int> AddTicketsAsync(int bundleId, TicketCategory category, int quantity,
-        string? createdByName = null, string? createdByEmail = null, int? orderId = null)
+        string? createdByName = null, string? createdByEmail = null, int? orderId = null, decimal unitPrice = 0m)
     {
         if (quantity < 1) throw new DomainException("Die Anzahl muss mindestens 1 sein.");
         if (quantity > MaxBundleSize) throw new DomainException($"Die Anzahl darf höchstens {MaxBundleSize} sein.");
@@ -236,7 +236,7 @@ public sealed class FlexTicketBundleRepository(IScopeProvider scopeProvider) : I
 
         for (var i = 0; i < quantity; i++)
         {
-            var ticket = SeasonSingleTicket.CreateForBundle(record.SeasonId, category, 0m, record.Id, orderId: orderId);
+            var ticket = SeasonSingleTicket.CreateForBundle(record.SeasonId, category, unitPrice, record.Id, orderId: orderId);
             var uuid = await TicketCode.AllocateAsync(db, ticket.Uuid);
             await db.InsertAsync(new SeasonSingleTicketRecord
             {
