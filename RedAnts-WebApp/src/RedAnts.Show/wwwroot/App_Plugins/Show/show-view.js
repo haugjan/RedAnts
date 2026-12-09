@@ -1,7 +1,10 @@
+import { UmbElementMixin } from '@umbraco-cms/backoffice/element-api';
+
 const showPages = ['hallen', 'musik', 'decks', 'bedienung', 'vmix', 'led', 'led-medien', 'animationen', 'spielerinnen'];
 
-class ShowAdminView extends HTMLElement {
+export default class ShowAdminView extends UmbElementMixin(HTMLElement) {
   connectedCallback() {
+    super.connectedCallback();
     this.style.cssText = 'display:block;width:100%;height:100%;';
     const last = (location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
     const page = showPages.includes(last) ? last : 'hallen';
@@ -12,6 +15,9 @@ class ShowAdminView extends HTMLElement {
     iframe.style.cssText = 'width:100%;height:calc(100vh - 60px);border:none;display:block;';
     this.appendChild(iframe);
   }
-  disconnectedCallback() { this.innerHTML = ''; }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.innerHTML = '';
+  }
 }
 customElements.define('show-admin-view', ShowAdminView);
