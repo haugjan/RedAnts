@@ -78,6 +78,7 @@
                         <tbody>
                             <tr><td>@TypeLabel(0)</td><td class="ta-num">@_sales.EventTicketCount</td><td class="ta-num">CHF @_sales.EventTicketRevenue.ToString("N2")</td><td class="ta-num">@eventBundleIssued</td><td>Einlösequote / No-Show</td></tr>
                             <tr><td>@TypeLabel(1)</td><td class="ta-num">@_sales.FlexCount</td><td class="ta-num">CHF @_sales.FlexRevenue.ToString("N2")</td><td class="ta-num">@_season.Flex.Gifted</td><td>Einsatz (eingelöst/produziert)</td></tr>
+                            <tr class="tvs-subrow"><td>Abendkassentickets</td><td class="ta-num">@_season.Flex.BoxOffice</td><td class="ta-num">—</td><td class="ta-num">—</td><td>Teilmenge der Flextickets, am Spieltag umgewandelt</td></tr>
                             <tr><td>@TypeLabel(2)</td><td class="ta-num">@_sales.PassCount</td><td class="ta-num">CHF @_sales.PassRevenue.ToString("N2")</td><td class="ta-num">—</td><td>Nutzungsgrad (Spiele/Karte)</td></tr>
                             <tr><td>@TypeLabel(3)</td><td class="ta-num">—</td><td class="ta-num">—</td><td class="ta-num">@_season.Members.Total</td><td>aktiv vs. passiv</td></tr>
                         </tbody>
@@ -135,9 +136,11 @@
 
             <div class="ta-stat-block">
                 <h2 class="ta-stat-title">Einlass &amp; Nutzung</h2>
-                <p class="tvs-hint" style="margin:0 0 .8rem">Wer tatsächlich kam. Trennt eingelöst von produziert, zeigt die Auslastung der Mehrfach-Tickets.</p>
+                <p class="tvs-hint" style="margin:0 0 .8rem">Wer tatsächlich kam. Trennt eingelöst von produziert, zeigt die Auslastung der Mehrfach-Tickets. Vorab fix erfasste Personen (Helfer, Staff, Spielerinnen) zählen mit, auch ohne Scan am Eingang.</p>
                 <div class="ta-stat-tiles">
-                    <div class="ta-stat-tile ta-stat-tile--accent"><div class="ta-stat-num">@_season.TotalVisits.ToString("N0")</div><div class="ta-stat-lbl">Einlässe total</div></div>
+                    <div class="ta-stat-tile ta-stat-tile--accent"><div class="ta-stat-num">@_season.TotalPresent.ToString("N0")</div><div class="ta-stat-lbl">Anwesende total</div></div>
+                    <div class="ta-stat-tile"><div class="ta-stat-num">@_season.TotalVisits.ToString("N0")</div><div class="ta-stat-lbl">davon gescannt</div></div>
+                    <div class="ta-stat-tile"><div class="ta-stat-num">@_season.FixedEntries.ToString("N0")</div><div class="ta-stat-lbl">davon vorab erfasst</div></div>
                     <div class="ta-stat-tile"><div class="ta-stat-num">@_season.Flex.Open.ToString("N0")</div><div class="ta-stat-lbl">Offene Flex (noch einlösbar)</div></div>
                     <div class="ta-stat-tile"><div class="ta-stat-num">@_season.Passes.Phantom.ToString("N0")</div><div class="ta-stat-lbl">Phantomkarten (0 Besuche)</div></div>
                     <div class="ta-stat-tile"><div class="ta-stat-num">@_season.Members.Active.ToString("N0")</div><div class="ta-stat-lbl">Mitglieder aktiv</div></div>
@@ -156,8 +159,12 @@
                             <div class="tvs-funnel">
                                 <div class="tvs-frow"><span class="tvs-flabel">Produziert</span>
                                     <div class="tvs-fseg">
-                                        <div class="tvs-fbar tvs-fsold" style="width:@(f.Sold * 100 / prod)%">verkauft @f.Sold</div>
-                                        <div class="tvs-fbar tvs-fgift" style="width:@(f.Gifted * 100 / prod)%">verschenkt @f.Gifted</div>
+                                        <div class="tvs-fbar tvs-fsold" style="width:@(f.Sold * 100 / prod)%" title="@f.Sold im Vorverkauf verkauft">verkauft @f.Sold</div>
+                                        <div class="tvs-fbar tvs-fgift" style="width:@(f.Gifted * 100 / prod)%" title="@f.Gifted verschenkt oder über ein Bundle ausgegeben">verschenkt @f.Gifted</div>
+                                        @if (f.BoxOffice > 0)
+                                        {
+                                            <div class="tvs-fbar tvs-fbox" style="width:@(f.BoxOffice * 100 / prod)%" title="@f.BoxOffice an der Abendkasse umgewandelt">Abendkasse @f.BoxOffice</div>
+                                        }
                                     </div></div>
                                 <div class="tvs-frow"><span class="tvs-flabel">Eingelöst</span>
                                     <div class="tvs-fbar tvs-fredeem" style="width:@(f.Redeemed * 100 / prod)%">@f.Redeemed (@Rate(f.Redeemed, f.Produced)%)</div></div>
@@ -165,8 +172,9 @@
                                     <div class="tvs-fbar tvs-fopen" style="width:@(f.Open * 100 / prod)%">@f.Open</div></div>
                             </div>
                             <div class="tvs-legend">
-                                <span><i class="tvs-sw tvs-fsold"></i> verkauft</span>
+                                <span><i class="tvs-sw tvs-fsold"></i> verkauft (Vorverkauf)</span>
                                 <span><i class="tvs-sw tvs-fgift"></i> verschenkt/Bundle</span>
+                                <span><i class="tvs-sw tvs-fbox"></i> Abendkasse</span>
                                 <span><i class="tvs-sw tvs-fredeem"></i> eingelöst</span>
                                 <span><i class="tvs-sw tvs-fopen"></i> offen</span>
                             </div>
@@ -212,7 +220,7 @@
                                 @foreach (var t in _season.TypeBreakdown)
                                 {
                                     var pct = (int)Math.Round(t.Count * 100.0 / maxT);
-                                    <div class="tvs-bar-row"><span class="tvs-bar-lbl">@TypeLabel(t.TicketType)</span><div class="tvs-bar-track"><div class="tvs-bar-fill" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@t.Count.ToString("N0")</span></div>
+                                    <div class="tvs-bar-row"><span class="tvs-bar-lbl">@TypeLabel(t)</span><div class="tvs-bar-track"><div class="tvs-bar-fill @(t.BoxOffice ? "boxoffice" : "")" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@t.Count.ToString("N0")</span></div>
                                 }
                             </div>
                         }
@@ -230,8 +238,12 @@
                                 @foreach (var x in _season.FreeEntryBreakdown)
                                 {
                                     var pct = (int)Math.Round(x.Count * 100.0 / maxF);
-                                    <div class="tvs-bar-row"><span class="tvs-bar-lbl">@FreeLabel(x.FreeEntryType)</span><div class="tvs-bar-track"><div class="tvs-bar-fill promo" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@x.Count.ToString("N0")</span></div>
+                                    <div class="tvs-bar-row" title="@FreeTitle(x)"><span class="tvs-bar-lbl">@FreeLabel(x.FreeEntryType)</span><div class="tvs-bar-track"><div class="tvs-bar-stack" style="width:@(Math.Max(pct, 2))%"><i class="tvs-seg scan" style="flex:@x.Scanned"></i><i class="tvs-seg fix" style="flex:@x.Fixed"></i></div></div><span class="tvs-bar-num">@x.Count.ToString("N0")</span></div>
                                 }
+                            </div>
+                            <div class="tvs-legend">
+                                <span><i class="tvs-sw tvs-seg scan"></i> gescannt</span>
+                                <span><i class="tvs-sw tvs-seg fix"></i> vorab fix erfasst</span>
                             </div>
                         }
                     </div>
@@ -274,7 +286,7 @@
             {
                 <div class="ta-placeholder">Bitte einen Anlass wählen.</div>
             }
-            else if (_event.TotalVisits == 0 && _event.EventTicketsSold == 0)
+            else if (_event.TotalPresent == 0 && _event.EventTicketsSold == 0)
             {
                 <div class="ta-placeholder">Für diesen Anlass wurden noch keine Daten erfasst.</div>
             }
@@ -295,11 +307,15 @@
 
                 <div class="ta-stat-block">
                     <h2 class="ta-stat-title">Einlass &amp; Nutzung</h2>
+                    <p class="tvs-hint" style="margin:0 0 .8rem">Anwesende Personen: gescannte Eintritte plus die vorab fix erfassten Personen (Helfer, Staff, Spielerinnen), die am Eingang nicht scannen.</p>
                     <div class="ta-stat-tiles">
-                        <div class="ta-stat-tile ta-stat-tile--accent"><div class="ta-stat-num">@_event.TotalVisits.ToString("N0")</div><div class="ta-stat-lbl">Besucher (Einlässe)</div></div>
-                        <div class="ta-stat-tile"><div class="ta-stat-num">@_event.PeakInside.ToString("N0")</div><div class="ta-stat-lbl">Peak gleichzeitig@(_event.PeakAtLabel is null ? "" : $" · {_event.PeakAtLabel}")</div></div>
+                        <div class="ta-stat-tile ta-stat-tile--accent"><div class="ta-stat-num">@_event.TotalPresent.ToString("N0")</div><div class="ta-stat-lbl">Anwesende total</div></div>
+                        <div class="ta-stat-tile"><div class="ta-stat-num">@_event.TotalVisits.ToString("N0")</div><div class="ta-stat-lbl">davon gescannt</div></div>
+                        <div class="ta-stat-tile"><div class="ta-stat-num">@_event.FixedEntries.ToString("N0")</div><div class="ta-stat-lbl">davon vorab erfasst</div></div>
+                        <div class="ta-stat-tile" title="Gescannte Personen gleichzeitig im Haus, plus die vorab fix erfassten"><div class="ta-stat-num">@((_event.PeakInside + _event.FixedEntries).ToString("N0"))</div><div class="ta-stat-lbl">Peak gleichzeitig@(_event.PeakAtLabel is null ? "" : $" · {_event.PeakAtLabel}")</div></div>
                         <div class="ta-stat-tile"><div class="ta-stat-num">@Rate(_event.EventTicketsRedeemed, _event.EventTicketsSold) %</div><div class="ta-stat-lbl">Einlösequote Spieltickets</div></div>
                         <div class="ta-stat-tile"><div class="ta-stat-num">@_event.NoShow.ToString("N0")</div><div class="ta-stat-lbl">No-Shows</div></div>
+                        <div class="ta-stat-tile" title="Flextickets, die an der Abendkasse umgewandelt wurden"><div class="ta-stat-num">@BoxOfficeCount(_event.TypeBreakdown).ToString("N0")</div><div class="ta-stat-lbl">Abendkassentickets</div></div>
                     </div>
 
                     <h3 class="ta-stat-subtitle">Wann treffen die Besucher ein?</h3>
@@ -338,7 +354,7 @@
                                     @foreach (var t in _event.TypeBreakdown)
                                     {
                                         var pct = (int)Math.Round(t.Count * 100.0 / maxT);
-                                        <div class="tvs-bar-row"><span class="tvs-bar-lbl">@TypeLabel(t.TicketType)</span><div class="tvs-bar-track"><div class="tvs-bar-fill" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@t.Count.ToString("N0")</span></div>
+                                        <div class="tvs-bar-row"><span class="tvs-bar-lbl">@TypeLabel(t)</span><div class="tvs-bar-track"><div class="tvs-bar-fill @(t.BoxOffice ? "boxoffice" : "")" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@t.Count.ToString("N0")</span></div>
                                     }
                                 </div>
                             }
@@ -356,8 +372,12 @@
                                     @foreach (var x in _event.FreeEntryBreakdown)
                                     {
                                         var pct = (int)Math.Round(x.Count * 100.0 / maxF);
-                                        <div class="tvs-bar-row"><span class="tvs-bar-lbl">@FreeLabel(x.FreeEntryType)</span><div class="tvs-bar-track"><div class="tvs-bar-fill promo" style="width:@(Math.Max(pct, 2))%"></div></div><span class="tvs-bar-num">@x.Count.ToString("N0")</span></div>
+                                        <div class="tvs-bar-row" title="@FreeTitle(x)"><span class="tvs-bar-lbl">@FreeLabel(x.FreeEntryType)</span><div class="tvs-bar-track"><div class="tvs-bar-stack" style="width:@(Math.Max(pct, 2))%"><i class="tvs-seg scan" style="flex:@x.Scanned"></i><i class="tvs-seg fix" style="flex:@x.Fixed"></i></div></div><span class="tvs-bar-num">@x.Count.ToString("N0")</span></div>
                                     }
+                                </div>
+                                <div class="tvs-legend">
+                                    <span><i class="tvs-sw tvs-seg scan"></i> gescannt</span>
+                                    <span><i class="tvs-sw tvs-seg fix"></i> vorab fix erfasst</span>
                                 </div>
                             }
                         </div>
@@ -462,6 +482,11 @@
     .tvs-bar-track { background: #eef0f5; border-radius: 4px; height: 1rem; overflow: hidden; }
     .tvs-bar-fill { height: 100%; background: var(--ta-accent); border-radius: 4px; min-width: 2px; }
     .tvs-bar-fill.promo { background: #8e6fb0; }
+    .tvs-bar-fill.boxoffice { background: #b8860b; }
+    .tvs-bar-stack { display: flex; height: 100%; border-radius: 4px; overflow: hidden; min-width: 2px; }
+    .tvs-seg { display: block; height: 100%; }
+    .tvs-seg.scan { background: #8e6fb0; }
+    .tvs-seg.fix { background: #c6b2dd; }
     .tvs-bar-num { text-align: right; font-size: 0.82rem; font-weight: 700; color: var(--ta-ink); }
 
     .tvs-hist { display: flex; align-items: flex-end; gap: 0.5rem; height: 160px; margin-top: 0.5rem; }
@@ -477,12 +502,13 @@
     .tvs-flabel { font-size: 0.82rem; }
     .tvs-fseg { display: flex; gap: 3px; }
     .tvs-fbar { height: 1.9rem; border-radius: 4px; display: flex; align-items: center; color: #fff; font-weight: 700; font-size: 0.76rem; padding: 0 0.5rem; white-space: nowrap; overflow: hidden; }
-    .tvs-fsold { background: #2e6da4; } .tvs-fgift { background: #8e9bb3; }
+    .tvs-fsold { background: #2e6da4; } .tvs-fgift { background: #8e9bb3; } .tvs-fbox { background: #b8860b; }
     .tvs-fredeem { background: #1c7c43; } .tvs-fopen { background: #d8a13a; }
     .tvs-legend { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.75rem; color: #33363c; margin-top: 0.5rem; }
     .tvs-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
     .tvs-sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
     .tvs-rate { font-weight: 700; } .tvs-rate.hi { color: #1c7c43; } .tvs-rate.mid { color: #c9820b; } .tvs-rate.lo { color: #c0392b; }
+    .tvs-subrow td { color: var(--ta-muted); font-size: 0.82rem; }
     .tvs-empty { color: var(--ta-muted); font-size: 0.85rem; }
     .tvs-hint { color: var(--ta-muted); font-size: 0.78rem; }
 </style>
@@ -586,7 +612,11 @@
     private string AxisLabel(DateOnly d) => _visitors?.Bucket == StatBucket.Month ? d.ToString("MMM yy") : d.ToString("dd.MM.");
 
     private static string TypeLabel(int t) => ((TicketType)t).DisplayName();
+    private static string TypeLabel(VisitTypeSlice t) => t.BoxOffice ? "Abendkassentickets" : TypeLabel(t.TicketType);
+    private static int BoxOfficeCount(IReadOnlyList<VisitTypeSlice> slices) => slices.Where(t => t.BoxOffice).Sum(t => t.Count);
     private static string FreeLabel(int t) => ((FreeEntryType)t).DisplayName();
+    private static string FreeTitle(FreeEntrySlice x) =>
+        x.Fixed == 0 ? $"{x.Scanned} gescannt" : $"{x.Scanned} gescannt, {x.Fixed} vorab fix erfasst";
     private static string CatLabel(int c) => ((TicketCategory)c).DisplayName();
     private static bool CatPromo(int c) => ((TicketCategory)c).IsPromo();
     private static string RateClass(int redeemed, int issued)

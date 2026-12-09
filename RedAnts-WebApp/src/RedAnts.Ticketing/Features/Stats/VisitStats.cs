@@ -1,8 +1,11 @@
 namespace RedAnts.Ticketing.Features.Stats;
 
-public sealed record VisitTypeSlice(int TicketType, int Count);
+public sealed record VisitTypeSlice(int TicketType, int Count, bool BoxOffice = false);
 
-public sealed record FreeEntrySlice(int FreeEntryType, int Count);
+public sealed record FreeEntrySlice(int FreeEntryType, int Scanned, int Fixed = 0)
+{
+    public int Count => Scanned + Fixed;
+}
 
 public sealed record CategorySlice(int Category, int Count);
 
@@ -12,7 +15,7 @@ public sealed record UtilizationBucket(string Label, int Count);
 
 public sealed record PresaleBucket(string Label, int Count);
 
-public sealed record FlexFunnel(int Produced, int Sold, int Gifted, int Redeemed, int Open);
+public sealed record FlexFunnel(int Produced, int Sold, int Gifted, int Redeemed, int Open, int BoxOffice = 0);
 
 public sealed record PassUtilization(
     int PassCount, double AvgGames, int Phantom, IReadOnlyList<UtilizationBucket> Buckets);
@@ -32,7 +35,11 @@ public sealed record SeasonVisitStats(
     FlexFunnel Flex,
     PassUtilization Passes,
     MemberUsage Members,
-    IReadOnlyList<ReferenceRow> References);
+    IReadOnlyList<ReferenceRow> References,
+    int FixedEntries = 0)
+{
+    public int TotalPresent => TotalVisits + FixedEntries;
+}
 
 public sealed record EventVisitStats(
     int TotalVisits,
@@ -47,4 +54,8 @@ public sealed record EventVisitStats(
     int? PresaleSharePercent,
     IReadOnlyList<ArrivalBucket> Arrivals,
     IReadOnlyList<VisitTypeSlice> TypeBreakdown,
-    IReadOnlyList<FreeEntrySlice> FreeEntryBreakdown);
+    IReadOnlyList<FreeEntrySlice> FreeEntryBreakdown,
+    int FixedEntries = 0)
+{
+    public int TotalPresent => TotalVisits + FixedEntries;
+}

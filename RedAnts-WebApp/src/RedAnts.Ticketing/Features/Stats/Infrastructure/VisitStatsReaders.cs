@@ -1,9 +1,52 @@
 using NPoco;
 using RedAnts.Ticketing.Domain.Sales;
+using RedAnts.Ticketing.Features.Admission.Infrastructure;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Infrastructure.Scoping;
 
 namespace RedAnts.Ticketing.Features.Stats.Infrastructure;
+
+internal static class FixedEntries
+{
+    public static IReadOnlyDictionary<FreeEntryType, int> ByType(IEnumerable<EventFreeEntryQuotaRecord> records)
+    {
+        var counts = new Dictionary<FreeEntryType, int>();
+        foreach (var record in records)
+        {
+            foreach (var type in Enum.GetValues<FreeEntryType>())
+            {
+                var count = FreeEntryQuotas.GetFixed(record, type) ?? 0;
+                if (count > 0) counts[type] = counts.GetValueOrDefault(type) + count;
+            }
+        }
+        return counts;
+    }
+
+    public static IReadOnlyList<FreeEntrySlice> MergeFree(
+        IEnumerable<(int Type, int Scanned)> scanned, IReadOnlyDictionary<FreeEntryType, int> fixedCounts)
+    {
+        var scannedByType = scanned.ToDictionary(r => r.Type, r => r.Scanned);
+        foreach (var type in fixedCounts.Keys) scannedByType.TryAdd((int)type, 0);
+
+        return scannedByType
+            .OrderBy(s => s.Key)
+            .Select(s => new FreeEntrySlice(s.Key, s.Value, fixedCounts.GetValueOrDefault((FreeEntryType)s.Key)))
+            .Where(s => s.Count > 0)
+            .ToList();
+    }
+
+    public static IReadOnlyList<VisitTypeSlice> MergeTypes(IEnumerable<VisitTypeSlice> slices, int fixedTotal)
+    {
+        var list = slices.ToList();
+        if (fixedTotal > 0)
+        {
+            var index = list.FindIndex(s => s.TicketType == (int)TicketType.FreeEntry);
+            if (index >= 0) list[index] = list[index] with { Count = list[index].Count + fixedTotal };
+            else list.Add(new VisitTypeSlice((int)TicketType.FreeEntry, fixedTotal));
+        }
+        return list.OrderBy(s => s.TicketType).ThenBy(s => s.BoxOffice).ToList();
+    }
+}
 
 public sealed class SeasonVisitStatsReader(IScopeProvider scopeProvider) : ISeasonVisitStatsReader
 {
@@ -33,18 +76,24 @@ public sealed class SeasonVisitStatsReader(IScopeProvider scopeProvider) : ISeas
             FROM TicketEventVisits WHERE EventId IN ({ids}) GROUP BY EventId");
         var perEvent = perEventRows.ToDictionary(r => r.Grp, r => r.Cnt);
 
-        var typeRows = await db.FetchAsync<CountRow>($@"
-            SELECT TicketType AS Grp, COUNT(*) AS Cnt
-            FROM TicketEventVisits WHERE EventId IN ({ids}) GROUP BY TicketType");
-        var typeBreakdown = typeRows.OrderBy(r => r.Grp)
-            .Select(r => new VisitTypeSlice(r.Grp, r.Cnt)).ToList();
+        var fixedCounts = FixedEntries.ByType(
+            await db.FetchAsync<EventFreeEntryQuotaRecord>($"WHERE EventId IN ({ids})"));
+        var fixedTotal = fixedCounts.Values.Sum();
+
+        var typeRows = await db.FetchAsync<TypeRow>($@"
+            SELECT v.TicketType AS Grp, CASE WHEN s.BoxOffice = 1 THEN 1 ELSE 0 END AS BoxOffice, COUNT(*) AS Cnt
+            FROM TicketEventVisits v
+            LEFT JOIN SeasonSingleTickets s ON s.Uuid = v.TicketUuid AND v.TicketType = {(int)TicketType.SeasonSingle}
+            WHERE v.EventId IN ({ids})
+            GROUP BY v.TicketType, CASE WHEN s.BoxOffice = 1 THEN 1 ELSE 0 END");
+        var typeBreakdown = FixedEntries.MergeTypes(
+            typeRows.Select(r => new VisitTypeSlice(r.Grp, r.Cnt, r.BoxOffice == 1)), fixedTotal);
 
         var freeRows = await db.FetchAsync<CountRow>($@"
             SELECT f.FreeEntryType AS Grp, COUNT(*) AS Cnt
             FROM TicketEventFreeEntries f JOIN TicketEventVisits v ON v.Id = f.VisitId
             WHERE v.EventId IN ({ids}) GROUP BY f.FreeEntryType");
-        var freeBreakdown = freeRows.OrderBy(r => r.Grp)
-            .Select(r => new FreeEntrySlice(r.Grp, r.Cnt)).ToList();
+        var freeBreakdown = FixedEntries.MergeFree(freeRows.Select(r => (r.Grp, r.Cnt)), fixedCounts);
 
         var salesByCategory = await SalesByCategoryAsync(db, seasonId, ids);
         var presale = await PresaleAsync(db, seasonId, ids, seasonStartSwiss);
@@ -52,7 +101,7 @@ public sealed class SeasonVisitStatsReader(IScopeProvider scopeProvider) : ISeas
         return new SeasonVisitStats(
             perEvent.Values.Sum(), perEvent.Count, perEvent,
             typeBreakdown, freeBreakdown, salesByCategory, presale,
-            flex, passes, members, references);
+            flex, passes, members, references, fixedTotal);
     }
 
     private async Task<FlexFunnel> FlexFunnelAsync(IDatabase db, int seasonId)
@@ -62,14 +111,15 @@ public sealed class SeasonVisitStatsReader(IScopeProvider scopeProvider) : ISeas
                 SUM(CASE WHEN Status = @0 THEN 1 ELSE 0 END) AS Produced,
                 SUM(CASE WHEN Status = @0 AND Redeemed = 1 THEN 1 ELSE 0 END) AS Redeemed,
                 SUM(CASE WHEN Status = @0 AND Redeemed = 0 THEN 1 ELSE 0 END) AS OpenCnt,
-                SUM(CASE WHEN Status = @0 AND OrderId IS NULL THEN 1 ELSE 0 END) AS Gifted
+                SUM(CASE WHEN Status = @0 AND OrderId IS NULL AND BoxOffice = 0 THEN 1 ELSE 0 END) AS Gifted,
+                SUM(CASE WHEN Status = @0 AND BoxOffice = 1 THEN 1 ELSE 0 END) AS BoxOfficeCnt
             FROM SeasonSingleTickets WHERE SeasonId = @1", Valid, seasonId)).FirstOrDefault() ?? new FunnelRow();
 
         var sold = await db.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM SeasonSingleTickets s JOIN Orders o ON o.Id = s.OrderId
-            WHERE s.SeasonId = @0 AND s.Status = @1 AND o.Status = @2", seasonId, Valid, Paid);
+            WHERE s.SeasonId = @0 AND s.Status = @1 AND o.Status = @2 AND s.BoxOffice = 0", seasonId, Valid, Paid);
 
-        return new FlexFunnel(counts.Produced, sold, counts.Gifted, counts.Redeemed, counts.OpenCnt);
+        return new FlexFunnel(counts.Produced, sold, counts.Gifted, counts.Redeemed, counts.OpenCnt, counts.BoxOfficeCnt);
     }
 
     private async Task<PassUtilization> PassUtilizationAsync(IDatabase db, int seasonId, IReadOnlyCollection<int> eventIds)
@@ -201,8 +251,9 @@ public sealed class SeasonVisitStatsReader(IScopeProvider scopeProvider) : ISeas
     }
 
     public sealed class CountRow { public int Grp { get; set; } public int Cnt { get; set; } }
+    public sealed class TypeRow { public int Grp { get; set; } public int BoxOffice { get; set; } public int Cnt { get; set; } }
     public sealed class UuidCountRow { public string Uuid { get; set; } = ""; public int Cnt { get; set; } }
-    public sealed class FunnelRow { public int Produced { get; set; } public int Redeemed { get; set; } public int OpenCnt { get; set; } public int Gifted { get; set; } }
+    public sealed class FunnelRow { public int Produced { get; set; } public int Redeemed { get; set; } public int OpenCnt { get; set; } public int Gifted { get; set; } public int BoxOfficeCnt { get; set; } }
     public sealed class DateRow { public DateTimeOffset CreatedAt { get; set; } }
     public sealed class RefRow { public string Reference { get; set; } = ""; public int Category { get; set; } public int Issued { get; set; } public int Redeemed { get; set; } }
 }
@@ -230,18 +281,24 @@ public sealed class EventVisitStatsReader(IScopeProvider scopeProvider) : IEvent
         var totalVisits = await db.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM TicketEventVisits WHERE EventId = @0", eventId);
 
-        var typeRows = await db.FetchAsync<CountRow>(@"
-            SELECT TicketType AS Grp, COUNT(*) AS Cnt
-            FROM TicketEventVisits WHERE EventId = @0 GROUP BY TicketType", eventId);
-        var typeBreakdown = typeRows.OrderBy(r => r.Grp)
-            .Select(r => new VisitTypeSlice(r.Grp, r.Cnt)).ToList();
+        var fixedRecord = await db.FirstOrDefaultAsync<EventFreeEntryQuotaRecord>("WHERE EventId = @0", eventId);
+        var fixedCounts = FixedEntries.ByType(fixedRecord is null ? [] : [fixedRecord]);
+        var fixedTotal = fixedCounts.Values.Sum();
+
+        var typeRows = await db.FetchAsync<TypeRow>($@"
+            SELECT v.TicketType AS Grp, CASE WHEN s.BoxOffice = 1 THEN 1 ELSE 0 END AS BoxOffice, COUNT(*) AS Cnt
+            FROM TicketEventVisits v
+            LEFT JOIN SeasonSingleTickets s ON s.Uuid = v.TicketUuid AND v.TicketType = {(int)TicketType.SeasonSingle}
+            WHERE v.EventId = @0
+            GROUP BY v.TicketType, CASE WHEN s.BoxOffice = 1 THEN 1 ELSE 0 END", eventId);
+        var typeBreakdown = FixedEntries.MergeTypes(
+            typeRows.Select(r => new VisitTypeSlice(r.Grp, r.Cnt, r.BoxOffice == 1)), fixedTotal);
 
         var freeRows = await db.FetchAsync<CountRow>(@"
             SELECT f.FreeEntryType AS Grp, COUNT(*) AS Cnt
             FROM TicketEventFreeEntries f JOIN TicketEventVisits v ON v.Id = f.VisitId
             WHERE v.EventId = @0 GROUP BY f.FreeEntryType", eventId);
-        var freeBreakdown = freeRows.OrderBy(r => r.Grp)
-            .Select(r => new FreeEntrySlice(r.Grp, r.Cnt)).ToList();
+        var freeBreakdown = FixedEntries.MergeFree(freeRows.Select(r => (r.Grp, r.Cnt)), fixedCounts);
 
         var sold = await db.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM EventTickets e JOIN Orders o ON o.Id = e.OrderId
@@ -264,7 +321,7 @@ public sealed class EventVisitStatsReader(IScopeProvider scopeProvider) : IEvent
             totalVisits, peakInside, peakAtLabel, median, average,
             freeBreakdown.Sum(f => f.Count),
             sold, redeemed, noShow, presaleShare,
-            arrivals, typeBreakdown, freeBreakdown);
+            arrivals, typeBreakdown, freeBreakdown, fixedTotal);
     }
 
     private async Task<int?> PresaleShareAsync(IDatabase db, int eventId, DateTime kickoffSwiss)
@@ -328,6 +385,7 @@ public sealed class EventVisitStatsReader(IScopeProvider scopeProvider) : IEvent
     }
 
     public sealed class CountRow { public int Grp { get; set; } public int Cnt { get; set; } }
+    public sealed class TypeRow { public int Grp { get; set; } public int BoxOffice { get; set; } public int Cnt { get; set; } }
     public sealed class DateRow { public DateTimeOffset CreatedAt { get; set; } }
     public sealed class LogRow { public long VisitId { get; set; } public DateTimeOffset OccurredAt { get; set; } public int Type { get; set; } }
 }
