@@ -11,9 +11,11 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
 {
     public async Task<IReadOnlyList<AvailableTicketCategory>> GetAvailableAsync(int eventId)
     {
-        var own = await GetOwnAsync(eventId);
         var mirrored = await GetMirroredAsync(eventId);
-        return mirrored.Count == 0 ? own : [.. own, .. mirrored];
+        if (mirrored.Count == 0) return await GetOwnAsync(eventId);
+
+        var covered = mirrored.Select(m => m.TierId).ToHashSet();
+        return [.. await GetOwnAsync(eventId, covered), .. mirrored];
     }
 
     private async Task<IReadOnlyList<AvailableTicketCategory>> GetMirroredAsync(int eventId)
@@ -38,7 +40,7 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
             "WHERE c.PartnerEventId = @0 AND p.EventId <> @0", eventId);
     }
 
-    private async Task<IReadOnlyList<AvailableTicketCategory>> GetOwnAsync(int eventId)
+    private async Task<IReadOnlyList<AvailableTicketCategory>> GetOwnAsync(int eventId, IReadOnlySet<int>? replacedTierIds = null)
     {
         var rows = new List<TierRow>();
         int? totalRemaining;
@@ -62,6 +64,7 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
             foreach (var c in cats)
             {
                 if (c.TierId is not { } tid || !tierById.TryGetValue(tid, out var t)) continue;
+                if (replacedTierIds is not null && (replacedTierIds.Contains(tid) || (t.PromoOfTierId is { } b && replacedTierIds.Contains(b)))) continue;
                 rows.Add(new TierRow(tid, t.Name, t.PromoOfTierId, t.SortOrder, true,
                     c.SalePrice, c.Quota, null, ToDateOnly(c.AvailableUntil), soldByTier.GetValueOrDefault(tid) + c.Reserved,
                     t.MinAge, t.MaxAge, c.PartnerEventId, null, c.PartnerPrice ?? 0m));
@@ -95,7 +98,7 @@ public sealed class EventPricingReader(IScopeProvider scopeProvider, IEventReade
         if (offerEventId is { } ownerId && ownerId != eventId)
             return (await GetOwnAsync(ownerId)).FirstOrDefault(c => c.TierId == tierId && c.PartnerEventId == eventId);
 
-        return (await GetOwnAsync(eventId)).FirstOrDefault(c => c.TierId == tierId);
+        return (await GetAvailableAsync(eventId)).FirstOrDefault(c => c.TierId == tierId);
     }
 
     public async Task<string?> CheckCapacityAsync(IReadOnlyList<TicketDemand> demand)

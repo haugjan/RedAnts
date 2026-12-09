@@ -141,6 +141,24 @@ public class ComboCheckoutTests
     }
 
     [Fact]
+    public async Task The_mirrored_offer_alone_is_enough_to_book_the_owning_event()
+    {
+        var cart = new InMemoryCart();
+        var prices = new InMemoryEventPrices();
+        prices.Seed(PriceRow(EventB, 20m));
+        var mirrored = ComboOffer(partnerPrice: 5m) with { OfferEventId = EventA };
+
+        var result = await Handler(cart, prices, mirrored)
+            .HandleAsync(new AddEventTicketsToCart.Command(EventB, Tier, 1));
+
+        Assert.True(result.Added);
+        var line = Assert.Single(result.Cart.Items);
+        Assert.Equal(EventA, line.EventId);
+        Assert.Equal(EventB, line.Combo!.EventId);
+        Assert.Equal([EventA, EventB], result.Cart.EventIds);
+    }
+
+    [Fact]
     public async Task A_tier_without_a_partner_stays_a_plain_ticket()
     {
         var cart = new InMemoryCart();

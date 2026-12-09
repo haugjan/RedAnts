@@ -19,12 +19,12 @@ public static class AddEventTicketsToCart
         public async Task<Result> HandleAsync(Command command)
         {
             var quantity = Math.Max(1, command.Quantity);
-            var offeringEventId = command.OfferEventId is > 0 ? command.OfferEventId.Value : command.EventId;
+            var available = await pricing.FindAvailableByTierAsync(command.EventId, command.TierId, command.OfferEventId);
+            var offeringEventId = available?.OfferEventId ?? command.OfferEventId ?? command.EventId;
 
             if (await conversionRules.GetConversionOnlyAsync(offeringEventId))
                 return new Result(false, "", "Für diesen Anlass sind normale Ticketkäufe nicht möglich (nur Kartenumwandlung).", carts.Load());
 
-            var available = await pricing.FindAvailableByTierAsync(command.EventId, command.TierId, command.OfferEventId);
             var evt = await events.FindByIdAsync(offeringEventId);
             if (available is not { Available: true } || evt is null)
                 return new Result(false, available?.Name ?? "", null, carts.Load());
