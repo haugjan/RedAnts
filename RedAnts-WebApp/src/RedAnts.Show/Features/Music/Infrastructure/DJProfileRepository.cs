@@ -12,7 +12,7 @@ public sealed class DJProfileRepository(ShowDatabase database) : IDJProfiles
         var rows = await database.RunAsync(db => db.FetchAsync<DJProfileRecord>(
             "SELECT [Id],[SortOrder],[Json],[UpdatedAt] FROM [show].[Profiles] ORDER BY [SortOrder]"));
         var stored = rows
-            .Select(r => JsonSerializer.Deserialize<DJProfile>(r.Json, DJJson.Options))
+            .Select(r => JsonSerializer.Deserialize<DJProfile>(r.Json, ShowJson.Options))
             .OfType<DJProfile>()
             .ToList();
         var source = stored.Count > 0 ? stored : DJConfig.Profiles;
@@ -31,7 +31,7 @@ public sealed class DJProfileRepository(ShowDatabase database) : IDJProfiles
             {
                 Id = profiles[i].Id,
                 SortOrder = i,
-                Json = JsonSerializer.Serialize(profiles[i], DJJson.Options),
+                Json = JsonSerializer.Serialize(profiles[i], ShowJson.Options),
                 UpdatedAt = now
             });
     });

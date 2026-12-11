@@ -8,15 +8,9 @@ namespace RedAnts.Show.Features.Admin;
 [Authorize(AuthenticationSchemes = Constants.Security.BackOfficeAuthenticationType)]
 public sealed class ShowAdminController : Controller
 {
-    public static readonly IReadOnlyList<string> Pages = ["hallen", "musik", "buttons", "bord", "bedienung", "vmix", "led", "led-medien", "animationen", "spielerinnen"];
-
     [HttpGet("")]
-    public IActionResult Index() => RedirectToAction(nameof(Page), new { page = Pages[0] });
+    public IActionResult Index() => RedirectToAction(nameof(Page), new { page = ShowAdminPages.Home.Key });
 
     [HttpGet("{page}")]
-    public IActionResult Page(string page)
-    {
-        var wanted = page.ToLowerInvariant();
-        return View("ShowAdmin", Pages.Contains(wanted) ? wanted : Pages[0]);
-    }
+    public IActionResult Page(string page) => View("ShowAdmin", ShowAdminPages.Resolve(page).Key);
 }

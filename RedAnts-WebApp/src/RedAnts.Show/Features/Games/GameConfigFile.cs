@@ -1,6 +1,7 @@
 using System.Globalization;
+using RedAnts.Show.Domain;
 
-namespace RedAnts.Show.Domain;
+namespace RedAnts.Show.Features.Games;
 
 public static class GameConfigFile
 {
