@@ -61,6 +61,16 @@ public class AnimationPreviewJobTests
     }
 
     [Fact]
+    public async Task A_home_clip_without_a_photo_leaves_the_photo_empty_instead_of_the_club_logo()
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tor", "", NoPhoto: true));
+
+        Assert.NotNull(job);
+        Assert.Equal(("Lea", "Ohne", "9"), (job.First, job.Last, job.Number));
+        Assert.Null(job.Photo);
+    }
+
+    [Fact]
     public async Task A_guest_clip_takes_the_first_guest_club_and_its_logo()
     {
         var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("strafe-gast", "10"));

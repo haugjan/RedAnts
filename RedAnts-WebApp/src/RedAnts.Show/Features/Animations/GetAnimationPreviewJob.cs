@@ -40,7 +40,7 @@ public static class GetAnimationPreviewJob
                 player?.FirstName ?? "Anna",
                 player?.LastName ?? "Muster",
                 player?.Number is { Length: > 0 } number ? number : "7",
-                Url(player?.Portrait) ?? (clip.Home ? logo : null),
+                Url(player?.Portrait) ?? (player is null && clip.Home ? logo : null),
                 clip.Home ? (player?.SponsorLogos ?? []).Select(Url).OfType<string>().Take(RosterPlayer.MaxSponsors).ToList() : [],
                 clubName,
                 clip.Home ? null : logo);
