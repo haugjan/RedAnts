@@ -1,3 +1,4 @@
+using RedAnts.Show.Features.Spotify;
 using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Agents;
 using RedAnts.Show.Features.Animations;

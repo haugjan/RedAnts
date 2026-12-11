@@ -1,6 +1,6 @@
-﻿using RedAnts.Domain;
+﻿using RedAnts.Show.Features.TabBoards.Admin;
+using RedAnts.Domain;
 using RedAnts.Show.Domain;
-using RedAnts.Show.Features.Admin;
 using Xunit;
 
 namespace RedAnts.Show.Tests.TabBoards;

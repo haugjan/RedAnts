@@ -2,8 +2,8 @@
 RedAnts.Ticketing/Features/Public/Infrastructure/PageViewPurge.cs the purge cut-off compares against the UTC column the tracker writes; no Swiss date is involved
 RedAnts.Show/Features/Games/Infrastructure/GameRepository.cs show.Games.UpdatedAt is a UTC datetime2 column, written and read as UTC only
 RedAnts.Show/Features/Halls/Infrastructure/HallRepository.cs show.Halls.UpdatedAt is a UTC datetime2 column, written and read as UTC only
-RedAnts.Show/Infrastructure/DJProfileRepository.cs show.Profiles.UpdatedAt is a UTC datetime2 column, written and read as UTC only
-RedAnts.Show/Infrastructure/DJSettingsRepository.cs show.Settings.UpdatedAt is a UTC datetime2 column, written and read as UTC only
-RedAnts.Show/Infrastructure/DJSpotifyAccount.cs the Spotify token lifetime is elapsed time, not a calendar instant
-RedAnts.Show/Infrastructure/DJSpotifySearch.cs the Spotify token lifetime is elapsed time, not a calendar instant
+RedAnts.Show/Features/Music/Infrastructure/DJProfileRepository.cs show.Profiles.UpdatedAt is a UTC datetime2 column, written and read as UTC only
+RedAnts.Show/Features/Spotify/Infrastructure/DJSettingsRepository.cs show.Settings.UpdatedAt is a UTC datetime2 column, written and read as UTC only
+RedAnts.Show/Features/Spotify/Infrastructure/DJSpotifyAccount.cs the Spotify token lifetime is elapsed time, not a calendar instant
+RedAnts.Show/Features/Spotify/Infrastructure/DJSpotifySearch.cs the Spotify token lifetime is elapsed time, not a calendar instant
 RedAnts.Show/Infrastructure/ShowDocuments.cs show.Settings.UpdatedAt is a UTC datetime2 column, written and read as UTC only

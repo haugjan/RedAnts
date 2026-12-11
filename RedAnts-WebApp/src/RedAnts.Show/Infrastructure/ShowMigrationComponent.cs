@@ -1,4 +1,4 @@
-using RedAnts.Show.Features.Admin;
+using RedAnts.Show.Features.Spotify;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Services;
 

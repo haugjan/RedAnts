@@ -1,7 +1,8 @@
+using RedAnts.Show.Features.Music;
+using RedAnts.Show.Features.Spotify;
 using Microsoft.Extensions.Configuration;
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
-using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Sounds;
 using Xunit;
 
