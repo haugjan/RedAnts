@@ -108,7 +108,6 @@ else
                                     data-play="@(music is null ? null : "songs")"
                                     data-songs="@music?.SongsJson"
                                     data-random="@(music is { Random: true } ? "1" : "0")"
-                                    data-multi="@(music is { Songs: > 1 } ? "1" : null)"
                                     data-label="@slot.Label"
                                     @onclick="() => PressAsync(deckId, slot)"
                                     @key="slot.Number">
