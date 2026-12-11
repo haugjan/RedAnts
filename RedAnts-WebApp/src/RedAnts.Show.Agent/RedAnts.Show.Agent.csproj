@@ -33,11 +33,13 @@
     <Copy SourceFiles="@(AnimationTemplates)" DestinationFiles="@(AnimationTemplates->'wwwroot/animation/%(RecursiveDir)%(Filename)%(Extension)')" />
     <ItemGroup>
       <Content Include="wwwroot/animation/**" />
+      <Content Include="wwwroot/dj/soundboard.js;wwwroot/show/hallboard.js;wwwroot/show/board.css;wwwroot/show/gamesetup.css;wwwroot/show/preview.css" />
     </ItemGroup>
   </Target>
 
   <ItemGroup>
     <Content Remove="wwwroot/animation/**" />
+    <Content Remove="wwwroot/dj/soundboard.js;wwwroot/show/hallboard.js;wwwroot/show/board.css;wwwroot/show/gamesetup.css;wwwroot/show/preview.css" />
   </ItemGroup>
 
 

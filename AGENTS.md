@@ -18,7 +18,7 @@ Umbraco 17 / .NET 10 app with a public website and a ticketing system, backed by
 ## Common tasks
 
 - **New website block element**: add the element type + property aliases to `WebsiteAliases`, create/reconcile it in `WebsiteContentTypeSeeder`, register the block in the "Website Content Blocks" Block List, add `RedAnts-WebApp/src/RedAnts.Host/Views/Partials/Blocks/{alias}.cshtml`, and add styles to `RedAnts-WebApp/src/RedAnts.Host/wwwroot/css/site.css`. If the block can lead a page and should float the nav, wire `ViewBag.TransparentNav`.
-- **New ticketing behavior**: add/extend a port in `RedAnts-WebApp/src/RedAnts.Ticketing/Features/Ticketing/Ports/`, implement the adapter in `RedAnts-WebApp/src/RedAnts.Ticketing/Infrastructure/Ticketing/`, keep controllers depending only on ports.
+- **New ticketing behavior**: add a slice in `RedAnts-WebApp/src/RedAnts.Ticketing/Features/<Capability>/` (a static class with one nested `Command`, `Query` or `Check` record and a nested sealed `Handler`, registered in `TicketingFeatures.Handlers`); a new port is one `I….cs` at the capability root, its adapter sits in that capability's `Infrastructure/`; components, controllers and views inject handlers only, never a port. The architecture tests in `RedAnts-WebApp/tests/RedAnts.Architecture.Tests` enforce all of this.
 
 ## Verifying changes
 

@@ -13,7 +13,7 @@ public sealed class LedMediaRepository(IDJSettings settings) : ILedMediaReposito
         await settings.LoadAsync();
         if (settings.Get(Key) is not { Length: > 0 } json) return LedMediaLibrary.Empty;
         try { return JsonSerializer.Deserialize<LedMediaLibrary>(json, ShowJson.Options) ?? LedMediaLibrary.Empty; }
-        catch (JsonException) { return LedMediaLibrary.Empty; }
+        catch (JsonException e) { throw new DomainException($"Die gespeicherten LED-Medien ({Key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 
     public Task SaveAsync(LedMediaLibrary library) =>

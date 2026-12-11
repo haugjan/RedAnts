@@ -13,7 +13,7 @@ public sealed class AnimationTemplateRepository(IDJSettings settings) : IAnimati
         await settings.LoadAsync();
         if (settings.Get(Key) is not { Length: > 0 } json) return AnimationTemplateSet.Empty;
         try { return JsonSerializer.Deserialize<AnimationTemplateSet>(json, ShowJson.Options) ?? AnimationTemplateSet.Empty; }
-        catch (JsonException) { return AnimationTemplateSet.Empty; }
+        catch (JsonException e) { throw new DomainException($"Die gespeicherten Animationsvorlagen ({Key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 
     public Task SaveAsync(AnimationTemplateSet templates) =>

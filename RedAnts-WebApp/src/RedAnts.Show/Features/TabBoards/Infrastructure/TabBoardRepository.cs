@@ -13,7 +13,7 @@ public sealed class TabBoardRepository(IDJSettings settings) : ITabBoardReposito
         await settings.LoadAsync();
         if (settings.Get(Key) is not { Length: > 0 } json) return TabBoard.Empty;
         try { return JsonSerializer.Deserialize<TabBoard>(json, ShowJson.Options) ?? TabBoard.Empty; }
-        catch (JsonException) { return TabBoard.Empty; }
+        catch (JsonException e) { throw new DomainException($"Das gespeicherte Bord ({Key}) ist nicht lesbar und wird nicht überschrieben: {e.Message}"); }
     }
 
     public Task SaveAsync(TabBoard board) =>

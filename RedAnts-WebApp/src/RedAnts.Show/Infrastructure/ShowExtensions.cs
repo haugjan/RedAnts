@@ -24,6 +24,12 @@ public static class ShowExtensions
     {
         app.Use(async (context, next) =>
         {
+            if (context.Request.Path.StartsWithSegments("/matchday"))
+            {
+                var hall = context.Request.Query["halle"].ToString();
+                context.Response.Redirect(hall.Length > 0 ? $"/bord?halle={Uri.EscapeDataString(hall)}&spiel=1" : "/bord?spiel=1", permanent: true);
+                return;
+            }
             if (RenamedPath(context.Request.Path) is { } target)
             {
                 var permanent = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);

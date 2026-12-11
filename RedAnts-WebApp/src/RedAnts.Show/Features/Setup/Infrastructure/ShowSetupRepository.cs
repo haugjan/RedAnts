@@ -24,6 +24,6 @@ public sealed class ShowSetupRepository(IDJSettings settings) : IShowSetup
     {
         if (settings.Get(key) is not { Length: > 0 } json) return [];
         try { return JsonSerializer.Deserialize<List<T>>(json, ShowJson.Options) ?? []; }
-        catch (JsonException) { return []; }
+        catch (JsonException e) { throw new DomainException($"Die gespeicherten Einstellungen ({key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 }

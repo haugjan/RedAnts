@@ -295,7 +295,7 @@ public sealed record Hall(
         OverlayTitles.FirstOrDefault(t => t.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase));
 }
 
-public enum GameSource { Manual, SwissUnihockey, File }
+public enum GameSource { SwissUnihockey, File, Manual }
 
 public sealed record Player(int Number, string Name, string Position = "", string? Photo = null, string? Sponsor = null)
 {
