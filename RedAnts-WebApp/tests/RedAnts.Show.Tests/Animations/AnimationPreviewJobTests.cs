@@ -61,17 +61,19 @@ public class AnimationPreviewJobTests
     }
 
     [Fact]
-    public async Task Ohne_foto_hides_the_photo_without_changing_who_is_shown()
+    public async Task Ohne_foto_shows_the_club_logo_for_a_home_player_like_the_real_clip_does()
     {
+        // ClipCatalog.Job (the real pipeline) falls back to the club logo for a home player
+        // without a portrait; the preview mirrors that exactly, without changing who is shown.
         var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tor", "", NoPhoto: true));
 
         Assert.NotNull(job);
         Assert.Equal(("Mia", "Foto", "17"), (job.First, job.Last, job.Number));
-        Assert.Null(job.Photo);
+        Assert.Equal("/media/logo-ra.png", job.Photo);
     }
 
     [Fact]
-    public async Task Ohne_foto_hides_the_photo_even_when_every_player_has_one()
+    public async Task Ohne_foto_falls_back_to_the_club_logo_even_when_every_player_has_one()
     {
         var everyonePhotographed = new Roster(
         [
@@ -86,6 +88,17 @@ public class AnimationPreviewJobTests
 
         Assert.NotNull(job);
         Assert.Equal("Mia", job.First);
+        Assert.Equal("/media/logo-ra.png", job.Photo);
+    }
+
+    [Fact]
+    public async Task Ohne_foto_leaves_a_guest_clip_without_any_photo_like_the_real_clip_does()
+    {
+        // ClipCatalog.Job never substitutes a logo for a guest player, so the preview stays empty too.
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("strafe-gast", "10", NoPhoto: true));
+
+        Assert.NotNull(job);
+        Assert.Equal("Gina", job.First);
         Assert.Null(job.Photo);
     }
 
