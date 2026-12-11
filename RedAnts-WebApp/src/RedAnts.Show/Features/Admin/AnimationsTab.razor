@@ -35,12 +35,13 @@
                     </select>
                 </label>
             }
+            <label class="sa-check"><input type="checkbox" @bind="_noPhoto" /> Ohne Foto</label>
             <button class="sa-btn" @onclick="Play" disabled="@(Selected is null)">▶ Vorschau abspielen</button>
-            <span class="sa-hint">Mit einer Spielerin aus der Erfassung (zuerst eine mit Foto), Gegnerinnen aus dem ersten Gastverein.</span>
+            <span class="sa-hint">Mit einer Spielerin aus der Erfassung (ohne «Ohne Foto» zuerst eine mit Foto, sonst zuerst eine ohne), Gegnerinnen aus dem ersten Gastverein.</span>
         </div>
         @if (_previewUrl is { } url)
         {
-            <div class="an-stage">
+            <div class="an-stage" id="an-stage">
                 <iframe src="@url" title="Vorschau" @key="url"></iframe>
             </div>
         }
@@ -139,6 +140,7 @@
     private AnimationTemplatesView _view = new("", [], []);
     private string _clipId = "";
     private string _penalty = AnimationClips.DefaultPenalty;
+    private bool _noPhoto;
     private string? _previewUrl;
     private string? _editing;
     private string _draft = "";
@@ -199,15 +201,17 @@
     private static string When(AnimationTemplateRow row) =>
         row.UpdatedAt is { } at ? $" am {SwissTime.ToSwiss(at):dd.MM.yyyy HH:mm}" : "";
 
-    private void Play()
+    private async Task Play()
     {
-        if (Selected is { } clip) _previewUrl = AnimationPreviewController.PreviewUrl(clip, _penalty, _view.Version);
+        if (Selected is not { } clip) return;
+        _previewUrl = AnimationPreviewController.PreviewUrl(clip, _penalty, _view.Version, _noPhoto);
+        await JS.InvokeVoidAsync("showAdmin.scrollTo", "an-stage");
     }
 
-    private void Preview(AnimationTemplateRow row)
+    private Task Preview(AnimationTemplateRow row)
     {
         _clipId = AnimationTemplateNames.ClipId(row.Name);
-        Play();
+        return Play();
     }
 
     private void Edit(AnimationTemplateRow row)

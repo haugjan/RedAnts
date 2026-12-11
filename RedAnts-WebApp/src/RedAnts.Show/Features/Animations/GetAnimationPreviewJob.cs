@@ -9,7 +9,7 @@ public static class GetAnimationPreviewJob
     public const string HomeClub = "Red Ants Rychenberg Winterthur";
     public const string GuestClub = "Gastteam";
 
-    public sealed record Query(string Clip, string Penalty);
+    public sealed record Query(string Clip, string Penalty, bool NoPhoto = false);
 
     public sealed class Handler(IAnimationTemplateRepository templates, IAnimationTemplateDefaults defaults, IRosterRepository rosters, IRosterMedia media)
     {
@@ -21,7 +21,9 @@ public static class GetAnimationPreviewJob
             var club = clip.Home
                 ? roster.Teams.FirstOrDefault(c => c.IsHome) ?? roster.Teams.FirstOrDefault()
                 : roster.Teams.FirstOrDefault(c => !c.IsHome);
-            var player = club?.Members.FirstOrDefault(p => p.Portrait is { Length: > 0 }) ?? club?.Members.FirstOrDefault();
+            var player = query.NoPhoto
+                ? club?.Members.FirstOrDefault(p => p.Portrait is not { Length: > 0 }) ?? club?.Members.FirstOrDefault()
+                : club?.Members.FirstOrDefault(p => p.Portrait is { Length: > 0 }) ?? club?.Members.FirstOrDefault();
             var keys = new[] { club?.Logo, player?.Portrait }.Concat(player?.SponsorLogos ?? [])
                 .OfType<string>().Where(key => key.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var urls = keys.Count == 0 ? new Dictionary<string, string>() : await media.UrlsAsync(keys);

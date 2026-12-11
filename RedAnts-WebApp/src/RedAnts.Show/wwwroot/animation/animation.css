@@ -9,7 +9,7 @@
      1. Farben und Schrift
      2. Grundgerüst der Bühne
      3. Heim-Bild (Red Ants): Panel, Banderole, Nummer, Namensschild, Sponsoren
-     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave)
+     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave), ohne Hintergrundfoto (.nophoto)
      5. Gast-Bild: Logo, Vereinsname, Titel, Nummer, Name
      6. Gast-Varianten: Powerplay (.ppon, .ppbig), Best Player (.bpg), ohne Titel (.nohead)
 
@@ -97,6 +97,7 @@ body.solo > :not(#solo) { display: none !important; }
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
   mask-image: linear-gradient(90deg, transparent 0, #000 34%);
 }
+.home.nophoto .face { display: none; }
 
 /* Roter Schimmer von unten */
 .home .glow { inset: 0; background: linear-gradient(0deg, #D7262F40 0%, #D7262F1c 45%, #D7262F00 85%); }

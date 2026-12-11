@@ -109,7 +109,15 @@
                     if (!el || !el.clientWidth) return;
                     api.seek(Math.max(0, Math.min(1, x / el.clientWidth)));
                 },
-                stop: function () { halt(); reportStopped(); }
+                stop: function () { halt(); reportStopped(); },
+                scrollTo: function (id) {
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () {
+                            var el = document.getElementById(id);
+                            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        });
+                    });
+                }
             };
 
             document.addEventListener('keydown', async function (e) {
