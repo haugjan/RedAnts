@@ -263,10 +263,10 @@
 
     private void Add()
     {
-        var id = (Board with { Buttons = _buttons }).NewButtonId("Neuer Button");
-        _buttons.Add(new BoardButton(id, "Neuer Button", DeckKey.DefaultColor, new ButtonAction(KeyKinds.Music)));
+        var button = (Board with { Buttons = _buttons }).NewButton("Neuer Button");
+        _buttons.Add(button);
         _search = "";
-        Select(id);
+        Select(button.Id);
         Touch();
     }
 
@@ -316,15 +316,10 @@
     }
 
     private void LimitLeagues(bool limited) =>
-        Change(b => b with { Leagues = limited ? b.Leagues ?? [] : null });
+        Change(b => limited ? b.LimitedTo(b.Leagues ?? []) : b.OfferedEverywhere());
 
     private void ToggleLeague(string league, bool on) =>
-        Change(b =>
-        {
-            var only = (b.Leagues ?? []).Where(l => !l.Equals(league, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (on) only.Add(league);
-            return b with { Leagues = Board.Leagues.Select(l => l.Id).Where(id => only.Contains(id, StringComparer.OrdinalIgnoreCase)).ToList() };
-        });
+        Change(b => b.OfferIn(league, on, Board.Leagues.Select(l => l.Id)));
 
     private IEnumerable<League> OfferedLeagues(BoardButton button) =>
         Board.Leagues.Where(l => button.Leagues is not { Count: > 0 } || button.OfferedIn(l.Id)
@@ -333,29 +328,11 @@
     private static ButtonAction? Variant(IReadOnlyDictionary<string, ButtonAction> variants, string league) =>
         variants.FirstOrDefault(v => v.Key.Equals(league, StringComparison.OrdinalIgnoreCase)).Value;
 
-    private void VaryPerLeague(bool on) =>
-        Change(b => b with { PerLeague = on ? b.PerLeague ?? new Dictionary<string, ButtonAction>() : null });
+    private void VaryPerLeague(bool on) => Change(b => b.VaryPerLeague(on));
 
-    private void OwnAction(string league, bool on) =>
-        Change(b =>
-        {
-            var variants = Without(b.PerLeague, league);
-            if (on) variants[league] = b.Action;
-            return b with { PerLeague = variants };
-        });
+    private void OwnAction(string league, bool on) => Change(b => b.VaryIn(league, on ? b.Action : null));
 
-    private void SetVariant(string league, ButtonAction action) =>
-        Change(b =>
-        {
-            var variants = Without(b.PerLeague, league);
-            variants[league] = action;
-            return b with { PerLeague = variants };
-        });
-
-    private static Dictionary<string, ButtonAction> Without(IReadOnlyDictionary<string, ButtonAction>? variants, string league) =>
-        (variants ?? new Dictionary<string, ButtonAction>())
-            .Where(v => !v.Key.Equals(league, StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(v => v.Key, v => v.Value, StringComparer.OrdinalIgnoreCase);
+    private void SetVariant(string league, ButtonAction action) => Change(b => b.VaryIn(league, action));
 
     private void Delete()
     {

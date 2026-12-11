@@ -1,5 +1,6 @@
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
+using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
 namespace RedAnts.Show.Tests.Domain;
@@ -16,14 +17,15 @@ public class HallTests
         Assert.Equal(32, hall.AgentKey.Length);
         Assert.Equal(Hall.RedAntsWomen, hall.TeamId);
         Assert.Equal(8099, hall.Devices.VmixPort);
-        Assert.Contains(hall.LedTemplates, t => t.Event == "stopp");
+        Assert.Empty(hall.LedTemplates);
+        Assert.Empty(hall.OverlayTitles);
         Assert.True(hall.AcceptsKey(hall.AgentKey));
         Assert.False(hall.AcceptsKey("nope"));
         Assert.False(hall.AcceptsKey(null));
     }
 
     private static string CommandOf(string led) =>
-        Hall.DefaultLedTemplates.Single(t => t.Event == led).Command;
+        ShowDefaults.LedTemplates.Single(t => t.Event == led).Command;
 
     [Theory]
     [InlineData("tor")]
@@ -66,7 +68,7 @@ public class HallTests
     [Fact]
     public void Every_guest_logo_overlays_the_clock()
     {
-        var guests = Hall.DefaultLedTemplates.Where(t => t.Event.StartsWith("gast-")).ToList();
+        var guests = ShowDefaults.LedTemplates.Where(t => t.Event.StartsWith("gast-")).ToList();
 
         Assert.Equal(9, guests.Count);
         Assert.All(guests, t => Assert.EndsWith(" -o", t.Command));
@@ -98,4 +100,28 @@ public class HallTests
     [Fact]
     public void Validated_rejects_an_empty_name() =>
         Assert.Throws<ValidationException>(() => (Hall.Create("win4", "Win4") with { Name = " " }).Validated());
+
+    [Fact]
+    public void Devices_are_trimmed_and_their_ports_checked()
+    {
+        var hall = Hall.Create("win4", "WIN4");
+
+        var wired = hall.WithDevices(hall.Devices with { VmixHost = " 10.0.0.5 ", SednaHost = " led " });
+
+        Assert.Equal("10.0.0.5", wired.Devices.VmixHost);
+        Assert.Equal("led", wired.Devices.SednaHost);
+        Assert.Throws<ValidationException>(() => hall.WithDevices(hall.Devices with { SednaPort = 0 }));
+        Assert.Throws<ValidationException>(() => hall.WithDevices(hall.Devices with { PeriodMinutes = 0 }));
+    }
+
+    [Fact]
+    public void The_default_screen_is_trimmed_and_falls_back_when_empty()
+    {
+        var hall = Hall.Create("win4", "WIN4");
+
+        Assert.Equal("spiel-u21", hall.UseScreen(" spiel-u21 ").Screen);
+        Assert.Equal(Hall.FallbackScreen, hall.UseScreen(null).Screen);
+        Assert.False(hall.Offer(new HallCapabilities(Led: false)).Offers.Led);
+    }
 }
+

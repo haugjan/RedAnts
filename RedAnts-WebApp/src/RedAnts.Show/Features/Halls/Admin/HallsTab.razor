@@ -1,8 +1,10 @@
 ﻿@inherits HallTab
 @using RedAnts.Show.Features.Music
 @using RedAnts.Show.Features.TabBoards
+@using RedAnts.Show.Features.Setup
 @inject GetMusic.Handler MusicQuery
 @inject GetTabBoard.Handler BoardQuery
+@inject GetShowSetup.Handler SetupQuery
 @inject GetHalls.Handler HallsQuery
 @inject CreateHall.Handler HallCreation
 @inject RenewAgentKey.Handler KeyRenewal
@@ -151,7 +153,7 @@
                         <label>Standardbild
                             <select class="sa-input" @bind="_screen" @bind:after="Touch">
                                 <option value="">@Hall.FallbackScreen (Vorgabe)</option>
-                                @foreach (var template in Hall.LedTemplates.OrderBy(t => t.Event, StringComparer.OrdinalIgnoreCase))
+                                @foreach (var template in _screens.OrderBy(t => t.Event, StringComparer.OrdinalIgnoreCase))
                                 {
                                     <option value="@template.Event">@template.Event</option>
                                 }
@@ -197,6 +199,7 @@
     private bool _sponsorOnGoal = true, _sponsorOnPenalty = true, _sponsorOnName = true, _sponsorOnBestPlayer = true;
     private IReadOnlyList<MusicItem> _sounds = [];
     private IReadOnlyList<BoardDeck> _decks = [];
+    private IReadOnlyList<LedTemplate> _screens = [];
     private string _deck = "";
 
     private string BaseUrl => new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
@@ -205,6 +208,7 @@
     {
         _sounds = await MusicQuery.HandleAsync(new GetMusic.Query());
         _decks = (await BoardQuery.HandleAsync(new GetTabBoard.Query())).Decks;
+        _screens = (await SetupQuery.HandleAsync(new GetShowSetup.Query())).Led;
         await base.OnInitializedAsync();
         await ReloadListAsync();
     }
@@ -253,27 +257,27 @@
         await OnHallsChanged.InvokeAsync();
     }
 
-    private Task SaveFormAsync() => SaveAsync(hall => hall with
+    private Task SaveFormAsync() => SaveAsync(hall => hall
+        .WithDevices(hall.Devices with
+        {
+            VmixHost = _vmixHost,
+            VmixPort = _vmixPort,
+            SednaHost = _sednaHost,
+            SednaPort = _sednaPort,
+            ClockType = _clockType,
+            ClockPort = _clockPort,
+            ClockSource = _clockSource,
+            PeriodMinutes = _periodMinutes,
+            ImageFolder = _imageFolder,
+        })
+        .Offer(new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players))
+        .UseScreen(_screen) with
     {
         Name = _name,
         TeamId = _teamId,
         Season = _season,
-        Devices = hall.Devices with
-        {
-            VmixHost = _vmixHost.Trim(),
-            VmixPort = _vmixPort,
-            SednaHost = _sednaHost.Trim(),
-            SednaPort = _sednaPort,
-            ClockType = _clockType,
-            ClockPort = _clockPort,
-            ClockSource = _clockSource.Trim(),
-            PeriodMinutes = _periodMinutes,
-            ImageFolder = _imageFolder.Trim(),
-        },
-        Offered = new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players),
         Hidden = _hidden,
         PlayerAnimations = _animations,
-        DefaultScreen = _screen.Trim(),
         DefaultDeck = _deck,
         BreakMusicId = _breakSound,
         Sponsors = PersonalSponsors.Parse(_sponsorCounts) with

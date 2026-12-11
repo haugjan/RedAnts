@@ -1,4 +1,5 @@
 @inherits SetupTab
+@inject GetDefaultShowSetup.Handler DefaultsQuery
 @inject GetHallStatus.Handler StatusQuery
 @inject GetHalls.Handler HallsQuery
 
@@ -106,7 +107,7 @@
 
         <div class="sa-actions">
             <button class="sa-btn small" @onclick="Add">+ Titel</button>
-            <button class="sa-btn small" @onclick="LoadDefaults">⟲ Standard L-UPL</button>
+            <button class="sa-btn small" @onclick="LoadDefaultsAsync">⟲ Standard L-UPL</button>
             <button class="sa-btn primary" @onclick="SaveTitlesAsync" disabled="@(!Dirty)">💾 Speichern</button>
         </div>
     <p class="sa-hint">@(_inputs.Count > 0 ? $"{_inputs.Count} Inputs von vMix gemeldet." : "Kein Agent verbunden; Input-Namen von Hand eintragen.")</p>
@@ -210,9 +211,10 @@
         Touch();
     }
 
-    private void LoadDefaults()
+    private async Task LoadDefaultsAsync()
     {
-        _titles = ShowSetup.Default.Titles.Select(t => new TitleEdit
+        var defaults = await DefaultsQuery.HandleAsync(new GetDefaultShowSetup.Query());
+        _titles = defaults.Titles.Select(t => new TitleEdit
         {
             Kind = t.Kind,
             Input = t.Input,

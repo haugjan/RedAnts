@@ -1,4 +1,5 @@
 using RedAnts.Show.Domain;
+using RedAnts.Show.Infrastructure.Content;
 
 namespace RedAnts.Show.Infrastructure.Content;
 
@@ -32,10 +33,10 @@ public static class TitleLogoTopUp
     }
 
     private static OverlayTitle? Shipped(string kind) =>
-        Hall.DefaultOverlayTitles.FirstOrDefault(title => title.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase));
+        ShowDefaults.OverlayTitles.FirstOrDefault(title => title.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsImage(string field) =>
         field.StartsWith("Img", StringComparison.OrdinalIgnoreCase)
         && field.EndsWith(".Source", StringComparison.OrdinalIgnoreCase)
-        && !Hall.SponsorFields.ContainsKey(field);
+        && !ShowDefaults.SponsorFields.ContainsKey(field);
 }

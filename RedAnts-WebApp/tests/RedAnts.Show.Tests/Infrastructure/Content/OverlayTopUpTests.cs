@@ -54,6 +54,6 @@ public class OverlayTopUpTests
     public void The_shipped_defaults_already_overlay_both()
     {
         foreach (var name in OverlayTopUp.Events)
-            Assert.EndsWith("-o", Hall.DefaultLedTemplates.Single(t => t.Event == name).Command);
+            Assert.EndsWith("-o", ShowDefaults.LedTemplates.Single(t => t.Event == name).Command);
     }
 }

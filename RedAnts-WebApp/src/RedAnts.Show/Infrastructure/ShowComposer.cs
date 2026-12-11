@@ -45,6 +45,7 @@ public sealed class ShowComposer : IComposer
         builder.Services.AddSingleton<ISwissUnihockeyGames, SwissUnihockeyGames>();
         builder.Services.AddScoped<IMusicLibrary, DJMusicLibrary>();
         builder.Services.AddSingleton<IShowSetup, ShowSetupRepository>();
+        builder.Services.AddSingleton<IShowSetupDefaults, SeededShowSetup>();
         builder.Services.AddSingleton<ITabBoardRepository, TabBoardRepository>();
         builder.Services.AddSingleton<IRosterRepository, RosterRepository>();
         builder.Services.AddScoped<IRosterMedia, UmbracoRosterMedia>();

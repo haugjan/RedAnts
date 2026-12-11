@@ -17,8 +17,8 @@ public class TitleLogoTopUpTests
         var filled = TitleLogoTopUp.Fill(With(Stored("result", "TxtMain.Text")));
 
         var title = Assert.Single(filled!.Titles);
-        Assert.Equal("{home.logofile}", title.Fields[Hall.HomeImage]);
-        Assert.Equal("{away.logofile}", title.Fields[Hall.AwayImage]);
+        Assert.Equal("{home.logofile}", title.Fields[ShowDefaults.HomeImage]);
+        Assert.Equal("{away.logofile}", title.Fields[ShowDefaults.AwayImage]);
         Assert.Equal("x", title.Fields["TxtMain.Text"]);
     }
 
@@ -28,24 +28,24 @@ public class TitleLogoTopUpTests
         var filled = TitleLogoTopUp.Fill(With(Stored("bestplayer", "TxtName.Text")));
 
         var title = Assert.Single(filled!.Titles);
-        Assert.Equal("{team.logofile}", title.Fields[Hall.TeamImage]);
-        Assert.False(title.Fields.ContainsKey(Hall.HomeImage));
+        Assert.Equal("{team.logofile}", title.Fields[ShowDefaults.TeamImage]);
+        Assert.False(title.Fields.ContainsKey(ShowDefaults.HomeImage));
     }
 
     [Fact]
     public void A_field_that_is_already_there_is_left_alone()
     {
-        var filled = TitleLogoTopUp.Fill(With(Stored("result", Hall.HomeImage)));
+        var filled = TitleLogoTopUp.Fill(With(Stored("result", ShowDefaults.HomeImage)));
 
         Assert.NotNull(filled);
-        Assert.Equal("x", filled.Titles[0].Fields[Hall.HomeImage]);
-        Assert.Equal("{away.logofile}", filled.Titles[0].Fields[Hall.AwayImage]);
+        Assert.Equal("x", filled.Titles[0].Fields[ShowDefaults.HomeImage]);
+        Assert.Equal("{away.logofile}", filled.Titles[0].Fields[ShowDefaults.AwayImage]);
     }
 
     [Fact]
     public void Nothing_to_add_means_nothing_is_saved() =>
-        Assert.Null(TitleLogoTopUp.Fill(With(Stored("result", Hall.HomeImage, Hall.AwayImage, "TxtMain.Text"),
-            Stored("coach", Hall.TeamImage))));
+        Assert.Null(TitleLogoTopUp.Fill(With(Stored("result", ShowDefaults.HomeImage, ShowDefaults.AwayImage, "TxtMain.Text"),
+            Stored("coach", ShowDefaults.TeamImage))));
 
     [Fact]
     public void A_title_nobody_ships_is_left_alone() =>
@@ -57,6 +57,6 @@ public class TitleLogoTopUpTests
         var filled = TitleLogoTopUp.Fill(With(Stored("result", "TxtMain.Text")));
 
         var names = Assert.Single(filled!.Titles).Fields.Keys.Order(StringComparer.Ordinal).ToList();
-        Assert.Equal([Hall.AwayImage, Hall.HomeImage, "TxtMain.Text"], names);
+        Assert.Equal([ShowDefaults.AwayImage, ShowDefaults.HomeImage, "TxtMain.Text"], names);
     }
 }

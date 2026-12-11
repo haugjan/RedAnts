@@ -14,23 +14,23 @@ public class TitleSponsorTopUpTests
     [Fact]
     public void A_player_title_learns_the_three_sponsor_fields()
     {
-        var filled = TitleSponsorTopUp.Fill(With(Stored("player_event", "TxtNumber.Text", Hall.TeamImage)));
+        var filled = TitleSponsorTopUp.Fill(With(Stored("player_event", "TxtNumber.Text", ShowDefaults.TeamImage)));
 
         var title = Assert.Single(filled!.Titles);
-        Assert.Equal("{player.sponsor}", title.Fields[Hall.SponsorImage]);
-        Assert.Equal("{sponsor.background}", title.Fields[Hall.SponsorBackground]);
-        Assert.Equal("{sponsor.border}", title.Fields[Hall.SponsorBorder]);
+        Assert.Equal("{player.sponsor}", title.Fields[ShowDefaults.SponsorImage]);
+        Assert.Equal("{sponsor.background}", title.Fields[ShowDefaults.SponsorBackground]);
+        Assert.Equal("{sponsor.border}", title.Fields[ShowDefaults.SponsorBorder]);
         Assert.Equal("x", title.Fields["TxtNumber.Text"]);
     }
 
     [Fact]
     public void A_field_the_hall_already_set_is_left_alone()
     {
-        var filled = TitleSponsorTopUp.Fill(With(Stored("coach", Hall.SponsorImage)));
+        var filled = TitleSponsorTopUp.Fill(With(Stored("coach", ShowDefaults.SponsorImage)));
 
         var title = Assert.Single(filled!.Titles);
-        Assert.Equal("x", title.Fields[Hall.SponsorImage]);
-        Assert.Equal("{sponsor.border}", title.Fields[Hall.SponsorBorder]);
+        Assert.Equal("x", title.Fields[ShowDefaults.SponsorImage]);
+        Assert.Equal("{sponsor.border}", title.Fields[ShowDefaults.SponsorBorder]);
     }
 
     [Fact]
@@ -38,5 +38,5 @@ public class TitleSponsorTopUpTests
         Assert.Null(TitleSponsorTopUp.Fill(With(
             Stored("timeout", "TxtInfo.Text"),
             Stored("result", "TxtMain.Text"),
-            Stored("name", Hall.SponsorImage, Hall.SponsorBackground, Hall.SponsorBorder))));
+            Stored("name", ShowDefaults.SponsorImage, ShowDefaults.SponsorBackground, ShowDefaults.SponsorBorder))));
 }

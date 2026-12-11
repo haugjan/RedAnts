@@ -81,6 +81,29 @@ public sealed record BoardButton(
             ? variant
             : Action;
 
+    public BoardButton OfferedEverywhere() => this with { Leagues = null };
+
+    public BoardButton LimitedTo(IEnumerable<string> leagues) => this with { Leagues = leagues.ToList() };
+
+    public BoardButton OfferIn(string league, bool on, IEnumerable<string> known)
+    {
+        var only = (Leagues ?? []).Where(l => !l.Equals(league, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (on) only.Add(league);
+        return LimitedTo(known.Where(id => only.Contains(id, StringComparer.OrdinalIgnoreCase)));
+    }
+
+    public BoardButton VaryPerLeague(bool on) =>
+        this with { PerLeague = on ? PerLeague ?? new Dictionary<string, ButtonAction>() : null };
+
+    public BoardButton VaryIn(string league, ButtonAction? variant)
+    {
+        var variants = (PerLeague ?? new Dictionary<string, ButtonAction>())
+            .Where(v => !v.Key.Equals(league, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(v => v.Key, v => v.Value, StringComparer.OrdinalIgnoreCase);
+        if (variant is not null) variants[league] = variant;
+        return this with { PerLeague = variants };
+    }
+
     public BoardButton Validated(IReadOnlySet<string> leagues)
     {
         ValidationException.ThrowIfBlank(Id, nameof(Id), "Button: Kennung");
@@ -176,6 +199,9 @@ public sealed record TabBoard(
     }
 
     public string NewButtonId(string label) => ButtonIds.Next(label, Buttons.Select(b => b.Id));
+
+    public BoardButton NewButton(string label) =>
+        new(NewButtonId(label), label, DeckKey.DefaultColor, new ButtonAction(KeyKinds.Music));
 
     public IReadOnlyList<string> UsesOf(string buttonId)
     {

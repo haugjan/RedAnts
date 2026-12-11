@@ -1,4 +1,5 @@
 @inherits SetupTab
+@inject GetDefaultShowSetup.Handler DefaultsQuery
 
 <section class="sa-card">
     <h2>LED-Vorlagen <small>sedna presenter</small> <StatusLine Text="@Status" IsError="@StatusIsError" /></h2>
@@ -18,7 +19,7 @@
         </table>
         <div class="sa-actions">
             <button class="sa-btn small" @onclick="Add">+ Vorlage</button>
-            <button class="sa-btn small" @onclick="Defaults">⟲ Standard</button>
+            <button class="sa-btn small" @onclick="DefaultsAsync">⟲ Standard</button>
         <button class="sa-btn primary" @onclick="SaveRowsAsync" disabled="@(!Dirty)">💾 Speichern</button>
     </div>
 </section>
@@ -42,9 +43,10 @@
 
     private void Remove(Row row) { _rows.Remove(row); Touch(); }
 
-    private void Defaults()
+    private async Task DefaultsAsync()
     {
-        _rows = ShowSetup.Default.Led.Select(t => new Row { Event = t.Event, Command = t.Command }).ToList();
+        var defaults = await DefaultsQuery.HandleAsync(new GetDefaultShowSetup.Query());
+        _rows = defaults.Led.Select(t => new Row { Event = t.Event, Command = t.Command }).ToList();
         Touch();
     }
 

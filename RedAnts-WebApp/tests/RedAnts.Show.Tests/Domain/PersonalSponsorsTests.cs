@@ -1,5 +1,6 @@
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
+using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
 namespace RedAnts.Show.Tests.Domain;
@@ -66,14 +67,14 @@ public class PersonalSponsorsTests
     [Fact]
     public void Every_player_title_ships_with_the_sponsor_fields()
     {
-        foreach (var kind in Hall.SponsoredTitles)
+        foreach (var kind in ShowDefaults.SponsoredTitles)
         {
-            var title = Hall.DefaultOverlayTitles.Single(t => t.Kind == kind);
-            Assert.Equal("{player.sponsor}", title.Fields[Hall.SponsorImage]);
-            Assert.Equal("{sponsor.background}", title.Fields[Hall.SponsorBackground]);
-            Assert.Equal("{sponsor.border}", title.Fields[Hall.SponsorBorder]);
+            var title = ShowDefaults.OverlayTitles.Single(t => t.Kind == kind);
+            Assert.Equal("{player.sponsor}", title.Fields[ShowDefaults.SponsorImage]);
+            Assert.Equal("{sponsor.background}", title.Fields[ShowDefaults.SponsorBackground]);
+            Assert.Equal("{sponsor.border}", title.Fields[ShowDefaults.SponsorBorder]);
         }
-        Assert.False(Hall.DefaultOverlayTitles.Single(t => t.Kind == "timeout").Fields.ContainsKey(Hall.SponsorImage));
+        Assert.False(ShowDefaults.OverlayTitles.Single(t => t.Kind == "timeout").Fields.ContainsKey(ShowDefaults.SponsorImage));
     }
 
     [Fact]

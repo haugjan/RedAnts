@@ -1,5 +1,6 @@
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
+using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
 namespace RedAnts.Show.Tests.Domain;
@@ -182,7 +183,7 @@ public class DeckTests
             var step = Assert.Single(key.Sequence);
             Assert.Equal(KeyActions.LedStart, step.Action);
             var template = step.Target!["led:".Length..];
-            Assert.Contains(Hall.DefaultLedTemplates, known => known.Event == template);
+            Assert.Contains(ShowDefaults.LedTemplates, known => known.Event == template);
         }
     }
 

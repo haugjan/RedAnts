@@ -16,24 +16,24 @@ public class TitleTopScorerTopUpTests
     {
         var filled = TitleTopScorerTopUp.Fill(With(Stored("player_event", "TxtNumber.Text"), Stored("penalty"), Stored("name"), Stored("bestplayer")));
 
-        Assert.All(filled!.Titles, title => Assert.Equal("{player.topscorer}", title.Fields[Hall.TopScorerVisible]));
+        Assert.All(filled!.Titles, title => Assert.Equal("{player.topscorer}", title.Fields[ShowDefaults.TopScorerVisible]));
         Assert.Equal("x", filled.Titles[0].Fields["TxtNumber.Text"]);
     }
 
     [Fact]
     public void The_coach_and_the_board_titles_stay_as_they_are() =>
-        Assert.Null(TitleTopScorerTopUp.Fill(With(Stored("coach", Hall.TeamImage), Stored("result", "TxtMain.Text"))));
+        Assert.Null(TitleTopScorerTopUp.Fill(With(Stored("coach", ShowDefaults.TeamImage), Stored("result", "TxtMain.Text"))));
 
     [Fact]
     public void A_title_that_already_switches_the_icon_is_not_saved_again() =>
-        Assert.Null(TitleTopScorerTopUp.Fill(With(Stored("name", Hall.TopScorerVisible))));
+        Assert.Null(TitleTopScorerTopUp.Fill(With(Stored("name", ShowDefaults.TopScorerVisible))));
 
     [Fact]
     public void The_shipped_titles_switch_the_icon_only_where_a_player_is_shown()
     {
-        foreach (var kind in Hall.PlayerTitles)
-            Assert.Equal("{player.topscorer}", Hall.DefaultOverlayTitles.Single(t => t.Kind == kind).Fields[Hall.TopScorerVisible]);
-        Assert.False(Hall.DefaultOverlayTitles.Single(t => t.Kind == "coach").Fields.ContainsKey(Hall.TopScorerVisible));
+        foreach (var kind in ShowDefaults.PlayerTitles)
+            Assert.Equal("{player.topscorer}", ShowDefaults.OverlayTitles.Single(t => t.Kind == kind).Fields[ShowDefaults.TopScorerVisible]);
+        Assert.False(ShowDefaults.OverlayTitles.Single(t => t.Kind == "coach").Fields.ContainsKey(ShowDefaults.TopScorerVisible));
         Assert.Contains(SpecialKey.All, key => key.Id == SpecialKey.SponsorNext && SpecialKey.NeedsVmix(key.Id));
     }
 }

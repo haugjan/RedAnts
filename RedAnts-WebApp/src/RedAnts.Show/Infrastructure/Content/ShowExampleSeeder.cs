@@ -145,8 +145,8 @@ public sealed class ShowExampleSeeder(
         if (stored.IsEmpty)
         {
             var configured = await halls.GetByIdAsync(HallId);
-            var titles = configured?.OverlayTitles is { Count: > 0 } known ? known : ShowSetup.Default.Titles;
-            var led = configured?.LedTemplates is { Count: > 0 } templates ? templates : ShowSetup.Default.Led;
+            var titles = configured?.OverlayTitles is { Count: > 0 } known ? known : ShowDefaults.OverlayTitles;
+            var led = configured?.LedTemplates is { Count: > 0 } templates ? templates : ShowDefaults.LedTemplates;
             await setup.SaveAsync(new ShowSetup(titles, led));
             log.LogInformation("vMix-Titel und LED-Vorlagen gelten neu für alle Hallen: {Titles} Titel, {Led} Vorlagen",
                 titles.Count, led.Count);
@@ -155,7 +155,7 @@ public sealed class ShowExampleSeeder(
 
         var complete = stored.Titles.ToList();
         var added = 0;
-        foreach (var title in ShowSetup.Default.Titles)
+        foreach (var title in ShowDefaults.OverlayTitles)
         {
             if (complete.Any(known => known.Kind.Equals(title.Kind, StringComparison.OrdinalIgnoreCase))) continue;
             complete.Add(title);

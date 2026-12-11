@@ -47,6 +47,7 @@ public static class ShowFeatures
         typeof(ImportMusicLibrary.Handler),
         typeof(DeleteMusicEntry.Handler),
         typeof(GetShowSetup.Handler),
+        typeof(GetDefaultShowSetup.Handler),
         typeof(GetRoster.Handler),
         typeof(SaveRoster.Handler),
         typeof(GetRosterPictures.Handler),

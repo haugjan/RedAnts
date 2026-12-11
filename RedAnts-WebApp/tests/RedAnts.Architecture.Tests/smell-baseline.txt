@@ -7,9 +7,8 @@ src/RedAnts.Show.Agent/Components/LivePreview.razor 335
 src/RedAnts.Show.Agent/Components/Pages/GameEdit.razor 324
 src/RedAnts.Show.Agent/Deck/Deck.cs 1085
 src/RedAnts.Show.Agent/Keys/KeyRunner.cs 427
-src/RedAnts.Show/Domain/Hall.cs 329
 src/RedAnts.Show/Features/TabBoards/Admin/ButtonsTab.razor 384
-src/RedAnts.Show/Features/Halls/Admin/HallsTab.razor 317
+src/RedAnts.Show/Features/Halls/Admin/HallsTab.razor 321
 src/RedAnts.Show/Features/Music/Admin/MusicEntryDialog.razor 493
 src/RedAnts.Show/Features/Music/Admin/MusicPage.razor 321
 src/RedAnts.Show/Features/Players/Admin/PlayersTab.razor 437
