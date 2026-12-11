@@ -37,7 +37,7 @@
             }
             <label class="sa-check"><input type="checkbox" @bind="_noPhoto" /> Ohne Foto</label>
             <button class="sa-btn" @onclick="Play" disabled="@(Selected is null)">▶ Vorschau abspielen</button>
-            <span class="sa-hint">Mit einer Spielerin aus der Erfassung (ohne «Ohne Foto» zuerst eine mit Foto, sonst zuerst eine ohne), Gegnerinnen aus dem ersten Gastverein.</span>
+            <span class="sa-hint">Mit einer Spielerin aus der Erfassung (zuerst eine mit Foto), Gegnerinnen aus dem ersten Gastverein. «Ohne Foto» blendet ihr Foto aus, unabhängig davon, ob sie eines hinterlegt hat.</span>
         </div>
         @if (_previewUrl is { } url)
         {

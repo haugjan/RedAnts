@@ -61,12 +61,31 @@ public class AnimationPreviewJobTests
     }
 
     [Fact]
-    public async Task A_home_clip_without_a_photo_leaves_the_photo_empty_instead_of_the_club_logo()
+    public async Task Ohne_foto_hides_the_photo_without_changing_who_is_shown()
     {
         var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tor", "", NoPhoto: true));
 
         Assert.NotNull(job);
-        Assert.Equal(("Lea", "Ohne", "9"), (job.First, job.Last, job.Number));
+        Assert.Equal(("Mia", "Foto", "17"), (job.First, job.Last, job.Number));
+        Assert.Null(job.Photo);
+    }
+
+    [Fact]
+    public async Task Ohne_foto_hides_the_photo_even_when_every_player_has_one()
+    {
+        var everyonePhotographed = new Roster(
+        [
+            new RosterClub("ra", "Red Ants", "logo-ra", true,
+            [
+                new RosterPlayer("p1", "Mia", "Foto", "17", Portrait: "mia"),
+                new RosterPlayer("p2", "Lea", "Auch", "9", Portrait: "lea"),
+            ]),
+        ]);
+
+        var job = await Handler(everyonePhotographed).HandleAsync(new GetAnimationPreviewJob.Query("tor", "", NoPhoto: true));
+
+        Assert.NotNull(job);
+        Assert.Equal("Mia", job.First);
         Assert.Null(job.Photo);
     }
 

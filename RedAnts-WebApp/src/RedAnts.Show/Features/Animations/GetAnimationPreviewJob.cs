@@ -21,13 +21,12 @@ public static class GetAnimationPreviewJob
             var club = clip.Home
                 ? roster.Teams.FirstOrDefault(c => c.IsHome) ?? roster.Teams.FirstOrDefault()
                 : roster.Teams.FirstOrDefault(c => !c.IsHome);
-            var player = query.NoPhoto
-                ? club?.Members.FirstOrDefault(p => p.Portrait is not { Length: > 0 }) ?? club?.Members.FirstOrDefault()
-                : club?.Members.FirstOrDefault(p => p.Portrait is { Length: > 0 }) ?? club?.Members.FirstOrDefault();
-            var keys = new[] { club?.Logo, player?.Portrait }.Concat(player?.SponsorLogos ?? [])
+            var player = club?.Members.FirstOrDefault(p => p.Portrait is { Length: > 0 }) ?? club?.Members.FirstOrDefault();
+            var keys = new[] { club?.Logo, query.NoPhoto ? null : player?.Portrait }.Concat(player?.SponsorLogos ?? [])
                 .OfType<string>().Where(key => key.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var urls = keys.Count == 0 ? new Dictionary<string, string>() : await media.UrlsAsync(keys);
             string? Url(string? key) => key is { Length: > 0 } && urls.TryGetValue(key, out var url) && url.Length > 0 ? url : null;
+            var portrait = query.NoPhoto ? null : Url(player?.Portrait);
 
             var logo = Url(club?.Logo) ?? (clip.Home ? HomeLogo : null);
             var clubName = club?.Name ?? (clip.Home ? HomeClub : GuestClub);
@@ -40,7 +39,7 @@ public static class GetAnimationPreviewJob
                 player?.FirstName ?? "Anna",
                 player?.LastName ?? "Muster",
                 player?.Number is { Length: > 0 } number ? number : "7",
-                Url(player?.Portrait) ?? (player is null && clip.Home ? logo : null),
+                portrait ?? (player is null && clip.Home ? logo : null),
                 clip.Home ? (player?.SponsorLogos ?? []).Select(Url).OfType<string>().Take(RosterPlayer.MaxSponsors).ToList() : [],
                 clubName,
                 clip.Home ? null : logo);
