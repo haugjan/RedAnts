@@ -102,6 +102,27 @@ public class AnimationPreviewJobTests
         Assert.Null(job.Photo);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Werbungen_replaces_the_recorded_sponsors_with_that_many_samples(int count)
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("tor", "", SponsorCount: count));
+
+        Assert.NotNull(job);
+        Assert.Equal(GetAnimationPreviewJob.SampleSponsors.Take(count), job.Sponsors);
+    }
+
+    [Fact]
+    public async Task Werbungen_has_no_effect_on_a_guest_clip()
+    {
+        var job = await Handler(Full).HandleAsync(new GetAnimationPreviewJob.Query("strafe-gast", "10", SponsorCount: 3));
+
+        Assert.NotNull(job);
+        Assert.Empty(job.Sponsors);
+    }
+
     [Fact]
     public async Task A_guest_clip_takes_the_first_guest_club_and_its_logo()
     {

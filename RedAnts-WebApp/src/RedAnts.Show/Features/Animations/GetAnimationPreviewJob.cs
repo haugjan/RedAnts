@@ -9,7 +9,14 @@ public static class GetAnimationPreviewJob
     public const string HomeClub = "Red Ants Rychenberg Winterthur";
     public const string GuestClub = "Gastteam";
 
-    public sealed record Query(string Clip, string Penalty, bool NoPhoto = false);
+    public static readonly IReadOnlyList<string> SampleSponsors =
+    [
+        "/_content/RedAnts.Show/show/icons/sponsor-gold.png",
+        "/_content/RedAnts.Show/show/icons/sponsor-silber.png",
+        "/_content/RedAnts.Show/show/icons/sponsor-bronze.png",
+    ];
+
+    public sealed record Query(string Clip, string Penalty, bool NoPhoto = false, int? SponsorCount = null);
 
     public sealed class Handler(IAnimationTemplateRepository templates, IAnimationTemplateDefaults defaults, IRosterRepository rosters, IRosterMedia media)
     {
@@ -40,7 +47,11 @@ public static class GetAnimationPreviewJob
                 player?.LastName ?? "Muster",
                 player?.Number is { Length: > 0 } number ? number : "7",
                 portrait ?? (clip.Home ? logo : null),
-                clip.Home ? (player?.SponsorLogos ?? []).Select(Url).OfType<string>().Take(RosterPlayer.MaxSponsors).ToList() : [],
+                clip.Home
+                    ? query.SponsorCount is { } count
+                        ? SampleSponsors.Take(Math.Clamp(count, 0, SampleSponsors.Count)).ToList()
+                        : (player?.SponsorLogos ?? []).Select(Url).OfType<string>().Take(RosterPlayer.MaxSponsors).ToList()
+                    : [],
                 clubName,
                 clip.Home ? null : logo);
         }
