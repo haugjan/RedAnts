@@ -8,7 +8,7 @@ public static class LoadGameFromSwissUnihockey
 {
     public sealed record Command(string HallId, string GameId);
 
-    public sealed class Handler(IHallRepository halls, IGameRepository games, ISwissUnihockeyGames swissUnihockey, AgentSync sync)
+    public sealed class Handler(IHallRepository halls, IGameRepository games, ISwissUnihockeyGames swissUnihockey, IAgentPush push)
     {
         public async Task<Game> HandleAsync(Command command)
         {
@@ -19,7 +19,7 @@ public static class LoadGameFromSwissUnihockey
             var game = (stored is null ? fresh : stored.Merge(fresh)).Validated();
             await games.SaveAsync(game);
             await halls.SaveAsync(hall.WithActiveGame(game.Id));
-            await sync.PushAsync(hall.Id);
+            await push.HallAsync(hall.Id);
             return game;
         }
     }

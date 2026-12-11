@@ -9,7 +9,7 @@ public static class SaveGameFromAgent
 {
     public sealed record Command(string HallId, string Json);
 
-    public sealed class Handler(IHallRepository halls, IGameRepository games, AgentSync sync, ILogger<Handler> log)
+    public sealed class Handler(IHallRepository halls, IGameRepository games, IAgentPush push, ILogger<Handler> log)
     {
         public async Task HandleAsync(Command command)
         {
@@ -24,7 +24,7 @@ public static class SaveGameFromAgent
                 log.LogWarning("Spiel {Game} aus der Halle {Hall} abgelehnt: {Message}", sent.Id, command.HallId, e.Message);
                 return;
             }
-            await sync.PushGameAsync(active);
+            await push.GameAsync(active);
             log.LogInformation("Spiel {Game} aus der Halle {Hall} übernommen", sent.Id, command.HallId);
         }
 

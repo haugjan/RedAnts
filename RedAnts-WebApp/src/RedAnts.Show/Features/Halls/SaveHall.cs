@@ -7,7 +7,7 @@ public static class SaveHall
 {
     public sealed record Command(Hall Hall);
 
-    public sealed class Handler(IHallRepository halls, AgentSync sync)
+    public sealed class Handler(IHallRepository halls, IAgentPush push)
     {
         public async Task<Hall> HandleAsync(Command command)
         {
@@ -15,7 +15,7 @@ public static class SaveHall
                 ?? throw new DomainException($"Halle „{command.Hall.Id}“ nicht gefunden.");
             var hall = (command.Hall with { AgentKey = stored.AgentKey }).Validated();
             await halls.SaveAsync(hall);
-            await sync.PushAsync(hall.Id);
+            await push.HallAsync(hall.Id);
             return hall;
         }
     }

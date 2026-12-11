@@ -10,9 +10,8 @@ using RedAnts.Show.Features.TabBoards;
 
 namespace RedAnts.Show.Features.Agents;
 
-public sealed class AgentSync(
+public sealed class AgentPayloadBuilder(
     IHallRepository halls,
-    IHallReader hallList,
     IGameRepository games,
     IMusicLibrary music,
     IShowSetup setup,
@@ -22,9 +21,7 @@ public sealed class AgentSync(
     ILedMediaRepository ledMedia,
     ILedMediaFiles ledFiles,
     IAnimationTemplateRepository animationTemplates,
-    IAnimationTemplateDefaults animationDefaults,
-    IAgentChannel channel,
-    IAgentConnections connections)
+    IAnimationTemplateDefaults animationDefaults)
 {
     public async Task<AgentPayload?> PayloadAsync(string hallId)
     {
@@ -80,24 +77,5 @@ public sealed class AgentSync(
             BoardTabs.All.Select(t => new TabChoice(t.Id, t.Label)).ToList(),
             board.LeagueOf(game?.League),
             variants);
-    }
-
-    public async Task PushAllAsync()
-    {
-        foreach (var hall in await hallList.ListAsync())
-            await PushAsync(hall.Id);
-    }
-
-    public async Task PushGameAsync(string gameId)
-    {
-        foreach (var hall in await hallList.ListAsync())
-            if (hall.ActiveGameId == gameId) await PushAsync(hall.Id);
-    }
-
-    public async Task PushAsync(string hallId)
-    {
-        if (!connections.IsConnected(hallId)) return;
-        if (await PayloadAsync(hallId) is { } payload)
-            await channel.SyncAsync(hallId, payload);
     }
 }

@@ -10,7 +10,7 @@ public static class UploadLedMedium
 
     public sealed record Command(string Name, string FileName, long Size, Stream Content);
 
-    public sealed class Handler(ILedMediaRepository media, ILedMediaFiles files, AgentSync sync)
+    public sealed class Handler(ILedMediaRepository media, ILedMediaFiles files, IAgentPush push)
     {
         public async Task<LedMedium> HandleAsync(Command command)
         {
@@ -34,7 +34,7 @@ public static class UploadLedMedium
             var name = string.IsNullOrWhiteSpace(command.Name) ? Path.GetFileNameWithoutExtension(command.FileName) : command.Name.Trim();
             var medium = new LedMedium(library.NewId(name), name, kind, key).Validated();
             await media.SaveAsync(library with { Items = library.Items.Append(medium).ToList() });
-            await sync.PushAllAsync();
+            await push.AllAsync();
             return medium;
         }
     }

@@ -7,7 +7,7 @@ public static class SaveAnimationTemplate
 {
     public sealed record Command(string Name, string Content);
 
-    public sealed class Handler(IAnimationTemplateRepository templates, IAnimationTemplateDefaults defaults, AgentSync sync)
+    public sealed class Handler(IAnimationTemplateRepository templates, IAnimationTemplateDefaults defaults, IAgentPush push)
     {
         public async Task HandleAsync(Command command)
         {
@@ -15,7 +15,7 @@ public static class SaveAnimationTemplate
             var set = await templates.GetAsync();
             var standard = defaults.All().FirstOrDefault(d => d.Name == template.Name);
             await templates.SaveAsync(set.With(template, standard));
-            await sync.PushAllAsync();
+            await push.AllAsync();
         }
     }
 }

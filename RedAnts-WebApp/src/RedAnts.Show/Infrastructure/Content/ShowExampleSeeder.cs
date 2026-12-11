@@ -16,7 +16,7 @@ public sealed class ShowExampleSeeder(
     IDJProfiles profiles,
     IShowSetup setup,
     ShowDocuments documents,
-    AgentSync sync,
+    IAgentPush push,
     ILogger<ShowExampleSeeder> log) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     public const string HallId = "win4";
@@ -76,7 +76,7 @@ public sealed class ShowExampleSeeder(
         if (OverlayTopUp.Fill(show) is { } filled)
         {
             await setup.SaveAsync(filled);
-            await sync.PushAllAsync();
+            await push.AllAsync();
             log.LogInformation("LED-Vorlagen {Events} laufen neu als Overlay", string.Join(", ", OverlayTopUp.Events));
         }
         await documents.WriteAsync(OverlayTopUp.SettingKey, OverlayTopUp.Version);
@@ -91,7 +91,7 @@ public sealed class ShowExampleSeeder(
             if (await halls.GetByIdAsync(id) is not { } hall) continue;
             if (ClockPortTopUp.Fill(hall) is not { } corrected) continue;
             await halls.SaveAsync(corrected);
-            await sync.PushAsync(corrected.Id);
+            await push.HallAsync(corrected.Id);
             log.LogInformation("Matchuhr der Halle {Hall} hört neu auf {Port}", corrected.Name, ClockPortTopUp.Right);
         }
         await documents.WriteAsync(ClockPortTopUp.SettingKey, ClockPortTopUp.Version);
@@ -105,7 +105,7 @@ public sealed class ShowExampleSeeder(
         if (TitleLogoTopUp.Fill(show) is { } filled)
         {
             await setup.SaveAsync(filled);
-            await sync.PushAllAsync();
+            await push.AllAsync();
             log.LogInformation("Teamlogos in den vMix-Titeln ergänzt");
         }
         await documents.WriteAsync(TitleLogoTopUp.SettingKey, TitleLogoTopUp.Version);
@@ -119,7 +119,7 @@ public sealed class ShowExampleSeeder(
         if (TitleSponsorTopUp.Fill(show) is { } filled)
         {
             await setup.SaveAsync(filled);
-            await sync.PushAllAsync();
+            await push.AllAsync();
             log.LogInformation("Persönliche Sponsoren in den vMix-Titeln ergänzt");
         }
         await documents.WriteAsync(TitleSponsorTopUp.SettingKey, TitleSponsorTopUp.Version);
@@ -133,7 +133,7 @@ public sealed class ShowExampleSeeder(
         if (TitleTopScorerTopUp.Fill(show) is { } filled)
         {
             await setup.SaveAsync(filled);
-            await sync.PushAllAsync();
+            await push.AllAsync();
             log.LogInformation("Topscorer-Icon in den vMix-Titeln ergänzt");
         }
         await documents.WriteAsync(TitleTopScorerTopUp.SettingKey, TitleTopScorerTopUp.Version);

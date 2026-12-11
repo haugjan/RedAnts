@@ -7,7 +7,7 @@ public static class SetActiveGame
 {
     public sealed record Command(string HallId, string? GameId);
 
-    public sealed class Handler(IHallRepository halls, AgentSync sync)
+    public sealed class Handler(IHallRepository halls, IAgentPush push)
     {
         public async Task<Hall> HandleAsync(Command command)
         {
@@ -15,7 +15,7 @@ public static class SetActiveGame
                 ?? throw new DomainException($"Halle „{command.HallId}“ nicht gefunden.");
             var updated = hall.WithActiveGame(command.GameId);
             await halls.SaveAsync(updated);
-            await sync.PushAsync(updated.Id);
+            await push.HallAsync(updated.Id);
             return updated;
         }
     }

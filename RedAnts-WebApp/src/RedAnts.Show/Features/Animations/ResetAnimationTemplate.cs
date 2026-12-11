@@ -6,14 +6,14 @@ public static class ResetAnimationTemplate
 {
     public sealed record Command(string Name);
 
-    public sealed class Handler(IAnimationTemplateRepository templates, AgentSync sync)
+    public sealed class Handler(IAnimationTemplateRepository templates, IAgentPush push)
     {
         public async Task HandleAsync(Command command)
         {
             var set = await templates.GetAsync();
             if (set.Override(command.Name) is null) return;
             await templates.SaveAsync(set.Without(command.Name));
-            await sync.PushAllAsync();
+            await push.AllAsync();
         }
     }
 }

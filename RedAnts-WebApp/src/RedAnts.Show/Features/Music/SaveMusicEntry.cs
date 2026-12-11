@@ -7,7 +7,7 @@ public static class SaveMusicEntry
 {
     public sealed record Command(MusicEntry Entry);
 
-    public sealed class Handler(IDJProfiles profiles, AgentSync sync)
+    public sealed class Handler(IDJProfiles profiles, IAgentPush push)
     {
         public async Task<IReadOnlyList<MusicEntry>> HandleAsync(Command command)
         {
@@ -19,7 +19,7 @@ public static class SaveMusicEntry
             if (index < 0) library.Add(command.Entry.ToButton());
             else library[index] = command.Entry.ToButton();
 
-            await MusicLibraryWriter.StoreAsync(profiles, library, sync);
+            await MusicLibraryWriter.StoreAsync(profiles, library, push);
             return GetMusicLibrary.Entries([MusicLibraryWriter.Library(library)]);
         }
     }

@@ -4,8 +4,8 @@ public static class GetAgentPayload
 {
     public sealed record Query(string HallId);
 
-    public sealed class Handler(AgentSync sync)
+    public sealed class Handler(AgentPayloadBuilder payloads)
     {
-        public Task<AgentPayload?> HandleAsync(Query query) => sync.PayloadAsync(query.HallId);
+        public Task<AgentPayload?> HandleAsync(Query query) => payloads.PayloadAsync(query.HallId);
     }
 }

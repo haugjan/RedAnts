@@ -9,7 +9,7 @@ public static class ImportMusicLibrary
 
     public sealed record Result(int Added, int Updated, int Total);
 
-    public sealed class Handler(IDJProfiles profiles, AgentSync sync)
+    public sealed class Handler(IDJProfiles profiles, IAgentPush push)
     {
         public async Task<Result> HandleAsync(Command command)
         {
@@ -33,7 +33,7 @@ public static class ImportMusicLibrary
                 else { library[index] = button; updated++; }
             }
 
-            await MusicLibraryWriter.StoreAsync(profiles, library, sync);
+            await MusicLibraryWriter.StoreAsync(profiles, library, push);
             return new Result(added, updated, library.Count);
         }
     }

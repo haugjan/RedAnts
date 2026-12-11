@@ -7,12 +7,12 @@ public static class SaveShowSetup
 {
     public sealed record Command(ShowSetup Setup);
 
-    public sealed class Handler(IShowSetup setup, AgentSync sync)
+    public sealed class Handler(IShowSetup setup, IAgentPush push)
     {
         public async Task<ShowSetup> HandleAsync(Command command)
         {
             await setup.SaveAsync(command.Setup);
-            await sync.PushAllAsync();
+            await push.AllAsync();
             return command.Setup;
         }
     }
