@@ -6,7 +6,7 @@ using RedAnts.Show.Features.Games;
 using RedAnts.Show.Features.Halls;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Games;
 
 public class GameFromAgentTests
 {

@@ -5,7 +5,7 @@ using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Players;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Players;
 
 public class ImportRosterPackageTests
 {

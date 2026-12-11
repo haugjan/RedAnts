@@ -2,7 +2,7 @@ using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Agents;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Agents;
 
 public class RosterPayloadTests
 {

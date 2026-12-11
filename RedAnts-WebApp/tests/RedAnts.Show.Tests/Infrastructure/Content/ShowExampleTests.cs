@@ -3,7 +3,7 @@ using RedAnts.Show.Features.Music;
 using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Infrastructure.Content;
 
 public class ShowExampleTests
 {

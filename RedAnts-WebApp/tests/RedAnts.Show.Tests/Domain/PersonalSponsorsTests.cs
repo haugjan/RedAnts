@@ -2,7 +2,7 @@ using RedAnts.Domain;
 using RedAnts.Show.Domain;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Domain;
 
 public class PersonalSponsorsTests
 {

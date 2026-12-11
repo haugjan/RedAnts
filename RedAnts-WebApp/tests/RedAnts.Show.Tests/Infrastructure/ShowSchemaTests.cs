@@ -1,7 +1,7 @@
 using RedAnts.Show.Infrastructure;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Infrastructure;
 
 public class ShowSchemaTests
 {

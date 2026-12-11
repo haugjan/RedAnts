@@ -3,9 +3,9 @@ using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.Sounds;
 using Xunit;
 
-namespace RedAnts.Show.Tests;
+namespace RedAnts.Show.Tests.Sounds;
 
-public class DJSoundCleanupTests
+public class UnusedSoundsTests
 {
     private static DJProfile Sample()
     {
