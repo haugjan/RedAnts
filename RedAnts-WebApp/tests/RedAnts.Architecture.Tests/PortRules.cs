@@ -7,7 +7,7 @@ namespace RedAnts.Architecture.Tests;
 
 public class PortRules
 {
-    private static readonly Regex ModuleNamespace = new(@"^RedAnts\.(Ticketing|Show)\.");
+    private static readonly Regex ModuleNamespace = new(@"^RedAnts\.(Ticketing|Show)\.(?!Agent\b|Simulator\b)");
     private static readonly Regex CapabilityNamespace = new(@"^RedAnts\.(Ticketing|Show)\.Features\.[A-Za-z]+$");
     private static readonly Regex InfrastructureNamespace = new(@"\.Infrastructure(\.|$)");
     private static readonly Regex RepositoryName = new(@"^I[A-Z][A-Za-z]*Repository$");

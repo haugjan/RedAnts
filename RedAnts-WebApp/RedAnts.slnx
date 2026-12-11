@@ -12,6 +12,7 @@
     <Project Path="tests/RedAnts.Ticketing.Tests/RedAnts.Ticketing.Tests.csproj" />
     <Project Path="tests/RedAnts.Show.Tests/RedAnts.Show.Tests.csproj" />
     <Project Path="tests/RedAnts.Show.Agent.Tests/RedAnts.Show.Agent.Tests.csproj" />
+    <Project Path="tests/RedAnts.Show.Contract.Tests/RedAnts.Show.Contract.Tests.csproj" />
     <Project Path="tests/RedAnts.BrowserTests/RedAnts.BrowserTests.csproj" />
     <Project Path="tests/RedAnts.Architecture.Tests/RedAnts.Architecture.Tests.csproj" />
     <Project Path="tests/RedAnts.Kernel.Tests/RedAnts.Kernel.Tests.csproj" />

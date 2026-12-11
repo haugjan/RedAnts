@@ -1,0 +1,11 @@
+# Capability folders above 25 files and the count they may not exceed (ratchet, see SmellReport.Capabilities_do_not_grow_past_the_split_threshold): <Module>/<Capability> <files>.
+RedAnts.Ticketing/Admission 49
+RedAnts.Ticketing/Catalog 82
+RedAnts.Ticketing/Checkout 59
+RedAnts.Ticketing/Email 27
+RedAnts.Ticketing/FlexTickets 47
+RedAnts.Ticketing/MemberCards 34
+RedAnts.Ticketing/Orders 39
+RedAnts.Ticketing/SeasonPasses 31
+RedAnts.Ticketing/Tickets 76
+RedAnts.Show/Admin 51

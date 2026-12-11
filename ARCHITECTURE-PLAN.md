@@ -18,12 +18,14 @@ Small, low-risk changes that remove the acute risks and the dead weight. Done 20
 
 ## Phase 2: agent contract and rule coverage
 
-- [ ] A contract test project that references both `RedAnts.Show` and `RedAnts.Show.Agent`, serialises the cloud's `AgentPayload` the way the hub does and reads it with the agent's records; fields that exist on one side only fail the test. Candidates for a shared `RedAnts.Show.Contracts` project are listed by that test, the move itself is a later phase.
-- [ ] The agent assembly joins `RedAntsArchitecture.Loaded` with the naming and Swiss clock rules; `CloudLink` reads elapsed time from `DateTimeOffset.UtcNow`.
-- [ ] Hygiene rules with baselines in the style of `TimeRules`: `async void`, `.Result` and `GetAwaiter().GetResult()`, `DateTime.UtcNow` in the web modules, mutable statics, `Console` and `new HttpClient()` in the web modules. Known hits: `HallTab.cs` (async void), `SwissUnihockeyGames.cs` (`.Result`), `DJSettingsRepository.cs`, `HallRepository.cs`, `GameRepository.cs` (`DateTime.UtcNow`).
-- [ ] The smell report becomes a ratchet: a committed baseline of file sizes that may only shrink, plus a capability file-count rule against the 25-file threshold with its own baseline (today ten capabilities are above it).
-- [ ] `OwnTypes` in the architecture tests covers the Host assembly by assembly, not by namespace, so `Program.cs` is no longer invisible to the rules.
-- [ ] `ProjectRules` covers the test projects' references and `MigrationRules` scans every source file for destructive DDL, not only files named `*Migration*`/`*Schema*`.
+Done 2026-12-11 on branch `feature/audit-phase-2`. Deviations: the agent joins the rules for naming only (`PayloadStore` sits in `legacy-names.txt`), not for the clock, because a local app on the hall PC reads the local clock for elapsed time and logs; `CloudLink` keeps `DateTimeOffset.Now` for the same reason. The contract test found two cloud-only fields (`Hall.AgentKey`, blanked before sending, and `Hall.Hidden`) and no agent-only field; both are listed in `contract-exceptions.txt`. The migration rule over every source file found no new destructive statement.
+
+- [x] A contract test project (`tests/RedAnts.Show.Contract.Tests`) that references both `RedAnts.Show` and `RedAnts.Show.Agent`, compares the payload records field by field and enum by enum, and round-trips a payload through the hub's serializer into the agent's records. Candidates for a shared `RedAnts.Show.Contracts` project are listed by that test, the move itself is a later phase.
+- [x] The agent assembly joins `RedAntsArchitecture.Loaded` with the naming rule.
+- [x] Hygiene rules (`HygieneRules`) with the baseline `hygiene-exceptions.txt`: `async void`, blocking on a task (`Result`, `Wait`, `GetAwaiter().GetResult()` found through the call dependencies), mutable static state, `Task.Run`, `new HttpClient()` and `Console` in the web modules; `DateTime.UtcNow` joined the clock rule with `clock-exceptions.txt`. Fixed on the way: `HallTab.OnHallSwitched` (async void), `SwissUnihockeyGames.LoadAsync` (`.Result`). Baselined: the four detached Umbraco writes, the Graph token cache, the seven files that read the raw UTC clock for columns and token lifetimes.
+- [x] The smell report is a ratchet: `smell-baseline.txt` (36 files above 300 lines) and `capability-sizes.txt` (ten capabilities above 25 files) may only shrink.
+- [x] `OwnTypes` covers the Host assembly by assembly, so `Program.cs` is visible to the rules.
+- [x] `ProjectRules` covers the test projects' references and `MigrationRules` scans every source file for destructive DDL.
 
 ## Phase 3: Show module
 

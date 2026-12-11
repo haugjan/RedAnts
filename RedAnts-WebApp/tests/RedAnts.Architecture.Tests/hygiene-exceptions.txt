@@ -1,0 +1,11 @@
+# Justified exceptions to HygieneRules, one per line: <key> <reason>.
+# Source patterns: <Project>/<path>:<pattern>  (patterns: async-void, task-run, new-httpclient, console)
+# Blocking calls: <TypeFullName>:<DeclaringType>.<Member>
+# Mutable statics: <TypeFullName>.<Field>
+RedAnts.Show/Features/LedMedia/Infrastructure/UmbracoLedMediaFiles.cs:task-run Umbraco writes media to blob storage synchronously, which would block the Blazor circuit; the write runs detached on the thread pool
+RedAnts.Show/Features/Players/Infrastructure/UmbracoRosterMedia.cs:task-run Umbraco writes media to blob storage synchronously, which would block the Blazor circuit; the write runs detached on the thread pool
+RedAnts.Ticketing/Features/Catalog/Infrastructure/UmbracoEventStatusPublisher.cs:task-run Umbraco publishes content synchronously and must run outside the circuit's execution context
+RedAnts.Ticketing/Features/Catalog/Infrastructure/UmbracoSeasonStatusPublisher.cs:task-run Umbraco publishes content synchronously and must run outside the circuit's execution context
+RedAnts.Ticketing.Features.Email.Infrastructure.GraphEmailTransport._cachedForClient the Graph access token is cached across transport instances on purpose; a singleton token cache is the cleaner home (plan phase 5)
+RedAnts.Ticketing.Features.Email.Infrastructure.GraphEmailTransport._cachedToken see _cachedForClient
+RedAnts.Ticketing.Features.Email.Infrastructure.GraphEmailTransport._cachedUntil see _cachedForClient

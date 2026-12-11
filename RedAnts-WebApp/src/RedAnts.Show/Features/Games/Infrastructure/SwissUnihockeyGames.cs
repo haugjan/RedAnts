@@ -32,7 +32,7 @@ public sealed class SwissUnihockeyGames(IHttpClientFactory clients) : ISwissUnih
         var home = client.GetStringAsync($"{Base}/games/{id}/teams/0/players", cancellation);
         var away = client.GetStringAsync($"{Base}/games/{id}/teams/1/players", cancellation);
         await Task.WhenAll(detail, home, away);
-        return SwissUnihockeyJson.ParseGame(gameId, detail.Result, home.Result, away.Result);
+        return SwissUnihockeyJson.ParseGame(gameId, await detail, await home, await away);
     }
 
     private HttpClient Client()

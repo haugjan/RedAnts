@@ -42,11 +42,8 @@ public class MigrationRules
     private static IEnumerable<string> SchemaSources()
     {
         var src = Path.Combine(RedAntsArchitecture.RepoRoot(), "src");
-        var infrastructure = $"{Path.DirectorySeparatorChar}Infrastructure{Path.DirectorySeparatorChar}";
         return Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !RedAntsArchitecture.IsBuildOutput(f))
-            .Where(f => f.Contains(infrastructure))
-            .Where(f => Path.GetFileName(f).Contains("Migration") || Path.GetFileName(f).Contains("Schema"))
             .Order();
     }
 

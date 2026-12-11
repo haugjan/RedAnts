@@ -64,11 +64,12 @@ public abstract class HallTab : ComponentBase, IDisposable
         StatusIsError = false;
     }
 
-    private async void OnHallSwitched()
+    private void OnHallSwitched() => _ = InvokeAsync(async () =>
     {
-        await LoadAsync();
-        await InvokeAsync(StateHasChanged);
-    }
+        try { await LoadAsync(); }
+        catch (DomainException ex) { Status = ex.Message; StatusIsError = true; }
+        StateHasChanged();
+    });
 
     public virtual void Dispose() => State.Changed -= OnHallSwitched;
 }

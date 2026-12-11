@@ -13,12 +13,23 @@ public class ProjectRules
         ["RedAnts.Show"] = ["RedAnts.Kernel"],
         ["RedAnts.Host"] = ["RedAnts.Kernel", "RedAnts.Ticketing", "RedAnts.Show"],
         ["RedAnts.Show.Agent"] = ["RedAnts.Kernel"],
-        ["RedAnts.Show.Simulator"] = ["RedAnts.Kernel"]
+        ["RedAnts.Show.Simulator"] = ["RedAnts.Kernel"],
+        ["RedAnts.Kernel.Tests"] = ["RedAnts.Kernel"],
+        ["RedAnts.Host.Tests"] = ["RedAnts.Host"],
+        ["RedAnts.Ticketing.Tests"] = ["RedAnts.Ticketing"],
+        ["RedAnts.Show.Tests"] = ["RedAnts.Show"],
+        ["RedAnts.Show.Agent.Tests"] = ["RedAnts.Show.Agent"],
+        ["RedAnts.Show.Contract.Tests"] = ["RedAnts.Show", "RedAnts.Show.Agent"],
+        ["RedAnts.BrowserTests"] = [],
+        ["RedAnts.Architecture.Tests"] = ["RedAnts.Kernel", "RedAnts.Ticketing", "RedAnts.Show", "RedAnts.Host", "RedAnts.Show.Agent"]
     };
 
     private static string Source => Path.Combine(RedAntsArchitecture.RepoRoot(), "src");
 
+    private static string Tests => Path.Combine(RedAntsArchitecture.RepoRoot(), "tests");
+
     private static IEnumerable<string> ProjectFiles => Directory.EnumerateFiles(Source, "*.csproj", SearchOption.AllDirectories)
+        .Concat(Directory.EnumerateFiles(Tests, "*.csproj", SearchOption.AllDirectories))
         .Where(f => !RedAntsArchitecture.IsBuildOutput(f));
 
     private static IEnumerable<string> ReferencesOf(string projectFile) =>
@@ -42,7 +53,8 @@ public class ProjectRules
         }
         Assert.True(offenders.Count == 0,
             "The modules share the Kernel and nothing else, the Host composes them through their extension methods, "
-            + "and the hall agent and the simulator stay free of the web modules so they run without the cloud:\n"
+            + "the hall agent and the simulator stay free of the web modules so they run without the cloud, "
+            + "and a test project references the project it tests (the contract tests both sides of the hub payload):\n"
             + string.Join("\n", offenders));
     }
 

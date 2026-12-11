@@ -1,0 +1,4 @@
+# Deliberate differences between the cloud's AgentPayload (RedAnts.Show.Features.Agents) and the agent's copy (RedAnts.Show.Agent.Cloud).
+# One line per difference: <path> <reason>. The path is AgentPayload.<Property>... as the test prints it.
+AgentPayload.Hall.AgentKey the cloud blanks the key before it sends the hall (AgentSync.PayloadAsync); the agent authenticates with the key from its own agent.json
+AgentPayload.Hall.Hidden whether a hall is listed on the board is an admin concern; the agent only ever receives its own hall

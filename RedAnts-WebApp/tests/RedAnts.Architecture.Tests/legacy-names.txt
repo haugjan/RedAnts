@@ -1,1 +1,2 @@
 # Types named before the naming rule; remove a line once the type is renamed.
+RedAnts.Show.Agent.Cloud.PayloadStore
