@@ -124,44 +124,6 @@ public static class ButtonIds
     }
 }
 
-public sealed record Placement(int Number, string Button);
-
-public sealed record NumberedRun(string Id, string Name, int Start, IReadOnlyList<string> Buttons)
-{
-    public IEnumerable<int> Span => Enumerable.Range(Start, Buttons.Count);
-}
-
-public sealed record BoardLayout(IReadOnlyList<Placement>? Keys = null, IReadOnlyList<NumberedRun>? Runs = null)
-{
-    public static readonly BoardLayout Empty = new();
-
-    public IReadOnlyList<Placement> Placements => Keys ?? [];
-
-    public IReadOnlyList<NumberedRun> Sequences => Runs ?? [];
-
-    public IEnumerable<string> ButtonIds => Placements.Select(p => p.Button).Concat(Sequences.SelectMany(r => r.Buttons));
-}
-
-public sealed record TabLayout(string DeckId, string Tab, BoardLayout Layout);
-
-public sealed record BoardDeck(
-    string Id,
-    string Name,
-    int Columns,
-    int Rows,
-    BoardLayout? Fixed = null,
-    int PanicKey = 0,
-    int BackKey = 0)
-{
-    public int Count => Columns * Rows;
-
-    public int Panic => PanicKey > 0 ? PanicKey : Count;
-
-    public int Back => BackKey > 0 ? BackKey : Count - Columns + 1;
-
-    public bool Reserved(int number) => number == Panic || number == Back;
-}
-
 public sealed record ResolvedKey(int Number, BoardButton Button, ButtonAction Action, int? Position);
 
 public sealed record TabBoard(
@@ -275,7 +237,7 @@ public sealed record TabBoard(
             ValidationException.ThrowIfBlank(run.Name, nameof(NumberedRun.Name), $"{where}: Name der Reihe");
             if (run.Buttons.FirstOrDefault(id => Button(id) is null) is { } missing)
                 throw new ValidationException(nameof(NumberedRun.Buttons), $"{where}, Reihe „{run.Name}“: den Button „{missing}“ gibt es nicht.");
-            foreach (var number in run.Span) Claim(number, $"Reihe „{run.Name}“");
+            foreach (var number in run.Footprint) Claim(number, $"Reihe „{run.Name}“");
         }
     }
 

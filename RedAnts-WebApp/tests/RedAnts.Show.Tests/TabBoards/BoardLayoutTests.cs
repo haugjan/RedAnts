@@ -5,7 +5,7 @@ using Xunit;
 
 namespace RedAnts.Show.Tests.TabBoards;
 
-public class LayoutEditsTests
+public class BoardLayoutTests
 {
     private const string Lupl = "lupl";
     private const string U21 = "u21";
@@ -29,7 +29,7 @@ public class LayoutEditsTests
     [Fact]
     public void A_button_lands_on_a_free_slot()
     {
-        var layout = LayoutEdits.Place(BoardLayout.Empty, Xl, 3, "logo");
+        var layout = BoardLayout.Empty.Place(Xl, 3, "logo");
 
         Assert.Equal(new Placement(3, "logo"), Assert.Single(layout.Placements));
     }
@@ -37,7 +37,7 @@ public class LayoutEditsTests
     [Fact]
     public void Placing_again_on_a_placed_slot_replaces_the_button()
     {
-        var replaced = LayoutEdits.Place(LayoutEdits.Place(BoardLayout.Empty, Xl, 3, "logo"), Xl, 3, "bully");
+        var replaced = (BoardLayout.Empty.Place(Xl, 3, "logo")).Place(Xl, 3, "bully");
 
         Assert.Equal(new Placement(3, "bully"), Assert.Single(replaced.Placements));
     }
@@ -49,7 +49,7 @@ public class LayoutEditsTests
     [InlineData(33)]
     public void Nothing_lands_inside_a_run_on_panic_back_or_off_the_grid(int number)
     {
-        Assert.Throws<ValidationException>(() => LayoutEdits.Place(Entrance(9), Xl, number, "logo"));
+        Assert.Throws<ValidationException>(() => (Entrance(9)).Place(Xl, number, "logo"));
     }
 
     [Fact]
@@ -57,28 +57,28 @@ public class LayoutEditsTests
     {
         var always = new BoardLayout([new Placement(1, "play")]);
 
-        Assert.Throws<ValidationException>(() => LayoutEdits.Place(BoardLayout.Empty, Xl, 1, "logo", always));
+        Assert.Throws<ValidationException>(() => BoardLayout.Empty.Place(Xl, 1, "logo", always));
     }
 
     [Fact]
     public void A_run_grows_into_the_next_slot_and_stops_at_a_taken_one()
     {
-        var layout = LayoutEdits.Place(Entrance(9), Xl, 14, "logo");
+        var layout = (Entrance(9)).Place(Xl, 14, "logo");
 
-        var grown = LayoutEdits.AddToRun(layout, Xl, "einlaufen", "logo");
+        var grown = layout.AddToRun(Xl, "einlaufen", "logo");
 
-        Assert.Equal([9, 10, 11, 12, 13], LayoutEdits.Run(grown, "einlaufen")!.Span);
-        Assert.Throws<ValidationException>(() => LayoutEdits.AddToRun(grown, Xl, "einlaufen", "bully"));
+        Assert.Equal([9, 10, 11, 12, 13], grown.Run("einlaufen")!.Span);
+        Assert.Throws<ValidationException>(() => grown.AddToRun(Xl, "einlaufen", "bully"));
     }
 
     [Fact]
     public void A_run_on_a_small_deck_carries_on_into_the_next_row()
     {
-        var (layout, id) = LayoutEdits.AddRun(BoardLayout.Empty, Mk2, "Einlaufen", 4);
+        var (layout, id) = BoardLayout.Empty.AddRun(Mk2, "Einlaufen", 4);
         foreach (var button in new[] { "mobiliar", "wartesong", "lidl" })
-            layout = LayoutEdits.AddToRun(layout, Mk2, id, button);
+            layout = layout.AddToRun(Mk2, id, button);
 
-        var slots = LayoutEdits.Slots(Board(BoardLayout.Empty, Mk2), Mk2, layout);
+        var slots = LayoutSlots.Of(Board(BoardLayout.Empty, Mk2), Mk2, layout);
 
         Assert.Equal([4, 5, 6], slots.Where(s => s.Kind == LayoutSlotKind.Run).Select(s => s.Number));
         Assert.Equal([1, 2, 3], slots.Where(s => s.Kind == LayoutSlotKind.Run).Select(s => s.Position!.Value));
@@ -87,45 +87,45 @@ public class LayoutEditsTests
     [Fact]
     public void An_empty_run_holds_its_start_slot()
     {
-        var (layout, id) = LayoutEdits.AddRun(BoardLayout.Empty, Xl, "Einlaufen", 9);
+        var (layout, id) = BoardLayout.Empty.AddRun(Xl, "Einlaufen", 9);
 
-        Assert.False(LayoutEdits.IsFree(layout, Xl, 9));
-        Assert.Equal(id, LayoutEdits.RunAt(layout, 9)!.Id);
+        Assert.False(layout.IsFree(Xl, 9));
+        Assert.Equal(id, layout.RunAt(9)!.Id);
     }
 
     [Fact]
     public void A_run_needs_a_name_and_a_free_start()
     {
-        Assert.Throws<ValidationException>(() => LayoutEdits.AddRun(BoardLayout.Empty, Xl, " ", 9));
-        Assert.Throws<ValidationException>(() => LayoutEdits.AddRun(Entrance(9), Xl, "Zweite", 11));
+        Assert.Throws<ValidationException>(() => BoardLayout.Empty.AddRun(Xl, " ", 9));
+        Assert.Throws<ValidationException>(() => (Entrance(9)).AddRun(Xl, "Zweite", 11));
     }
 
     [Fact]
     public void Shifting_swaps_neighbours_and_ignores_the_edges()
     {
-        var layout = LayoutEdits.Shift(Entrance(9), "einlaufen", 1, -1);
-        var unchanged = LayoutEdits.Shift(layout, "einlaufen", 0, -1);
+        var layout = (Entrance(9)).Shift("einlaufen", 1, -1);
+        var unchanged = layout.Shift("einlaufen", 0, -1);
 
-        Assert.Equal(["wartesong", "mobiliar", "lidl", "bully"], LayoutEdits.Run(unchanged, "einlaufen")!.Buttons);
+        Assert.Equal(["wartesong", "mobiliar", "lidl", "bully"], unchanged.Run("einlaufen")!.Buttons);
     }
 
     [Fact]
     public void A_run_moves_only_onto_free_slots()
     {
-        var layout = LayoutEdits.Place(Entrance(9), Xl, 20, "logo");
+        var layout = (Entrance(9)).Place(Xl, 20, "logo");
 
-        Assert.Equal(10, LayoutEdits.Run(LayoutEdits.MoveRun(layout, Xl, "einlaufen", 10), "einlaufen")!.Start);
-        Assert.Throws<ValidationException>(() => LayoutEdits.MoveRun(layout, Xl, "einlaufen", 18));
-        Assert.Throws<ValidationException>(() => LayoutEdits.MoveRun(layout, Xl, "einlaufen", 30));
+        Assert.Equal(10, (layout.MoveRun(Xl, "einlaufen", 10)).Run("einlaufen")!.Start);
+        Assert.Throws<ValidationException>(() => layout.MoveRun(Xl, "einlaufen", 18));
+        Assert.Throws<ValidationException>(() => layout.MoveRun(Xl, "einlaufen", 30));
     }
 
     [Fact]
     public void A_placement_moves_onto_a_free_slot_only()
     {
-        var layout = LayoutEdits.Place(Entrance(9), Xl, 1, "logo");
+        var layout = (Entrance(9)).Place(Xl, 1, "logo");
 
-        Assert.Equal(2, Assert.Single(LayoutEdits.Move(layout, Xl, 1, 2).Placements).Number);
-        Assert.Throws<ValidationException>(() => LayoutEdits.Move(layout, Xl, 1, 9));
+        Assert.Equal(2, Assert.Single(layout.Move(Xl, 1, 2).Placements).Number);
+        Assert.Throws<ValidationException>(() => layout.Move(Xl, 1, 9));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class LayoutEditsTests
     {
         var board = Board(Entrance(9));
 
-        var slots = LayoutEdits.Preview(board, Xl, BoardTabs.Before, U21);
+        var slots = LayoutSlots.Preview(board, Xl, BoardTabs.Before, U21);
 
         var run = slots.Where(s => s.Kind == LayoutSlotKind.Run).ToList();
         Assert.Equal([9, 10], run.Select(s => s.Number));
@@ -145,9 +145,9 @@ public class LayoutEditsTests
     [Fact]
     public void Edited_layouts_pass_the_board_validation()
     {
-        var (layout, id) = LayoutEdits.AddRun(LayoutEdits.Place(BoardLayout.Empty, Xl, 1, "logo"), Xl, "Einlaufen", 9);
-        layout = LayoutEdits.AddToRun(layout, Xl, id, "mobiliar");
-        layout = LayoutEdits.AddToRun(layout, Xl, id, "bully");
+        var (layout, id) = (BoardLayout.Empty.Place(Xl, 1, "logo")).AddRun(Xl, "Einlaufen", 9);
+        layout = layout.AddToRun(Xl, id, "mobiliar");
+        layout = layout.AddToRun(Xl, id, "bully");
 
         Board(layout).Validated();
     }

@@ -62,16 +62,16 @@
                 @if (Previewing)
                 {
                     <p class="ly-caption">Vorschau @LeagueName · @BoardTabs.Label(_tab), so wie das Deck sie zeigt</p>
-                    <LayoutGrid Columns="deck.Columns" Slots="LayoutEdits.Preview(Draft, deck, _tab, _league)" ReadOnly="true" />
+                    <LayoutGrid Columns="deck.Columns" Slots="LayoutSlots.Preview(Draft, deck, _tab, _league)" ReadOnly="true" />
                 }
                 else
                 {
                     <p class="ly-caption">@Where(deck)</p>
                     <LayoutGrid Columns="deck.Columns"
-                                Slots="LayoutEdits.Slots(Draft, deck, Editing, Behind)"
+                                Slots="LayoutSlots.Of(Draft, deck, Editing, Behind)"
                                 Selected="_selected"
                                 ActiveRun="@ActiveRun?.Id"
-                                NextSlot="@(ActiveRun is { Buttons.Count: > 0 } run ? LayoutEdits.NextSlot(run) : null)"
+                                NextSlot="@(ActiveRun is { Buttons.Count: > 0 } run ? run.NextSlot : null)"
                                 OnSelect="Select"
                                 OnMove="Move" />
                 }
@@ -127,10 +127,10 @@
     private BoardLayout? Behind => _always ? null : Deck?.Fixed;
 
     private LayoutSlot? Current => Deck is { } deck && _selected > 0
-        ? LayoutEdits.Slots(Draft, deck, Editing, Behind).FirstOrDefault(s => s.Number == _selected)
+        ? LayoutSlots.Of(Draft, deck, Editing, Behind).FirstOrDefault(s => s.Number == _selected)
         : null;
 
-    private NumberedRun? ActiveRun => _selected > 0 ? LayoutEdits.RunAt(Editing, _selected) : null;
+    private NumberedRun? ActiveRun => _selected > 0 ? Editing.RunAt(_selected) : null;
 
     private string PickTitle => ActiveRun is { } run ? $"Button für die Reihe „{run.Name}“" : $"Button für Platz {_selected}";
 
@@ -191,7 +191,7 @@
     private void Move((int From, int To) move)
     {
         if (Deck is not { } deck) return;
-        if (Apply(layout => LayoutEdits.Move(layout, deck, move.From, move.To, Behind))) _selected = move.To;
+        if (Apply(layout => layout.Move(deck, move.From, move.To, Behind))) _selected = move.To;
     }
 
     private void Pick(string buttonId)
@@ -199,9 +199,9 @@
         if (Deck is not { } deck) return;
         _picking = false;
         if (ActiveRun is { } run)
-            Apply(layout => LayoutEdits.AddToRun(layout, deck, run.Id, buttonId, Behind));
+            Apply(layout => layout.AddToRun(deck, run.Id, buttonId, Behind));
         else
-            Apply(layout => LayoutEdits.Place(layout, deck, _selected, buttonId, Behind));
+            Apply(layout => layout.Place(deck, _selected, buttonId, Behind));
     }
 
     private void CreateRun()
@@ -209,7 +209,7 @@
         if (Deck is not { } deck) return;
         var start = _selected;
         var name = _runName;
-        if (Apply(layout => LayoutEdits.AddRun(layout, deck, name, start, Behind).Layout))
+        if (Apply(layout => layout.AddRun(deck, name, start, Behind).Layout))
         {
             _newRun = false;
             _runName = "";
@@ -220,17 +220,17 @@
     private void MoveRun(NumberedRun run, int start)
     {
         if (Deck is not { } deck) return;
-        if (Apply(layout => LayoutEdits.MoveRun(layout, deck, run.Id, start, Behind))) _selected = start;
+        if (Apply(layout => layout.MoveRun(deck, run.Id, start, Behind))) _selected = start;
     }
 
     private void DeleteRun(NumberedRun run)
     {
-        if (Apply(layout => LayoutEdits.DeleteRun(layout, run.Id))) Notify($"Reihe „{run.Name}“ gelöscht.");
+        if (Apply(layout => layout.DeleteRun(run.Id))) Notify($"Reihe „{run.Name}“ gelöscht.");
     }
 
     private void RemovePlacement()
     {
-        Apply(layout => LayoutEdits.Remove(layout, _selected));
+        Apply(layout => layout.Remove(_selected));
     }
 
     private void Edit(Func<BoardLayout, BoardLayout> change) => Apply(change);
@@ -255,11 +255,11 @@
     {
         if (_always)
         {
-            Replace(deck with { Fixed = LayoutEdits.IsEmpty(layout) ? null : layout });
+            Replace(deck with { Fixed = layout.IsEmpty ? null : layout });
             return;
         }
         var others = _layouts.Where(l => !(l.Tab == _tab && l.DeckId == deck.Id));
-        _layouts = LayoutEdits.IsEmpty(layout)
+        _layouts = layout.IsEmpty
             ? others.ToList()
             : [.. others, new TabLayout(deck.Id, _tab, layout)];
     }
@@ -297,7 +297,7 @@
     {
         if (!_always) return [];
         return _layouts
-            .Where(l => l.DeckId == deck.Id && LayoutEdits.Claimed(l.Layout, number))
+            .Where(l => l.DeckId == deck.Id && l.Layout.Claimed(number))
             .Select(l => BoardTabs.Label(l.Tab))
             .ToList();
     }
@@ -316,7 +316,7 @@
                 <button class="sa-btn small" @onclick="ChooseAlways">Auf jedem Tab bearbeiten</button>
                 break;
             case LayoutSlotKind.Placed:
-                var placement = LayoutEdits.PlacementAt(Editing, _selected);
+                var placement = Editing.PlacementAt(_selected);
                 <div class="ly-current">
                     <BoardButtonTile Button="slot.Button" Caption="@slot.Caption" />
                     <div>
@@ -331,10 +331,10 @@
                 break;
             case LayoutSlotKind.Run when ActiveRun is { } run:
                 <LayoutRunPanel Run="run" Board="Draft" Count="deck.Count"
-                                 OnRename="name => Edit(layout => LayoutEdits.RenameRun(layout, run.Id, name))"
+                                 OnRename="name => Edit(layout => layout.RenameRun(run.Id, name))"
                                  OnStart="start => MoveRun(run, start)"
-                                 OnShift="shift => Edit(layout => LayoutEdits.Shift(layout, run.Id, shift.Index, shift.Delta))"
-                                 OnRemove="index => Edit(layout => LayoutEdits.RemoveFromRun(layout, run.Id, index))"
+                                 OnShift="shift => Edit(layout => layout.Shift(run.Id, shift.Index, shift.Delta))"
+                                 OnRemove="index => Edit(layout => layout.RemoveFromRun(run.Id, index))"
                                  OnAdd="() => _picking = true"
                                  OnDelete="() => DeleteRun(run)" />
                 break;
