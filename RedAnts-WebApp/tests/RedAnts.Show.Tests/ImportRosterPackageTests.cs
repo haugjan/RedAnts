@@ -15,10 +15,10 @@ public class ImportRosterPackageTests
 
         public Task<Roster> GetAsync() => Task.FromResult(Saved);
 
-        public Task SaveAsync(Roster roster)
+        public Task<Roster> SaveAsync(Roster roster)
         {
             Saved = roster;
-            return Task.CompletedTask;
+            return Task.FromResult(roster);
         }
     }
 

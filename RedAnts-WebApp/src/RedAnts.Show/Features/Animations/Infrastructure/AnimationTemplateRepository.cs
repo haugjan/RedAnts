@@ -10,11 +10,11 @@ public sealed class AnimationTemplateRepository(ShowDocuments documents) : IAnim
 
     public async Task<AnimationTemplateSet> GetAsync()
     {
-        if (await documents.ReadAsync(Key) is not { } json) return AnimationTemplateSet.Empty;
-        try { return JsonSerializer.Deserialize<AnimationTemplateSet>(json, ShowJson.Options) ?? AnimationTemplateSet.Empty; }
+        if (await documents.LoadAsync(Key) is not { } stored) return AnimationTemplateSet.Empty;
+        try { return (JsonSerializer.Deserialize<AnimationTemplateSet>(stored.Value, ShowJson.Options) ?? AnimationTemplateSet.Empty) with { Version = stored.Version }; }
         catch (JsonException e) { throw new DomainException($"Die gespeicherten Animationsvorlagen ({Key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 
-    public Task SaveAsync(AnimationTemplateSet templates) =>
-        documents.WriteAsync(Key, JsonSerializer.Serialize(templates.Validated(), ShowJson.Options));
+    public async Task<AnimationTemplateSet> SaveAsync(AnimationTemplateSet templates) =>
+        templates with { Version = await documents.SaveAsync(Key, JsonSerializer.Serialize(templates.Validated(), ShowJson.Options), templates.Version) };
 }

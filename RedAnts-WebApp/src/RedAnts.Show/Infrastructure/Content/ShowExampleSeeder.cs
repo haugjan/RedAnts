@@ -41,7 +41,7 @@ public sealed class ShowExampleSeeder(
         }
         catch (Exception e)
         {
-            log.LogWarning("Beispielhalle konnte nicht angelegt werden: {Message}", e.Message);
+            log.LogError(e, "Die Beispielhalle und die Nachführungen der Show konnten nicht geschrieben werden; die gespeicherten Daten bleiben unverändert");
         }
     }
 

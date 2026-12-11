@@ -6,5 +6,5 @@ public interface IRosterRepository
 {
     Task<Roster> GetAsync();
 
-    Task SaveAsync(Roster roster);
+    Task<Roster> SaveAsync(Roster roster);
 }

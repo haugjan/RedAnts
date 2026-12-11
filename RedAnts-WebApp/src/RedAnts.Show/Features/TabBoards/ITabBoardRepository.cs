@@ -6,5 +6,5 @@ public interface ITabBoardRepository
 {
     Task<TabBoard> GetAsync();
 
-    Task SaveAsync(TabBoard board);
+    Task<TabBoard> SaveAsync(TabBoard board);
 }

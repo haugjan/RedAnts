@@ -6,5 +6,5 @@ public interface IShowSetup
 {
     Task<ShowSetup> GetAsync();
 
-    Task SaveAsync(ShowSetup setup);
+    Task<ShowSetup> SaveAsync(ShowSetup setup);
 }

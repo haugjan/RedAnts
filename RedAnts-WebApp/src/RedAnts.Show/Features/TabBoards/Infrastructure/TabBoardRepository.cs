@@ -10,11 +10,11 @@ public sealed class TabBoardRepository(ShowDocuments documents) : ITabBoardRepos
 
     public async Task<TabBoard> GetAsync()
     {
-        if (await documents.ReadAsync(Key) is not { } json) return TabBoard.Empty;
-        try { return JsonSerializer.Deserialize<TabBoard>(json, ShowJson.Options) ?? TabBoard.Empty; }
+        if (await documents.LoadAsync(Key) is not { } stored) return TabBoard.Empty;
+        try { return (JsonSerializer.Deserialize<TabBoard>(stored.Value, ShowJson.Options) ?? TabBoard.Empty) with { Version = stored.Version }; }
         catch (JsonException e) { throw new DomainException($"Das gespeicherte Bord ({Key}) ist nicht lesbar und wird nicht überschrieben: {e.Message}"); }
     }
 
-    public Task SaveAsync(TabBoard board) =>
-        documents.WriteAsync(Key, JsonSerializer.Serialize(board, ShowJson.Options));
+    public async Task<TabBoard> SaveAsync(TabBoard board) =>
+        board with { Version = await documents.SaveAsync(Key, JsonSerializer.Serialize(board, ShowJson.Options), board.Version) };
 }

@@ -6,7 +6,6 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class TabBoardPerDeckLayouts
 {
     public const string Key = "Show:TabBoard:Upgrade:PerDeckLayouts";
-    public const string BackupKey = "Show:TabBoard:Before:PerDeckLayouts";
 
     private sealed record FormerLayout(string? Tab, int Columns, int Rows, BoardLayout? Layout);
 

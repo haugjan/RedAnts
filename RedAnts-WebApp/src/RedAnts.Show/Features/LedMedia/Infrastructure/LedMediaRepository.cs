@@ -10,11 +10,11 @@ public sealed class LedMediaRepository(ShowDocuments documents) : ILedMediaRepos
 
     public async Task<LedMediaLibrary> GetAsync()
     {
-        if (await documents.ReadAsync(Key) is not { } json) return LedMediaLibrary.Empty;
-        try { return JsonSerializer.Deserialize<LedMediaLibrary>(json, ShowJson.Options) ?? LedMediaLibrary.Empty; }
+        if (await documents.LoadAsync(Key) is not { } stored) return LedMediaLibrary.Empty;
+        try { return (JsonSerializer.Deserialize<LedMediaLibrary>(stored.Value, ShowJson.Options) ?? LedMediaLibrary.Empty) with { Version = stored.Version }; }
         catch (JsonException e) { throw new DomainException($"Die gespeicherten LED-Medien ({Key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 
-    public Task SaveAsync(LedMediaLibrary library) =>
-        documents.WriteAsync(Key, JsonSerializer.Serialize(library, ShowJson.Options));
+    public async Task<LedMediaLibrary> SaveAsync(LedMediaLibrary library) =>
+        library with { Version = await documents.SaveAsync(Key, JsonSerializer.Serialize(library, ShowJson.Options), library.Version) };
 }

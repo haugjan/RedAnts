@@ -6,5 +6,5 @@ public interface IAnimationTemplateRepository
 {
     Task<AnimationTemplateSet> GetAsync();
 
-    Task SaveAsync(AnimationTemplateSet templates);
+    Task<AnimationTemplateSet> SaveAsync(AnimationTemplateSet templates);
 }

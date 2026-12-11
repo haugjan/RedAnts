@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 namespace RedAnts.Show.Domain;
 
 // Pictures and clips for the LED wall, shown by a button until the next LED action or a reset.
@@ -44,7 +45,7 @@ public sealed record LedMedium(string Id, string Name, string Kind, string File)
     }
 }
 
-public sealed record LedMediaLibrary(IReadOnlyList<LedMedium> Items)
+public sealed record LedMediaLibrary(IReadOnlyList<LedMedium> Items, [property: JsonIgnore] int Version = 0)
 {
     public static readonly LedMediaLibrary Empty = new([]);
 

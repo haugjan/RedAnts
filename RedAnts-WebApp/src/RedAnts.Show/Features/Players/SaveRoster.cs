@@ -11,8 +11,7 @@ public static class SaveRoster
     {
         public async Task<Roster> HandleAsync(Command command)
         {
-            var roster = command.Roster.Validated();
-            await rosters.SaveAsync(roster);
+            var roster = await rosters.SaveAsync(command.Roster.Validated());
             await push.AllAsync();
             return roster;
         }

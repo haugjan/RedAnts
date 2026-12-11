@@ -10,11 +10,11 @@ public sealed class RosterRepository(ShowDocuments documents) : IRosterRepositor
 
     public async Task<Roster> GetAsync()
     {
-        if (await documents.ReadAsync(Key) is not { } json) return Roster.Empty;
-        try { return JsonSerializer.Deserialize<Roster>(json, ShowJson.Options) ?? Roster.Empty; }
+        if (await documents.LoadAsync(Key) is not { } stored) return Roster.Empty;
+        try { return (JsonSerializer.Deserialize<Roster>(stored.Value, ShowJson.Options) ?? Roster.Empty) with { Version = stored.Version }; }
         catch (JsonException e) { throw new DomainException($"Die gespeicherten Spielerinnen ({Key}) sind nicht lesbar und werden nicht überschrieben: {e.Message}"); }
     }
 
-    public Task SaveAsync(Roster roster) =>
-        documents.WriteAsync(Key, JsonSerializer.Serialize(roster, ShowJson.Options));
+    public async Task<Roster> SaveAsync(Roster roster) =>
+        roster with { Version = await documents.SaveAsync(Key, JsonSerializer.Serialize(roster, ShowJson.Options), roster.Version) };
 }

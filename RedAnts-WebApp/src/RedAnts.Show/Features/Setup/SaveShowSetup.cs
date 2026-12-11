@@ -11,9 +11,9 @@ public static class SaveShowSetup
     {
         public async Task<ShowSetup> HandleAsync(Command command)
         {
-            await setup.SaveAsync(command.Setup);
+            var saved = await setup.SaveAsync(command.Setup);
             await push.AllAsync();
-            return command.Setup;
+            return saved;
         }
     }
 }

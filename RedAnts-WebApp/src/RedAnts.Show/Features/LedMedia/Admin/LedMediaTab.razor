@@ -115,7 +115,7 @@
             await LoadAsync();
             Notify($"«{medium.Name}» ist erfasst und steht bei den Buttons zur Auswahl.");
         }
-        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
         catch (IOException ex) { Fail($"«{e.File.Name}» ist zu gross: {ex.Message}"); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

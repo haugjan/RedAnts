@@ -11,9 +11,7 @@ public static class SaveTabBoard
     {
         public async Task<TabBoard> HandleAsync(Command command)
         {
-            var board = command.Board.Validated();
-            await boards.SaveAsync(board);
-            // Connected halls get the new keys right away, so the Streamdecks show what the admin just changed.
+            var board = await boards.SaveAsync(command.Board.Validated());
             await push.AllAsync();
             return board;
         }

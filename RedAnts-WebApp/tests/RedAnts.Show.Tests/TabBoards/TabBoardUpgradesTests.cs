@@ -1,4 +1,5 @@
-﻿using RedAnts.Show.Domain;
+﻿using System.Text.Json;
+using RedAnts.Show.Domain;
 using RedAnts.Show.Infrastructure.Content;
 using Xunit;
 
@@ -117,6 +118,60 @@ public class TabBoardUpgradesTests
 
         Assert.Equal(Start().Buttons.Count + 1, once.Buttons.Count);
         Assert.Equal(once.Buttons.Count, twice.Buttons.Count);
+    }
+
+    [Fact]
+    public void A_board_behind_the_latest_revision_gets_the_missing_upgrades_in_order()
+    {
+        var (board, applied) = TabBoardUpgrades.Apply(Start() with { Revision = 1 }, null);
+
+        Assert.Equal(TabBoardUpgrades.All.Skip(1).Select(u => u.Name), applied.Select(u => u.Name));
+        Assert.Equal(TabBoardUpgrades.Latest, board.Revision);
+        Assert.NotNull(board.Deck(TabBoardUpgrades.SoundDeckId));
+        Assert.Single(board.Buttons, b => b.Action.Special == SpecialKey.SquadIntroAway);
+    }
+
+    [Fact]
+    public void A_board_at_the_latest_revision_is_left_alone()
+    {
+        var current = Start() with { Revision = TabBoardUpgrades.Latest };
+
+        var (board, applied) = TabBoardUpgrades.Apply(current, null);
+
+        Assert.Empty(applied);
+        Assert.Same(current, board);
+    }
+
+    [Fact]
+    public void A_fresh_board_starts_at_the_latest_revision()
+    {
+        var (board, _) = TabBoardUpgrades.Apply(Start(), null);
+
+        Assert.Equal(TabBoardUpgrades.Latest, board.Revision);
+        Assert.Equal(TabBoardUpgrades.All.Select(u => u.Name), TabBoardUpgrades.Apply(Start(), null).Applied.Select(u => u.Name));
+    }
+
+    [Fact]
+    public void A_board_from_before_the_revision_counts_its_former_markers_in_order()
+    {
+        var first = TabBoardUpgrades.All.Take(3).Select(u => u.FormerKey).ToHashSet();
+        var gap = new HashSet<string> { TabBoardUpgrades.All[0].FormerKey, TabBoardUpgrades.All[2].FormerKey };
+
+        Assert.Equal(3, TabBoardUpgrades.RevisionFromMarkers(first));
+        Assert.Equal(1, TabBoardUpgrades.RevisionFromMarkers(gap));
+        Assert.Equal(0, TabBoardUpgrades.RevisionFromMarkers(new HashSet<string>()));
+    }
+
+    [Fact]
+    public void The_revision_is_stored_with_the_board_and_the_version_is_not()
+    {
+        var json = JsonSerializer.Serialize(Start() with { Revision = 4, Version = 9 }, ShowJson.Options);
+
+        var back = JsonSerializer.Deserialize<TabBoard>(json, ShowJson.Options)!;
+
+        Assert.Equal(4, back.Revision);
+        Assert.Equal(0, back.Version);
+        Assert.DoesNotContain("\"version\"", json);
     }
 
     [Fact]

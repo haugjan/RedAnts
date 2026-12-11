@@ -2,25 +2,43 @@ using RedAnts.Show.Domain;
 
 namespace RedAnts.Show.Infrastructure.Content;
 
-// One-time changes to a tab board that already lives in the database. Each runs once,
-// remembered under its own settings key, so later edits in the admin stay untouched.
+public sealed record TabBoardUpgrade(string Name, string FormerKey, string Message, Func<TabBoard, string?, TabBoard> Apply);
+
 public static class TabBoardUpgrades
 {
-    public const string MusicDeckKey = "Show:TabBoard:Upgrade:MusicDeck";
-    public const string LedPlayerKeysKey = "Show:TabBoard:Upgrade:BigSaveSquad";
-    public const string SquadAwayKey = "Show:TabBoard:Upgrade:SquadAway";
-    public const string NoiseMediumKey = "Show:TabBoard:Upgrade:MakeSomeNoiseMedium";
-    public const string SoundDeckKey = "Show:TabBoard:Upgrade:SoundDeck";
-
     public const string SoundDeckId = "tabs-xl-sound";
 
-    // The id «Make Some Noise» gets in the LED media, so the button works as soon as the clip is uploaded under that name.
     public const string NoiseMedium = "make-some-noise";
 
-    // An earlier release made «Make Some Noise» a fixed function, which was meant as an LED medium.
     private const string FormerNoiseSpecial = "make-some-noise";
 
-    // Buttons for «Big Save» and «Kadervorstellung», ready in the admin; placing them on a deck is left to the user.
+    public static IReadOnlyList<TabBoardUpgrade> All { get; } =
+    [
+        new("per-deck-layouts", TabBoardPerDeckLayouts.Key, "jedes Deck hat jetzt seine eigene Belegung pro Tab", TabBoardPerDeckLayouts.From),
+        new("music-deck", "Show:TabBoard:Upgrade:MusicDeck", "Musiksteuerung und Zurücksetzen liegen jetzt auf dem kleinen Deck", (board, _) => MusicOnSmallDeck(board)),
+        new("led-player-keys", "Show:TabBoard:Upgrade:BigSaveSquad", "Buttons für Big Save und Kadervorstellung stehen bereit", (board, _) => LedPlayerButtons(board)),
+        new("squad-away", "Show:TabBoard:Upgrade:SquadAway", "Button für die Kadervorstellung der Gäste steht bereit", (board, _) => LedPlayerButtons(board)),
+        new("noise-medium", "Show:TabBoard:Upgrade:MakeSomeNoiseMedium", "Make Some Noise zeigt das LED-Medium gleichen Namens", (board, _) => NoiseAsMedium(board)),
+        new("sound-deck", "Show:TabBoard:Upgrade:SoundDeck", "das Deck «Streamdeck XL nur Sound» steht bereit", (board, _) => SoundDeck(board)),
+    ];
+
+    public static int Latest => All.Count;
+
+    public static (TabBoard Board, IReadOnlyList<TabBoardUpgrade> Applied) Apply(TabBoard board, string? storedJson)
+    {
+        var applied = new List<TabBoardUpgrade>();
+        for (var revision = Math.Max(0, board.Revision); revision < All.Count; revision++)
+        {
+            var upgrade = All[revision];
+            board = upgrade.Apply(board, storedJson).Validated() with { Revision = revision + 1 };
+            applied.Add(upgrade);
+        }
+        return (board, applied);
+    }
+
+    public static int RevisionFromMarkers(IReadOnlySet<string> presentKeys) =>
+        All.TakeWhile(upgrade => presentKeys.Contains(upgrade.FormerKey)).Count();
+
     public static TabBoard LedPlayerButtons(TabBoard board)
     {
         var buttons = board.Buttons.ToList();
@@ -35,8 +53,6 @@ public static class TabBoardUpgrades
         return board with { Buttons = buttons };
     }
 
-    // «Make Some Noise» shows the LED medium of that name: a button that was a fixed function becomes one
-    // with that command and keeps its place on the decks; without such a button one is added.
     public static TabBoard NoiseAsMedium(TabBoard board)
     {
         var steps = new List<KeyStep> { new(KeyActions.LedMedium, KeyActions.MediumPrefix + NoiseMedium) };
@@ -86,8 +102,6 @@ public static class TabBoardUpgrades
     private const string LedColor = "#1e5aa8";
     private const string VmixColor = "#7a3eb1";
 
-    // The music controls move from the big deck's fixed row to the small deck's own page,
-    // followed by single keys that reset the LED wall and vMix (everything but the clock).
     public static TabBoard MusicOnSmallDeck(TabBoard board)
     {
         var buttons = board.Buttons.ToList();

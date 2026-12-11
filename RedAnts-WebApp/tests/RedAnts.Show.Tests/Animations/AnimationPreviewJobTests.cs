@@ -10,7 +10,7 @@ public class AnimationPreviewJobTests
     private sealed class Rosters(Roster roster) : IRosterRepository, IRosterMedia
     {
         public Task<Roster> GetAsync() => Task.FromResult(roster);
-        public Task SaveAsync(Roster saved) => Task.CompletedTask;
+        public Task<Roster> SaveAsync(Roster saved) => Task.FromResult(saved);
         public Task<string> ImportAsync(string clubName, string fileName, Stream content) => Task.FromResult("");
         public Task<IReadOnlyDictionary<string, string>> UrlsAsync(IReadOnlyCollection<string> keys) =>
             Task.FromResult<IReadOnlyDictionary<string, string>>(keys.ToDictionary(key => key, key => "/media/" + key + ".png"));
@@ -19,7 +19,7 @@ public class AnimationPreviewJobTests
     private sealed class Templates : IAnimationTemplateRepository, IAnimationTemplateDefaults
     {
         public Task<AnimationTemplateSet> GetAsync() => Task.FromResult(AnimationTemplateSet.Empty);
-        public Task SaveAsync(AnimationTemplateSet templates) => Task.CompletedTask;
+        public Task<AnimationTemplateSet> SaveAsync(AnimationTemplateSet templates) => Task.FromResult(templates);
         public IReadOnlyList<AnimationTemplate> All() =>
         [
             new("runtime.js", "x"),

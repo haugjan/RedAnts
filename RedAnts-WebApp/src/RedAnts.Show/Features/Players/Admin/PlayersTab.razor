@@ -307,7 +307,7 @@
             var missing = result.Missing.Count > 0 ? $" Im Paket fehlten: {string.Join(", ", result.Missing.Take(5))}{(result.Missing.Count > 5 ? " …" : "")}." : "";
             Notify($"Import fertig: {result.Added} neu, {result.Updated} aktualisiert, {result.Pictures} Bilder in Umbraco abgelegt.{missing}");
         }
-        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.LogError(ex, "Import des Kader-Pakets {File} fehlgeschlagen", e.File.Name);
@@ -387,7 +387,7 @@
             await RefreshPicturesAsync();
             Notify($"«{file.Name}» in Umbraco abgelegt. Speichern nicht vergessen.");
         }
-        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.LogError(ex, "Hochladen von {File} fehlgeschlagen", file.Name);
@@ -419,7 +419,7 @@
             Load(await RosterSave.HandleAsync(new SaveRoster.Command(roster)));
             Notify("Gespeichert.");
         }
-        catch (DomainException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
         finally { _saving = false; }
     }
 

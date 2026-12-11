@@ -19,69 +19,41 @@ public sealed class TabBoardSeeder(
         try
         {
             var current = await boards.GetAsync();
-            if (current.IsEmpty)
-            {
-                var library = (await music.AllAsync()).Select(m => (m.Id, m.Display)).ToList();
-                var board = TabBoardUpgrades.SoundDeck(TabBoardUpgrades.NoiseAsMedium(TabBoardUpgrades.LedPlayerButtons(TabBoardUpgrades.MusicOnSmallDeck(TabBoardStart.Build(DefaultDecks.All, library))))).Validated();
-                await boards.SaveAsync(board);
-                foreach (var key in new[]
-                {
-                    TabBoardUpgrades.MusicDeckKey, TabBoardUpgrades.LedPlayerKeysKey, TabBoardUpgrades.SquadAwayKey,
-                    TabBoardUpgrades.NoiseMediumKey, TabBoardUpgrades.SoundDeckKey, TabBoardPerDeckLayouts.Key,
-                })
-                    await documents.WriteAsync(key, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord angelegt: {Leagues} Ligen, {Buttons} Buttons, {Decks} Decks",
-                    board.Leagues.Count, board.Buttons.Count, board.Decks.Count);
-                return;
-            }
-            if (await documents.ReadAsync(TabBoardPerDeckLayouts.Key) is null)
-            {
-                var former = await documents.ReadAsync(TabBoardRepository.Key);
-                if (former is { Length: > 0 }) await documents.WriteAsync(TabBoardPerDeckLayouts.BackupKey, former);
-                current = TabBoardPerDeckLayouts.From(current, former).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardPerDeckLayouts.Key, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: jedes Deck hat jetzt seine eigene Belegung pro Tab");
-            }
-            if (await documents.ReadAsync(TabBoardUpgrades.MusicDeckKey) is null)
-            {
-                current = TabBoardUpgrades.MusicOnSmallDeck(current).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardUpgrades.MusicDeckKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: Musiksteuerung und Zurücksetzen liegen jetzt auf dem kleinen Deck");
-            }
-            if (await documents.ReadAsync(TabBoardUpgrades.LedPlayerKeysKey) is null)
-            {
-                current = TabBoardUpgrades.LedPlayerButtons(current).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardUpgrades.LedPlayerKeysKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: Buttons für Big Save und Kadervorstellung stehen bereit");
-            }
-            if (await documents.ReadAsync(TabBoardUpgrades.SquadAwayKey) is null)
-            {
-                current = TabBoardUpgrades.LedPlayerButtons(current).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardUpgrades.SquadAwayKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: Button für die Kadervorstellung der Gäste steht bereit");
-            }
-            if (await documents.ReadAsync(TabBoardUpgrades.NoiseMediumKey) is null)
-            {
-                current = TabBoardUpgrades.NoiseAsMedium(current).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardUpgrades.NoiseMediumKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: Make Some Noise zeigt das LED-Medium gleichen Namens");
-            }
-            if (await documents.ReadAsync(TabBoardUpgrades.SoundDeckKey) is null)
-            {
-                current = TabBoardUpgrades.SoundDeck(current).Validated();
-                await boards.SaveAsync(current);
-                await documents.WriteAsync(TabBoardUpgrades.SoundDeckKey, DateTimeOffset.UtcNow.ToString("O"));
-                log.LogInformation("Tab-Bord: das Deck «Streamdeck XL nur Sound» steht bereit");
-            }
+            if (current.IsEmpty) await SeedAsync();
+            else await UpgradeAsync(current);
         }
         catch (Exception e)
         {
-            log.LogWarning("Tab-Bord konnte nicht angelegt oder angepasst werden: {Message}", e.Message);
+            log.LogError(e, "Das Tab-Bord konnte nicht angelegt oder nachgeführt werden; Admin und Hallen arbeiten mit dem gespeicherten Stand weiter");
         }
+    }
+
+    private async Task SeedAsync()
+    {
+        var library = (await music.AllAsync()).Select(m => (m.Id, m.Display)).ToList();
+        var (board, _) = TabBoardUpgrades.Apply(TabBoardStart.Build(DefaultDecks.All, library), null);
+        await boards.SaveAsync(board);
+        log.LogInformation("Tab-Bord angelegt: {Leagues} Ligen, {Buttons} Buttons, {Decks} Decks",
+            board.Leagues.Count, board.Buttons.Count, board.Decks.Count);
+    }
+
+    private async Task UpgradeAsync(TabBoard loaded)
+    {
+        var current = loaded.Revision > 0
+            ? loaded
+            : loaded with { Revision = TabBoardUpgrades.RevisionFromMarkers(await FormerMarkersAsync()) };
+        var (board, applied) = TabBoardUpgrades.Apply(current, await documents.ReadAsync(TabBoardRepository.Key));
+        if (applied.Count == 0 && board.Revision == loaded.Revision) return;
+        await boards.SaveAsync(board);
+        foreach (var upgrade in applied)
+            log.LogInformation("Tab-Bord nachgeführt: {Upgrade}", upgrade.Message);
+    }
+
+    private async Task<IReadOnlySet<string>> FormerMarkersAsync()
+    {
+        var present = new HashSet<string>();
+        foreach (var upgrade in TabBoardUpgrades.All)
+            if (await documents.ReadAsync(upgrade.FormerKey) is not null) present.Add(upgrade.FormerKey);
+        return present;
     }
 }

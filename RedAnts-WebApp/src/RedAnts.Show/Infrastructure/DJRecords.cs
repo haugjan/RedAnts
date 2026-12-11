@@ -21,4 +21,5 @@ public class DJSettingRecord
     [Column("Key")] public string Key { get; set; } = "";
     [Column("Value")] public string? Value { get; set; }
     [Column("UpdatedAt")] public DateTime UpdatedAt { get; set; }
+    [Column("Version")] public int Version { get; set; }
 }

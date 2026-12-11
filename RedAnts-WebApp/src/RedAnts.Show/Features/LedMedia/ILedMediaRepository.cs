@@ -6,5 +6,5 @@ public interface ILedMediaRepository
 {
     Task<LedMediaLibrary> GetAsync();
 
-    Task SaveAsync(LedMediaLibrary library);
+    Task<LedMediaLibrary> SaveAsync(LedMediaLibrary library);
 }

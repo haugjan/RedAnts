@@ -34,9 +34,12 @@ public static class ShowSchema
                 [Key] nvarchar(100) NOT NULL,
                 [Value] nvarchar(max) NULL,
                 [UpdatedAt] datetime2(0) NOT NULL,
+                [Version] int NOT NULL CONSTRAINT [DF_show_Settings_Version] DEFAULT 0,
                 CONSTRAINT [PK_show_Settings] PRIMARY KEY CLUSTERED ([Key] ASC)
             );
         END
+        IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('[show].[Settings]') AND name = 'Version')
+            EXEC('ALTER TABLE [show].[Settings] ADD [Version] int NOT NULL CONSTRAINT [DF_show_Settings_Version] DEFAULT 0');
         IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Halls' AND schema_id = SCHEMA_ID('show'))
         BEGIN
             CREATE TABLE [show].[Halls](

@@ -3,7 +3,6 @@ using RedAnts.Show.Features.Agents;
 
 namespace RedAnts.Show.Features.LedMedia;
 
-// Saves names and removals; new files come in through UploadLedMedium.
 public static class SaveLedMedia
 {
     public sealed record Command(LedMediaLibrary Library);
@@ -12,8 +11,7 @@ public static class SaveLedMedia
     {
         public async Task<LedMediaLibrary> HandleAsync(Command command)
         {
-            var library = command.Library.Validated();
-            await media.SaveAsync(library);
+            var library = await media.SaveAsync(command.Library.Validated());
             await push.AllAsync();
             return library;
         }

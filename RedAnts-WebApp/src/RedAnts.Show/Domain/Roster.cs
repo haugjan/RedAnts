@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 namespace RedAnts.Show.Domain;
 
 public sealed record RosterPlayer(
@@ -29,7 +30,7 @@ public sealed record RosterClub(
     public string? PictureOf(RosterPlayer player) => player.Portrait ?? Logo;
 }
 
-public sealed record Roster(IReadOnlyList<RosterClub>? Clubs = null)
+public sealed record Roster(IReadOnlyList<RosterClub>? Clubs = null, [property: JsonIgnore] int Version = 0)
 {
     public static readonly Roster Empty = new();
 

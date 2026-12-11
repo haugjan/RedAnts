@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -67,7 +68,7 @@ public sealed record AnimationTemplate(string Name, string Content, DateTimeOffs
     }
 }
 
-public sealed record AnimationTemplateSet(IReadOnlyList<AnimationTemplate>? Overrides = null)
+public sealed record AnimationTemplateSet(IReadOnlyList<AnimationTemplate>? Overrides = null, [property: JsonIgnore] int Version = 0)
 {
     public static readonly AnimationTemplateSet Empty = new();
 
