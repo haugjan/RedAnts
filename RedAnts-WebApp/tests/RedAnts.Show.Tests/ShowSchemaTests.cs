@@ -9,7 +9,7 @@ public class ShowSchemaTests
     public void Creates_every_table_idempotently()
     {
         Assert.Equal("show", ShowSchema.SchemaName);
-        foreach (var table in new[] { "Halls", "Games", "AgentReports" })
+        foreach (var table in new[] { "SchemaInfo", "Profiles", "Settings", "Halls", "Games", "AgentReports" })
             Assert.Contains($"IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = '{table}'", ShowSchema.Ddl);
     }
 }

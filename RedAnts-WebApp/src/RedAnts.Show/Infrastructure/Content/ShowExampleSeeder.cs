@@ -1,5 +1,4 @@
 ﻿using RedAnts.Show.Domain;
-using RedAnts.Show.Features.Admin;
 using RedAnts.Show.Features.Agents;
 using RedAnts.Show.Features.Halls;
 using RedAnts.Show.Features.Music;
@@ -16,7 +15,7 @@ public sealed class ShowExampleSeeder(
     IMusicLibrary music,
     IDJProfiles profiles,
     IShowSetup setup,
-    IDJSettings settings,
+    ShowDocuments documents,
     AgentSync sync,
     ILogger<ShowExampleSeeder> log) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
@@ -48,15 +47,14 @@ public sealed class ShowExampleSeeder(
 
     private async Task SeedFirstHallAsync(IReadOnlyList<MusicItem> library)
     {
-        await settings.LoadAsync();
-        if (settings.Get(HallSeedKey) is not null) return;
+        if (await documents.ReadAsync(HallSeedKey) is not null) return;
         if ((await hallList.ListAsync()).Count == 0)
         {
             var hall = Example(library);
             await halls.SaveAsync(hall);
             log.LogInformation("Beispielhalle {Hall} angelegt", hall.Name);
         }
-        await settings.SetAsync(HallSeedKey, DateTimeOffset.UtcNow.ToString("O"));
+        await documents.WriteAsync(HallSeedKey, DateTimeOffset.UtcNow.ToString("O"));
     }
 
     private async Task FlattenLibraryAsync()
@@ -72,8 +70,7 @@ public sealed class ShowExampleSeeder(
 
     private async Task TopUpOverlayAsync()
     {
-        await settings.LoadAsync();
-        if (settings.Get(OverlayTopUp.SettingKey) == OverlayTopUp.Version) return;
+        if (await documents.ReadAsync(OverlayTopUp.SettingKey) == OverlayTopUp.Version) return;
 
         var show = await setup.GetAsync();
         if (OverlayTopUp.Fill(show) is { } filled)
@@ -82,13 +79,12 @@ public sealed class ShowExampleSeeder(
             await sync.PushAllAsync();
             log.LogInformation("LED-Vorlagen {Events} laufen neu als Overlay", string.Join(", ", OverlayTopUp.Events));
         }
-        await settings.SetAsync(OverlayTopUp.SettingKey, OverlayTopUp.Version);
+        await documents.WriteAsync(OverlayTopUp.SettingKey, OverlayTopUp.Version);
     }
 
     private async Task TopUpClockPortAsync()
     {
-        await settings.LoadAsync();
-        if (settings.Get(ClockPortTopUp.SettingKey) == ClockPortTopUp.Version) return;
+        if (await documents.ReadAsync(ClockPortTopUp.SettingKey) == ClockPortTopUp.Version) return;
 
         foreach (var id in new[] { HallId, StreamHallId, SoundLedHallId })
         {
@@ -98,13 +94,12 @@ public sealed class ShowExampleSeeder(
             await sync.PushAsync(corrected.Id);
             log.LogInformation("Matchuhr der Halle {Hall} hört neu auf {Port}", corrected.Name, ClockPortTopUp.Right);
         }
-        await settings.SetAsync(ClockPortTopUp.SettingKey, ClockPortTopUp.Version);
+        await documents.WriteAsync(ClockPortTopUp.SettingKey, ClockPortTopUp.Version);
     }
 
     private async Task TopUpTitleLogosAsync()
     {
-        await settings.LoadAsync();
-        if (settings.Get(TitleLogoTopUp.SettingKey) == TitleLogoTopUp.Version) return;
+        if (await documents.ReadAsync(TitleLogoTopUp.SettingKey) == TitleLogoTopUp.Version) return;
 
         var show = await setup.GetAsync();
         if (TitleLogoTopUp.Fill(show) is { } filled)
@@ -113,13 +108,12 @@ public sealed class ShowExampleSeeder(
             await sync.PushAllAsync();
             log.LogInformation("Teamlogos in den vMix-Titeln ergänzt");
         }
-        await settings.SetAsync(TitleLogoTopUp.SettingKey, TitleLogoTopUp.Version);
+        await documents.WriteAsync(TitleLogoTopUp.SettingKey, TitleLogoTopUp.Version);
     }
 
     private async Task TopUpTitleSponsorsAsync()
     {
-        await settings.LoadAsync();
-        if (settings.Get(TitleSponsorTopUp.SettingKey) == TitleSponsorTopUp.Version) return;
+        if (await documents.ReadAsync(TitleSponsorTopUp.SettingKey) == TitleSponsorTopUp.Version) return;
 
         var show = await setup.GetAsync();
         if (TitleSponsorTopUp.Fill(show) is { } filled)
@@ -128,13 +122,12 @@ public sealed class ShowExampleSeeder(
             await sync.PushAllAsync();
             log.LogInformation("Persönliche Sponsoren in den vMix-Titeln ergänzt");
         }
-        await settings.SetAsync(TitleSponsorTopUp.SettingKey, TitleSponsorTopUp.Version);
+        await documents.WriteAsync(TitleSponsorTopUp.SettingKey, TitleSponsorTopUp.Version);
     }
 
     private async Task TopUpTitleTopScorerAsync()
     {
-        await settings.LoadAsync();
-        if (settings.Get(TitleTopScorerTopUp.SettingKey) == TitleTopScorerTopUp.Version) return;
+        if (await documents.ReadAsync(TitleTopScorerTopUp.SettingKey) == TitleTopScorerTopUp.Version) return;
 
         var show = await setup.GetAsync();
         if (TitleTopScorerTopUp.Fill(show) is { } filled)
@@ -143,7 +136,7 @@ public sealed class ShowExampleSeeder(
             await sync.PushAllAsync();
             log.LogInformation("Topscorer-Icon in den vMix-Titeln ergänzt");
         }
-        await settings.SetAsync(TitleTopScorerTopUp.SettingKey, TitleTopScorerTopUp.Version);
+        await documents.WriteAsync(TitleTopScorerTopUp.SettingKey, TitleTopScorerTopUp.Version);
     }
 
     private async Task CarryTitlesOverAsync()

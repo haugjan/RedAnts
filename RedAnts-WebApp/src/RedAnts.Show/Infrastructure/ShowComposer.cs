@@ -32,10 +32,10 @@ public sealed class ShowComposer : IComposer
     public void Compose(IUmbracoBuilder builder)
     {
         builder.AddComponent<ShowMigrationComponent>();
-        builder.AddComponent<DJMigrationComponent>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, Content.ShowExampleSeeder>();
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, Content.TabBoardSeeder>();
         builder.Services.AddSingleton<ShowDatabase>();
+        builder.Services.AddSingleton<ShowDocuments>();
         builder.Services.AddSingleton<IHallRepository, HallRepository>();
         builder.Services.AddSingleton<IHallReader, HallReader>();
         builder.Services.AddSingleton<IGameRepository, GameRepository>();
