@@ -23,6 +23,13 @@
             height: 100%; margin: 0; background: #f4f4f4;
             font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         }
+        html[data-circuit="starting"] body { pointer-events: none; cursor: progress; }
+        html[data-circuit="starting"] body::before {
+            content: "Verbindung wird aufgebaut, einen Moment …";
+            position: fixed; inset: 0 0 auto 0; z-index: 2147483646;
+            background: #C8102E; color: #fff; text-align: center;
+            font: 600 14px/1.4 'Lato', Verdana, sans-serif; padding: 9px 16px;
+        }
     </style>
 </head>
 <body>

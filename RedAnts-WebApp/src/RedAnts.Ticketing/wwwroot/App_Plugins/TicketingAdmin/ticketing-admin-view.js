@@ -4,6 +4,7 @@ export default class TicketingAdminView extends UmbElementMixin(HTMLElement) {
   connectedCallback() {
     super.connectedCallback();
     this.style.cssText = 'display:block;width:100%;height:100%;';
+    if (this.querySelector('iframe')) return;
     const iframe = document.createElement('iframe');
     iframe.src = '/admin/ticketing';
     iframe.title = 'Ticketing Admin';
@@ -13,7 +14,6 @@ export default class TicketingAdminView extends UmbElementMixin(HTMLElement) {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.innerHTML = '';
   }
 }
 

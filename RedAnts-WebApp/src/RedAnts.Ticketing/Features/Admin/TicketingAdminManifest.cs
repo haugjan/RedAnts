@@ -31,7 +31,7 @@ public sealed class TicketingAdminManifestReader : IPackageManifestReader
                     type = "dashboard",
                     alias = "redAnts.ticketing.dashboard",
                     name = "Ticketing Admin",
-                    element = "/_content/RedAnts.Ticketing/App_Plugins/TicketingAdmin/ticketing-admin-view.js?v=2",
+                    element = "/_content/RedAnts.Ticketing/App_Plugins/TicketingAdmin/ticketing-admin-view.js?v=3",
                     elementName = "ticketing-admin-view",
                     weight = 100,
                     meta = new { label = "Übersicht", pathname = "overview" },

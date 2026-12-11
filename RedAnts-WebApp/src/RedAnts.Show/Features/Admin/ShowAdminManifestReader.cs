@@ -28,7 +28,7 @@ public sealed class ShowAdminManifestReader : IPackageManifestReader
                     type = "dashboard",
                     alias = "redAnts.halle.show",
                     name = "Show",
-                    element = "/_content/RedAnts.Show/App_Plugins/Show/show-view.js?v=2",
+                    element = "/_content/RedAnts.Show/App_Plugins/Show/show-view.js?v=3",
                     elementName = "show-admin-view",
                     weight = 1000,
                     meta = new { label = "Übersicht", pathname = "uebersicht" },

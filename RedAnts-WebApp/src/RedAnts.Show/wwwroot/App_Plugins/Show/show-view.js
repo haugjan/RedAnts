@@ -6,6 +6,7 @@ export default class ShowAdminView extends UmbElementMixin(HTMLElement) {
   connectedCallback() {
     super.connectedCallback();
     this.style.cssText = 'display:block;width:100%;height:100%;';
+    if (this.querySelector('iframe')) return;
     const last = (location.pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
     const page = showPages.includes(last) ? last : 'hallen';
     const iframe = document.createElement('iframe');
@@ -17,7 +18,6 @@ export default class ShowAdminView extends UmbElementMixin(HTMLElement) {
   }
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.innerHTML = '';
   }
 }
 customElements.define('show-admin-view', ShowAdminView);

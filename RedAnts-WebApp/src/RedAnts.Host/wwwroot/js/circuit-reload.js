@@ -50,8 +50,15 @@
         onConnectionUp: function () { hide(); }
     };
 
+    function starting(on) {
+        document.documentElement.setAttribute('data-circuit', on ? 'starting' : 'ready');
+    }
+
     window.redants = window.redants || {};
     window.redants.startCircuit = function (options) {
-        return Blazor.start(Object.assign({ reconnectionHandler: handler }, options || {}));
+        starting(true);
+        var started = Blazor.start(Object.assign({ reconnectionHandler: handler }, options || {}));
+        started.then(function () { starting(false); }, function () { starting(false); });
+        return started;
     };
 })();
