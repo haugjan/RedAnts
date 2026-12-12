@@ -16,18 +16,20 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
     public int Height => payload.Hall.Devices.LedHeight;
     double Scale => (double)Width / StageWidth;
 
-    public async Task RenderAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
+    public Task RenderAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop) =>
+        RenderPageAsync(browser, AnnouncedPageOf(job), library.PathOf(job), stop);
+
+    public async Task RenderPageAsync(HeadlessBrowser browser, string url, string target, CancellationToken stop)
     {
         var tools = browser.Session;
         var width = Width;
         var height = Height;
-        var duration = await OpenAsync(tools, job, stop);
+        var duration = await OpenAsync(tools, url, stop);
         var frames = ClipTiming.Frames(duration);
         var shots = ClipTiming.Shots(duration);
 
-        Directory.CreateDirectory(ClipLibrary.Folder);
-        var target = library.PathOf(job);
-        var part = Path.Combine(ClipLibrary.Folder, job.Key + ".part.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        var part = Path.ChangeExtension(target, ".part.mp4");
         if (File.Exists(part)) File.Delete(part);
         var pixels = new byte[width * height * 4];
         using (var writer = new ClipWriter(part, width, height, Fps))
@@ -50,7 +52,7 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
         var tools = browser.Session;
         var width = Width;
         var height = Height;
-        var duration = await OpenAsync(tools, job, stop);
+        var duration = await OpenAsync(tools, AnnouncedPageOf(job), stop);
         var pixels = new byte[width * height * 4];
         await CaptureAsync(tools, duration, pixels, width, height, Scale, stop);
         Directory.CreateDirectory(ClipLibrary.Folder);
@@ -58,13 +60,18 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
         return Stills.FromBgra(pixels, width, height);
     }
 
-    async Task<double> OpenAsync(DevToolsSession tools, ClipJob job, CancellationToken stop)
+    string AnnouncedPageOf(ClipJob job)
     {
         if (!templates.Exists(job.Clip)) throw new InvalidOperationException($"Die Vorlage {AnimationTemplates.ClipFile(job.Clip)} fehlt");
         library.Announce(job);
+        return $"{config.LocalBase}/animation/{AnimationTemplates.ClipFile(job.Clip)}?job={Uri.EscapeDataString(job.Key)}";
+    }
+
+    async Task<double> OpenAsync(DevToolsSession tools, string url, CancellationToken stop)
+    {
         await tools.SendAsync("Emulation.setDeviceMetricsOverride",
             new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
-        await tools.SendAsync("Page.navigate", new { url = $"{config.LocalBase}/animation/{AnimationTemplates.ClipFile(job.Clip)}?job={Uri.EscapeDataString(job.Key)}" }, stop);
+        await tools.SendAsync("Page.navigate", new { url }, stop);
         return await ReadyAsync(tools, stop);
     }
 

@@ -11,6 +11,7 @@ public sealed class LedAnimator(
     ClipLibrary library,
     ClipBuilder builder,
     LedMediaFiles media,
+    MediaClips pages,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -147,9 +148,9 @@ public sealed class LedAnimator(
             throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
         if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
             throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
-        var file = await media.LocalAsync(medium, stop);
+        var file = medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop);
         CancelReturn();
-        if (medium.IsClip)
+        if (medium.IsClip || medium.IsHtml)
         {
             await output.PrepareAsync(file, stop);
             OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);

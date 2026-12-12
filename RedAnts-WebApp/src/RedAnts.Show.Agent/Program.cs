@@ -65,6 +65,8 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<AnimationTemplates
 builder.Services.AddSingleton<ClipLibrary>();
 builder.Services.AddSingleton<ClipCatalog>();
 builder.Services.AddSingleton<ClipRenderer>();
+builder.Services.AddSingleton<MediaClips>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MediaClips>());
 builder.Services.AddSingleton<LedAnimator>();
 builder.Services.AddSingleton<ClipBuilder>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ClipBuilder>());
@@ -141,6 +143,14 @@ app.MapGet("/animation/file/{name}", (string name) =>
     var file = Path.Combine(RosterPictures.Folder, name);
     if (!File.Exists(file)) file = Path.Combine(DeckIcons.Dir, name);
     return File.Exists(file) ? Results.File(file, ImageType(file)) : Results.NotFound();
+});
+
+app.MapGet("/media/{name}", (string name) =>
+{
+    if (name.IndexOfAny(['/', '\\']) >= 0 || name.Contains("..")) return Results.NotFound();
+    if (!Path.GetExtension(name).Equals(".html", StringComparison.OrdinalIgnoreCase)) return Results.NotFound();
+    var file = Path.Combine(LedMediaFiles.Folder, name);
+    return File.Exists(file) ? Results.File(file, "text/html; charset=utf-8") : Results.NotFound();
 });
 
 app.MapGet("/animation/wall/{since:long}", (long since) => animator.OnWall is { } wall && File.Exists(wall.File)

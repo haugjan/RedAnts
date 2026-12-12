@@ -86,7 +86,7 @@ public sealed class LedMediaFiles(AgentConfig config, PayloadStore payload, ILog
         using var answer = await _http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, stop);
         if (!answer.IsSuccessStatusCode) throw new HttpRequestException($"Antwort {(int)answer.StatusCode}");
         var kind = answer.Content.Headers.ContentType?.MediaType ?? "";
-        if (kind.StartsWith("text/", StringComparison.OrdinalIgnoreCase))
+        if (!medium.IsHtml && kind.StartsWith("text/", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Antwort ist {kind}, kein Bild und kein Clip");
         Directory.CreateDirectory(Folder);
         var file = PathOf(medium);

@@ -72,9 +72,38 @@ public class LedMediaTests
     public void Each_medium_has_its_own_local_file_keeping_the_extension()
     {
         var clip = Cup with { Id = "intro", Kind = LedMediumPayload.Clip, Url = "/media/xyz/intro.mp4" };
+        var page = Cup with { Id = "gastro", Kind = LedMediumPayload.Html, Url = "/media/def/gastro.html" };
 
         Assert.EndsWith(".png", Animations.LedMediaFiles.PathOf(Cup));
         Assert.EndsWith(".mp4", Animations.LedMediaFiles.PathOf(clip));
+        Assert.EndsWith(".html", Animations.LedMediaFiles.PathOf(page));
         Assert.NotEqual(Animations.LedMediaFiles.PathOf(Cup), Animations.LedMediaFiles.PathOf(clip));
+    }
+
+    [Fact]
+    public void A_page_is_neither_a_picture_nor_a_clip()
+    {
+        var page = Cup with { Kind = LedMediumPayload.Html };
+
+        Assert.True(page.IsHtml);
+        Assert.False(page.IsClip);
+        Assert.False(Cup.IsHtml);
+    }
+
+    [Fact]
+    public void The_clip_of_a_page_is_named_after_its_content()
+    {
+        var folder = Directory.CreateTempSubdirectory("redants-pages").FullName;
+        try
+        {
+            var first = Path.Combine(folder, "gastro.html");
+            File.WriteAllText(first, "<html><body>Gastro</body></html>");
+            var before = Animations.MediaClips.PathOf(first);
+            File.WriteAllText(first, "<html><body>Gastro neu</body></html>");
+
+            Assert.EndsWith(".mp4", before);
+            Assert.NotEqual(before, Animations.MediaClips.PathOf(first));
+        }
+        finally { Directory.Delete(folder, true); }
     }
 }

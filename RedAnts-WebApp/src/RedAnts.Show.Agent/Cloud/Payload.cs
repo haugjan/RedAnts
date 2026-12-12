@@ -386,8 +386,11 @@ public sealed record AgentPayload(
 public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
 {
     public const string Clip = "clip";
+    public const string Html = "html";
 
     public bool IsClip => Kind == Clip;
+
+    public bool IsHtml => Kind == Html;
 }
 
 public sealed record TabChoice(string Id, string Name);
