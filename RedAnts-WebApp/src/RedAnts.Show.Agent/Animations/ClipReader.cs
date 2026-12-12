@@ -7,9 +7,9 @@ namespace RedAnts.Show.Agent.Animations;
 internal sealed unsafe class ClipReader : IDisposable
 {
     IntPtr reader;
-    readonly int stride;
+    int stride;
 
-    public ClipReader(string path)
+    public ClipReader(string path, int fitWidth = 0, int fitHeight = 0)
     {
         Start();
         var attributes = Attributes((SourceReaderEnableAdvancedVideoProcessing, 1));
@@ -24,11 +24,20 @@ internal sealed unsafe class ClipReader : IDisposable
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, int, int>)Slot(reader, 4))(reader, AllStreams, 0);
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, int, int>)Slot(reader, 4))(reader, FirstVideoStream, 1);
 
+        Decode(0, 0);
+        // A film that does not carry the wall's own width is handed to the decoder again, this time
+        // with the wall's signal size: Media Foundation scales it on the way out.
+        if (fitWidth > 0 && fitHeight > 0 && Width != fitWidth) Decode(fitWidth, fitHeight);
+    }
+
+    void Decode(int width, int height)
+    {
         var wanted = MediaType();
         try
         {
             SetGuid(wanted, MajorType, Video);
             SetGuid(wanted, Subtype, Nv12);
+            if (width > 0 && height > 0) SetPair(wanted, FrameSize, width, height);
             Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, uint*, IntPtr, int>)Slot(reader, 7))(reader, FirstVideoStream, null, wanted), "NV12-Ausgabe");
         }
         finally
@@ -67,13 +76,13 @@ internal sealed unsafe class ClipReader : IDisposable
         }
     }
 
-    public int Width { get; }
+    public int Width { get; private set; }
 
-    public int Height { get; }
+    public int Height { get; private set; }
 
-    public int RateN { get; } = 50;
+    public int RateN { get; private set; } = 50;
 
-    public int RateD { get; } = 1;
+    public int RateD { get; private set; } = 1;
 
     public int FrameBytes => Width * Height * 3 / 2;
 

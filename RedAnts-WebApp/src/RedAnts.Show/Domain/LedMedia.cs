@@ -38,6 +38,16 @@ public static class LedFormat
     public const int Height = 996;
 
     public static string Label => $"{Width}×{Height}";
+
+    public static string WideLabel => "16:9";
+
+    // The wall's own format needs no work; 16:9 material the agent scales to the wall's width
+    // and the wall shows its upper part. Anything else would have to be stretched, so it is refused.
+    public static bool Fits(int width, int height) =>
+        (width == Width && height == Height) || IsWide(width, height);
+
+    static bool IsWide(int width, int height) =>
+        width > 0 && height > 0 && Math.Abs((double)width / height - 16.0 / 9.0) < 0.02;
 }
 
 public sealed record LedMedium(string Id, string Name, string Kind, string File)

@@ -7,6 +7,8 @@ public sealed class NdiOutput : IAsyncDisposable
 {
     const int IdleRate = 5;
 
+    public int SignalWidth { get; }
+
     public int SignalHeight { get; }
 
     readonly ILogger log;
@@ -29,6 +31,7 @@ public sealed class NdiOutput : IAsyncDisposable
         this.name = name;
         this.sender = sender;
         this.log = log;
+        SignalWidth = width;
         SignalHeight = signalHeight;
         still = NdiFrame.Black(width, signalHeight);
         loop = new Thread(Run) { IsBackground = true, Name = "NDI " + sourceName, Priority = ThreadPriority.AboveNormal };
@@ -74,7 +77,7 @@ public sealed class NdiOutput : IAsyncDisposable
             if (prepared is null || prepared.Path != path)
             {
                 prepared?.Discard();
-                prepared = new ClipPlayback(path, SignalHeight);
+                prepared = new ClipPlayback(path, SignalWidth, SignalHeight);
             }
             clip = prepared;
             ticket = ++generation;
@@ -102,7 +105,7 @@ public sealed class NdiOutput : IAsyncDisposable
             }
             else
             {
-                clip = new ClipPlayback(path, SignalHeight);
+                clip = new ClipPlayback(path, SignalWidth, SignalHeight);
             }
             queued?.Discard();
             queued = clip;

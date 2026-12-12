@@ -15,11 +15,13 @@ internal sealed class ClipPlayback
     readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     Exception? failure;
+    readonly int signalWidth;
     readonly int signalHeight;
 
-    public ClipPlayback(string path, int signalHeight)
+    public ClipPlayback(string path, int signalWidth, int signalHeight)
     {
         Path = path;
+        this.signalWidth = signalWidth;
         this.signalHeight = signalHeight;
         Task.Factory.StartNew(Decode, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -40,7 +42,7 @@ internal sealed class ClipPlayback
     {
         try
         {
-            using var reader = new ClipReader(Path);
+            using var reader = new ClipReader(Path, signalWidth, signalHeight);
             RateN = reader.RateN;
             RateD = reader.RateD;
             var produced = 0;

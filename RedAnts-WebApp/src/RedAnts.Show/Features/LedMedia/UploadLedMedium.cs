@@ -37,8 +37,8 @@ public static class UploadLedMedium
                 spool.Position = 0;
                 var size = files.SizeOf(spool)
                     ?? throw new DomainException($"Bei «{command.FileName}» lässt sich die Grösse nicht lesen. Ist es ein {(kind == LedMediaKinds.Clip ? "MP4-Clip" : "PNG oder JPG")}?");
-                if (size != (LedFormat.Width, LedFormat.Height))
-                    throw new DomainException($"«{command.FileName}» ist {size.Width}×{size.Height}, die LED-Wand braucht genau {LedFormat.Label}.");
+                if (!LedFormat.Fits(size.Width, size.Height))
+                    throw new DomainException($"«{command.FileName}» ist {size.Width}×{size.Height}. Die Wand nimmt {LedFormat.Label} oder {LedFormat.WideLabel}; alles andere müsste sie verzerren.");
             }
 
             spool.Position = 0;

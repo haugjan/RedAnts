@@ -2,8 +2,9 @@ using SkiaSharp;
 
 namespace RedAnts.Show.Agent.Animations;
 
-// Turns a picture file into one NDI frame of the wall's size. Pictures are meant to have exactly
-// that size; any other is scaled to fit on black so nothing is cut off or stretched.
+// Turns a picture file into one NDI frame of the wall's size. A picture of exactly that size is
+// taken as it is; any other is drawn to the full width, top aligned, like a clip that is not the
+// wall's format, so a mixed sequence keeps one look.
 internal static unsafe class Stills
 {
     public static NdiFrame FromBgra(byte[] bgra, int width, int height)
@@ -20,12 +21,10 @@ internal static unsafe class Stills
         using var surface = SKSurface.Create(info);
         var canvas = surface.Canvas;
         canvas.Clear(SKColors.Black);
-        var scale = Math.Min((float)width / source.Width, (float)height / source.Height);
-        var w = source.Width * scale;
+        var scale = (float)width / source.Width;
         var h = source.Height * scale;
-        var x = (width - w) / 2;
         using var image = SKImage.FromBitmap(source);
-        canvas.DrawImage(image, new SKRect(x, 0, x + w, h), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        canvas.DrawImage(image, new SKRect(0, 0, width, h), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         canvas.Flush();
 
         var pixels = new byte[width * height * 4];

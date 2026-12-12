@@ -64,10 +64,26 @@ public class UploadLedMediumTests
         Assert.Equal([medium], media.Stored.Items);
     }
 
-    [Fact]
-    public async Task A_picture_still_has_to_match_the_wall()
+    [Theory]
+    [InlineData(1920, 996)]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 576)]
+    [InlineData(1280, 720)]
+    public async Task The_wall_format_and_sixteen_to_nine_are_taken(int width, int height)
     {
-        var (handler, _, _) = Build((1280, 720));
+        var (handler, media, _) = Build((width, height));
+
+        await handler.HandleAsync(Upload("cup.png"));
+
+        Assert.Single(media.Stored.Items);
+    }
+
+    [Theory]
+    [InlineData(4608, 192)]
+    [InlineData(1024, 768)]
+    public async Task A_picture_the_wall_would_have_to_stretch_is_refused(int width, int height)
+    {
+        var (handler, _, _) = Build((width, height));
 
         await Assert.ThrowsAsync<DomainException>(() => handler.HandleAsync(Upload("cup.png")));
     }
