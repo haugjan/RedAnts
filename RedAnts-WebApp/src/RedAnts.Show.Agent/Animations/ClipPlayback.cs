@@ -15,10 +15,12 @@ internal sealed class ClipPlayback
     readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     Exception? failure;
+    readonly int signalHeight;
 
-    public ClipPlayback(string path)
+    public ClipPlayback(string path, int signalHeight)
     {
         Path = path;
+        this.signalHeight = signalHeight;
         Task.Factory.StartNew(Decode, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
@@ -42,7 +44,7 @@ internal sealed class ClipPlayback
             RateN = reader.RateN;
             RateD = reader.RateD;
             var produced = 0;
-            var height = Math.Max(reader.Height, NdiOutput.SignalHeight);
+            var height = Math.Max(reader.Height, signalHeight);
             var bytes = reader.Width * height * 3 / 2;
             var decoded = height == reader.Height ? null : new byte[reader.FrameBytes];
             while (!cancel.IsCancellationRequested)

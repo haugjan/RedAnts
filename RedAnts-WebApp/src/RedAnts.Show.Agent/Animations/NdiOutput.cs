@@ -6,9 +6,8 @@ namespace RedAnts.Show.Agent.Animations;
 public sealed class NdiOutput : IAsyncDisposable
 {
     const int IdleRate = 5;
-    public const int SignalHeight = 1080;
-    const int Width = ClipRenderer.Width;
-    const int Height = SignalHeight;
+
+    public int SignalHeight { get; }
 
     readonly ILogger log;
     readonly IntPtr name;
@@ -17,26 +16,28 @@ public sealed class NdiOutput : IAsyncDisposable
     readonly AutoResetEvent wake = new(false);
     readonly Thread loop;
     volatile bool closing;
-    NdiFrame still = NdiFrame.Black(Width, Height);
+    NdiFrame still;
     long generation;
     ClipPlayback? prepared;
     ClipPlayback? queued;
     ClipPlayback? playing;
 
     [SupportedOSPlatform("windows")]
-    NdiOutput(string sourceName, IntPtr name, IntPtr sender, ILogger log)
+    NdiOutput(string sourceName, IntPtr name, IntPtr sender, int width, int signalHeight, ILogger log)
     {
         SourceName = sourceName;
         this.name = name;
         this.sender = sender;
         this.log = log;
+        SignalHeight = signalHeight;
+        still = NdiFrame.Black(width, signalHeight);
         loop = new Thread(Run) { IsBackground = true, Name = "NDI " + sourceName, Priority = ThreadPriority.AboveNormal };
         loop.Start();
     }
 
     public string SourceName { get; }
 
-    public static NdiOutput? TryOpen(string machine, string source, ILogger log)
+    public static NdiOutput? TryOpen(string machine, string source, int width, int signalHeight, ILogger log)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -58,7 +59,7 @@ public sealed class NdiOutput : IAsyncDisposable
         }
         var sourceName = $"{NdiLibrary.Machine} ({source})";
         log.LogInformation("NDI: sendet als {Source}", sourceName);
-        return new NdiOutput(sourceName, name, sender, log);
+        return new NdiOutput(sourceName, name, sender, width, signalHeight, log);
     }
 
     public async Task PrepareAsync(string clipPath, CancellationToken stop)
@@ -73,7 +74,7 @@ public sealed class NdiOutput : IAsyncDisposable
             if (prepared is null || prepared.Path != path)
             {
                 prepared?.Discard();
-                prepared = new ClipPlayback(path);
+                prepared = new ClipPlayback(path, SignalHeight);
             }
             clip = prepared;
             ticket = ++generation;
@@ -101,7 +102,7 @@ public sealed class NdiOutput : IAsyncDisposable
             }
             else
             {
-                clip = new ClipPlayback(path);
+                clip = new ClipPlayback(path, SignalHeight);
             }
             queued?.Discard();
             queued = clip;
@@ -115,7 +116,7 @@ public sealed class NdiOutput : IAsyncDisposable
     }
 
     // Holds one picture on the output until the next clip, picture or clear.
-    static NdiFrame OnSignal(NdiFrame frame)
+    NdiFrame OnSignal(NdiFrame frame)
     {
         if (frame.Height >= SignalHeight) return frame;
         var data = Nv12Pixels.Black(frame.Width, SignalHeight);

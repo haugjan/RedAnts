@@ -23,7 +23,10 @@ public sealed record HallDevices(
     int ClockPort = 50085,
     string ClockSource = "",
     string ImageFolder = "",
-    int PeriodMinutes = 20);
+    int PeriodMinutes = 20,
+    int LedWidth = 1920,
+    int LedHeight = 996,
+    int LedSignalHeight = 1080);
 
 public sealed record HallCapabilities(
     bool Sound = true,

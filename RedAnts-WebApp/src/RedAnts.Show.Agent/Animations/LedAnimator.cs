@@ -34,7 +34,8 @@ public sealed class LedAnimator(
     {
         if (!Enabled || _opened) return;
         _opened = true;
-        _output = NdiOutput.TryOpen(config.NdiMachine, config.NdiSource, log);
+        var devices = payload.Hall.Devices;
+        _output = NdiOutput.TryOpen(config.NdiMachine, config.NdiSource, devices.LedWidth, devices.LedSignalHeight, log);
         if (_output is null) log.LogWarning("NDI ist nicht verfügbar, die Spielerinnen kommen auf dem alten Weg an die LED-Wand");
         else log.LogInformation("LED-Animationen senden als NDI-Quelle {Source}", _output.SourceName);
     }
@@ -160,7 +161,8 @@ public sealed class LedAnimator(
             });
             return;
         }
-        output.ShowStill(await Task.Run(() => Stills.Of(file, ClipRenderer.Width, ClipRenderer.Height), stop));
+        var devices = payload.Hall.Devices;
+        output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), stop));
         OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
         await showScreen(LiveScreen);
     }

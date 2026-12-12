@@ -1,22 +1,26 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using RedAnts.Show.Agent.Cloud;
 using SkiaSharp;
 
 namespace RedAnts.Show.Agent.Animations;
 
-public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, AnimationTemplates templates)
+public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipLibrary library, AnimationTemplates templates)
 {
-    public const int Width = 1920;
-    public const int Height = 996;
     public const int Fps = ClipTiming.Fps;
     const int StageWidth = 1024;
     const int StageHeight = 576;
-    const double Scale = (double)Width / StageWidth;
+
+    public int Width => payload.Hall.Devices.LedWidth;
+    public int Height => payload.Hall.Devices.LedHeight;
+    double Scale => (double)Width / StageWidth;
 
     public async Task RenderAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
     {
         var tools = browser.Session;
+        var width = Width;
+        var height = Height;
         var duration = await OpenAsync(tools, job, stop);
         var frames = ClipTiming.Frames(duration);
         var shots = ClipTiming.Shots(duration);
@@ -25,13 +29,13 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, Animat
         var target = library.PathOf(job);
         var part = Path.Combine(ClipLibrary.Folder, job.Key + ".part.mp4");
         if (File.Exists(part)) File.Delete(part);
-        var pixels = new byte[Width * Height * 4];
-        using (var writer = new ClipWriter(part, Width, Height, Fps))
+        var pixels = new byte[width * height * 4];
+        using (var writer = new ClipWriter(part, width, height, Fps))
         {
             var written = 0;
             for (var shot = 0; shot < shots && written < frames; shot++)
             {
-                await CaptureAsync(tools, ClipTiming.At(shot, duration), pixels, stop);
+                await CaptureAsync(tools, ClipTiming.At(shot, duration), pixels, width, height, Scale, stop);
                 writer.Write(pixels);
                 written++;
                 for (var copy = 1; copy < ClipTiming.Repeat && written < frames; copy++, written++) writer.WriteAgain();
@@ -44,12 +48,14 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, Animat
     internal async Task<NdiFrame> StillAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
     {
         var tools = browser.Session;
+        var width = Width;
+        var height = Height;
         var duration = await OpenAsync(tools, job, stop);
-        var pixels = new byte[Width * Height * 4];
-        await CaptureAsync(tools, duration, pixels, stop);
+        var pixels = new byte[width * height * 4];
+        await CaptureAsync(tools, duration, pixels, width, height, Scale, stop);
         Directory.CreateDirectory(ClipLibrary.Folder);
-        await File.WriteAllBytesAsync(library.StillPathOf(job), Png(pixels), stop);
-        return Stills.FromBgra(pixels, Width, Height);
+        await File.WriteAllBytesAsync(library.StillPathOf(job), Png(pixels, width, height), stop);
+        return Stills.FromBgra(pixels, width, height);
     }
 
     async Task<double> OpenAsync(DevToolsSession tools, ClipJob job, CancellationToken stop)
@@ -62,12 +68,12 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, Animat
         return await ReadyAsync(tools, stop);
     }
 
-    static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, CancellationToken stop)
+    static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, int width, int height, double scale, CancellationToken stop)
     {
         await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={at.ToString(CultureInfo.InvariantCulture)}}});1", stop);
         var shot = await tools.SendAsync("Page.captureScreenshot",
-            new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width = StageWidth, height = Height / Scale, scale = 1 } }, stop);
-        Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels);
+            new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width = StageWidth, height = height / scale, scale = 1 } }, stop);
+        Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels, width, height);
     }
 
     static async Task<double> ReadyAsync(DevToolsSession tools, CancellationToken stop)
@@ -85,21 +91,21 @@ public sealed class ClipRenderer(AgentConfig config, ClipLibrary library, Animat
         throw new TimeoutException("Die Animation wurde nicht bereit");
     }
 
-    static void Decode(byte[] encoded, byte[] pixels)
+    static void Decode(byte[] encoded, byte[] pixels, int width, int height)
     {
         using var source = SKBitmap.Decode(encoded) ?? throw new InvalidDataException("Bild nicht lesbar");
-        var info = new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var target = new SKBitmap(info);
-        if (source.Width == Width && source.Height == Height && source.ColorType == SKColorType.Bgra8888)
+        if (source.Width == width && source.Height == height && source.ColorType == SKColorType.Bgra8888)
             source.CopyTo(target, SKColorType.Bgra8888);
         else
             source.ScalePixels(target, new SKSamplingOptions(SKFilterMode.Linear));
         Marshal.Copy(target.GetPixels(), pixels, 0, pixels.Length);
     }
 
-    static byte[] Png(byte[] bgra)
+    static byte[] Png(byte[] bgra, int width, int height)
     {
-        using var bitmap = new SKBitmap(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
         Marshal.Copy(bgra, 0, bitmap.GetPixels(), bgra.Length);
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 90);

@@ -157,6 +157,9 @@
                     <div class="sa-form">
                         <label>sedna Host <input class="sa-input" @bind="_sednaHost" @bind:after="Touch" /></label>
                         <label>sedna Port <input class="sa-input" type="number" @bind="_sednaPort" @bind:after="Touch" /></label>
+                        <label>Breite der Animationen (Pixel) <input class="sa-input" type="number" @bind="_ledWidth" @bind:after="Touch" /></label>
+                        <label>Höhe der Animationen (Pixel) <input class="sa-input" type="number" @bind="_ledHeight" @bind:after="Touch" /></label>
+                        <label>Signalhöhe für NDI (Pixel) <input class="sa-input" type="number" @bind="_ledSignalHeight" @bind:after="Touch" /></label>
                         <label>Standardbild
                             <select class="sa-input" @bind="_screen" @bind:after="Touch">
                                 <option value="">@Hall.FallbackScreen (Vorgabe)</option>
@@ -170,6 +173,11 @@
                     <p class="sa-hint">
                         Auf dieses Bild stellt PANIC die LED-Wand zurück, zum Beispiel <code>spiel-nla</code> für L-UPL
                         oder <code>spiel-u21</code> für U21.
+                    </p>
+                    <p class="sa-hint">
+                        Jede Halle kann eine andere Auflösung haben. Breite × Höhe ist das Bild, das der Agent für die
+                        Animationen rendert; die Signalhöhe ist die Gesamthöhe, auf die er es für NDI auffüllt, falls
+                        die Wand selbst mehr Zeilen erwartet, als sie vom Inhalt zeigt (WIN4: 1920 × 996, Signal 1080).
                     </p>
                 }
                 @if (_light)
@@ -200,6 +208,7 @@
     private string _newId = "", _newName = "";
     private string _name = "", _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
     private int _teamId, _season, _vmixPort, _sednaPort, _clockPort, _periodMinutes;
+    private int _ledWidth = 1920, _ledHeight = 996, _ledSignalHeight = 1080;
     private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden, _animations;
     private string _breakSound = "";
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
@@ -231,6 +240,9 @@
         _vmixPort = Hall.Devices.VmixPort;
         _sednaHost = Hall.Devices.SednaHost;
         _sednaPort = Hall.Devices.SednaPort;
+        _ledWidth = Hall.Devices.LedWidth;
+        _ledHeight = Hall.Devices.LedHeight;
+        _ledSignalHeight = Hall.Devices.LedSignalHeight;
         _clockType = Hall.Devices.ClockType;
         _clockPort = Hall.Devices.ClockPort;
         _clockSource = Hall.Devices.ClockSource;
@@ -285,6 +297,9 @@
             ClockSource = _clockSource,
             PeriodMinutes = _periodMinutes,
             ImageFolder = _imageFolder,
+            LedWidth = _ledWidth,
+            LedHeight = _ledHeight,
+            LedSignalHeight = _ledSignalHeight,
         })
         .Offer(new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players))
         .UseScreen(_screen) with
