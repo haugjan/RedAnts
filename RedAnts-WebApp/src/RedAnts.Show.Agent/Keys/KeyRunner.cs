@@ -269,13 +269,18 @@ public sealed class KeyRunner(
         try
         {
             await animator.ShowMediumAsync(medium, screen => LedAsync(screen, ctx, stop), stop);
-            states.Set(ShowStates.Led, "läuft", medium.Name);
-            Changed?.Invoke();
+        }
+        catch (LedSwitchException e)
+        {
+            Fail($"«{medium.Name}» läuft, aber die Wand blieb auf ihrer Playlist: {e.Message}");
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Fail($"«{medium.Name}» ging nicht an die LED-Wand: {e.Message}");
+            return;
         }
+        states.Set(ShowStates.Led, "läuft", medium.Name);
+        Changed?.Invoke();
     }
 
     async Task LoopAsync(string? target, int holdMs, KeyContext ctx, CancellationToken stop)
@@ -302,13 +307,18 @@ public sealed class KeyRunner(
         try
         {
             await animator.ShowLoopAsync(wanted, holdMs, screen => LedAsync(screen, ctx, stop), stop);
-            states.Set(ShowStates.Led, "läuft", string.Join(", ", wanted.Select(m => m.Name)));
-            Changed?.Invoke();
+        }
+        catch (LedSwitchException e)
+        {
+            Fail($"Die Abfolge läuft, aber die Wand blieb auf ihrer Playlist: {e.Message}");
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Fail($"Die Abfolge ging nicht an die LED-Wand: {e.Message}");
+            return;
         }
+        states.Set(ShowStates.Led, "läuft", string.Join(", ", wanted.Select(m => m.Name)));
+        Changed?.Invoke();
     }
 
     void Fail(string message)

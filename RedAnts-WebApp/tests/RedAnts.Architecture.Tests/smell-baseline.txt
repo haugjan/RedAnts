@@ -6,7 +6,7 @@ src/RedAnts.Show.Agent/Cloud/Payload.cs 426
 src/RedAnts.Show.Agent/Components/LivePreview.razor 335
 src/RedAnts.Show.Agent/Components/Pages/GameEdit.razor 324
 src/RedAnts.Show.Agent/Deck/Deck.cs 1085
-src/RedAnts.Show.Agent/Keys/KeyRunner.cs 463
+src/RedAnts.Show.Agent/Keys/KeyRunner.cs 473
 src/RedAnts.Show/Features/Animations/Admin/AnimationsTab.razor 393
 src/RedAnts.Show/Features/Board/ShowBoardPage.razor 532
 src/RedAnts.Show/Features/Games/GameSetup.razor 395

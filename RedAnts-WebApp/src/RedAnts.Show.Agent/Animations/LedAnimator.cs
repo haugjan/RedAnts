@@ -154,18 +154,34 @@ public sealed class LedAnimator(
         {
             await output.PrepareAsync(file, stop);
             OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
-            await showScreen(LiveScreen);
+            var fault = await SwitchedAsync(showScreen);
             _ = Task.Run(async () =>
             {
                 try { await output.PlayAsync(file, CancellationToken.None); }
                 catch (Exception e) { log.LogWarning("Clip {Name} brach ab: {Message}", medium.Name, e.Message); }
             });
+            if (fault is not null) throw new LedSwitchException(fault);
             return;
         }
         var devices = payload.Hall.Devices;
         output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), stop));
         OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
-        await showScreen(LiveScreen);
+        if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
+    }
+
+    // Switches the wall to the agent's own source and keeps a refusal instead of throwing it:
+    // the picture runs either way, and the switch cancels whatever held a token before.
+    async Task<Exception?> SwitchedAsync(Func<string, Task> showScreen)
+    {
+        try
+        {
+            await showScreen(LiveScreen);
+            return null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return e;
+        }
     }
 
     // A sequence of media that repeats until the next LED action: the pause loop. The loop outlives
@@ -181,10 +197,11 @@ public sealed class LedAnimator(
         foreach (var medium in wanted)
             items.Add((medium, medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop)));
         CancelReturn();
+        var fault = await SwitchedAsync(showScreen);
         var running = new CancellationTokenSource();
         lock (_gate) _running = running;
-        await showScreen(LiveScreen);
         _ = Task.Run(() => LoopAsync(output, items, holdMs, running));
+        if (fault is not null) throw new LedSwitchException(fault);
     }
 
     async Task LoopAsync(NdiOutput output, List<(LedMediumPayload Medium, string File)> items, int holdMs, CancellationTokenSource running)
@@ -247,3 +264,6 @@ public sealed class LedAnimator(
 }
 
 public sealed record NdiPicture(string File, bool Clip, long Since);
+
+// The picture runs on the agent's NDI output, but the wall was not switched to it.
+public sealed class LedSwitchException(Exception fault) : Exception(fault.Message, fault);
