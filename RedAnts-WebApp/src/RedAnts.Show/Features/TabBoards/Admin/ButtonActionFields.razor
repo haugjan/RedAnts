@@ -128,6 +128,19 @@
                         }
                     </select>
                 }
+                else if (step.Action == KeyActions.LedLoop)
+                {
+                    var chosen = KeyActions.LoopIds(step.Target);
+                    <select class="sa-input sa-many" multiple size="5"
+                            @onchange="e => SetStep(index, s => s with { Target = KeyActions.LoopTarget(Many(e.Value)) })">
+                        @foreach (var medium in Media)
+                        {
+                            <option value="@medium.Id" selected="@chosen.Contains(medium.Id, StringComparer.OrdinalIgnoreCase)">@medium.Name · @LedMediaKinds.Label(medium.Kind)</option>
+                        }
+                    </select>
+                    <input class="sa-input" type="number" value="@step.Ms" placeholder="Standzeit Bild (ms)"
+                           @onchange="e => SetStep(index, s => s with { Ms = Number(e.Value) })" />
+                }
                 <button class="sa-btn small" title="nach oben" disabled="@(index == 0)" @onclick="() => MoveStep(index, -1)">↑</button>
                 <button class="sa-btn small" title="nach unten" disabled="@(index == Action.Sequence.Count - 1)" @onclick="() => MoveStep(index, 1)">↓</button>
                 <button class="sa-btn small danger" title="Befehl entfernen" @onclick="() => RemoveStep(index)">✕</button>
@@ -206,6 +219,8 @@
     private static string? Blank(object? value) => value?.ToString() is { Length: > 0 } text ? text : null;
 
     private static int? Number(object? value) => int.TryParse(value?.ToString(), out var number) ? number : null;
+
+    private static IReadOnlyList<string> Many(object? value) => value is string[] chosen ? chosen : [];
 
     private IReadOnlyList<(string Value, string Label)> MusicChoices(string? current) =>
         Choices(Music.Select(item => (item.Id, item.Display)), current);

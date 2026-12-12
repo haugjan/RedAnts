@@ -278,6 +278,39 @@ public sealed class KeyRunner(
         }
     }
 
+    async Task LoopAsync(string? target, int holdMs, KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led) return;
+        var ids = KeyActions.LoopIds(target);
+        if (ids.Count == 0)
+        {
+            Fail("Die Abfolge hat kein Medium");
+            return;
+        }
+        var wanted = new List<LedMediumPayload>();
+        foreach (var id in ids)
+        {
+            if (payload.MediumOf(id) is { } medium) wanted.Add(medium);
+            else Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
+        }
+        if (wanted.Count == 0) return;
+        if (animator is null)
+        {
+            Fail("LED-Medien brauchen die NDI-Ausgabe des Agenten");
+            return;
+        }
+        try
+        {
+            await animator.ShowLoopAsync(wanted, holdMs, screen => LedAsync(screen, ctx, stop), stop);
+            states.Set(ShowStates.Led, "läuft", string.Join(", ", wanted.Select(m => m.Name)));
+            Changed?.Invoke();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"Die Abfolge ging nicht an die LED-Wand: {e.Message}");
+        }
+    }
+
     void Fail(string message)
     {
         log.LogWarning("{Message}", message);
@@ -384,6 +417,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedMedium:
                 await MediumAsync(step.Target, ctx, stop);
+                break;
+            case KeyActions.LedLoop:
+                await LoopAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);

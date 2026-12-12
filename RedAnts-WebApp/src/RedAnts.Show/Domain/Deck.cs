@@ -34,13 +34,26 @@ public static class KeyActions
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
     public const string LedMedium = "led.medium";
+    public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 
     // Target of LedMedium: this prefix and the medium's id.
     public const string MediumPrefix = "medium:";
 
+    // Target of LedLoop: this prefix and the ids of the media it cycles, separated by commas.
+    public const string LoopPrefix = "schleife:";
+
+    public const int LoopHoldMs = 10000;
+
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, Wait];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedLoop, Wait];
+
+    public static IReadOnlyList<string> LoopIds(string? target) =>
+        (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
+            ? target![LoopPrefix.Length..].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
+
+    public static string LoopTarget(IEnumerable<string> ids) => LoopPrefix + string.Join(',', ids);
 
     public static string Label(string action) => action switch
     {
@@ -53,6 +66,7 @@ public static class KeyActions
         LedStart => "LED-Playlist starten",
         LedStop => "LED-Playlist stoppen",
         LedMedium => "LED: Bild oder Clip zeigen",
+        LedLoop => "LED: Abfolge wiederholen",
         Wait => "Warten",
         _ => action,
     };

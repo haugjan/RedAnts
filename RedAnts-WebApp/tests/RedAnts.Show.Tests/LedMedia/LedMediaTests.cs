@@ -152,4 +152,19 @@ public class LedMediaTests
     public void Showing_a_medium_needs_the_led_wall() =>
         Assert.Equal([BoardFunctions.LedId], BoardFunctions.Uses(new ButtonAction(KeyKinds.Steps,
             Steps: [new KeyStep(KeyActions.LedMedium, KeyActions.MediumPrefix + "cup")])));
+
+    [Fact]
+    public void A_sequence_needs_the_led_wall_too() =>
+        Assert.Equal([BoardFunctions.LedId], BoardFunctions.Uses(new ButtonAction(KeyKinds.Steps,
+            Steps: [new KeyStep(KeyActions.LedLoop, KeyActions.LoopTarget(["lidl", "kempa"]))])));
+
+    [Fact]
+    public void The_sequence_keeps_the_chosen_media_and_their_order()
+    {
+        var target = KeyActions.LoopTarget(["update-fitness", "kempa", "ochsner"]);
+
+        Assert.Equal("schleife:update-fitness,kempa,ochsner", target);
+        Assert.Equal(["update-fitness", "kempa", "ochsner"], KeyActions.LoopIds(target));
+        Assert.Empty(KeyActions.LoopIds(KeyActions.MediumPrefix + "update-fitness"));
+    }
 }

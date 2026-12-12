@@ -115,9 +115,18 @@ public static class KeyActions
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
     public const string LedMedium = "led.medium";
+    public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 
     public const string MediumPrefix = "medium:";
+    public const string LoopPrefix = "schleife:";
+
+    public const int LoopHoldMs = 10000;
+
+    public static IReadOnlyList<string> LoopIds(string? target) =>
+        (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
+            ? target![LoopPrefix.Length..].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
 }
 
 public static class SpecialKeys

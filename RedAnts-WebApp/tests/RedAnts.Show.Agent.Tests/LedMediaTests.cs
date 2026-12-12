@@ -81,6 +81,46 @@ public class LedMediaTests
     }
 
     [Fact]
+    public async Task An_empty_sequence_says_so_on_the_deck()
+    {
+        var (runner, faults) = Build();
+
+        await runner.RunAsync([new KeyStep(KeyActions.LedLoop, KeyActions.LoopPrefix)], KeyContext.None, CancellationToken.None);
+
+        Assert.Contains(faults, f => f.Contains("kein Medium"));
+    }
+
+    [Fact]
+    public async Task A_sequence_names_the_medium_it_cannot_find()
+    {
+        var (runner, faults) = Build();
+
+        await runner.RunAsync([new KeyStep(KeyActions.LedLoop, KeyActions.LoopPrefix + "cup-halbfinal,weg")], KeyContext.None, CancellationToken.None);
+
+        Assert.Contains(faults, f => f.Contains("«weg»"));
+        Assert.Contains(faults, f => f.Contains("NDI"));
+    }
+
+    [Fact]
+    public async Task A_hall_without_led_wall_ignores_the_sequence()
+    {
+        var (runner, faults) = Build(led: false);
+
+        await runner.RunAsync([new KeyStep(KeyActions.LedLoop, KeyActions.LoopPrefix + Cup.Id)], KeyContext.None, CancellationToken.None);
+
+        Assert.Empty(faults);
+    }
+
+    [Theory]
+    [InlineData("schleife:a,b,c", 3)]
+    [InlineData("schleife: a , b ", 2)]
+    [InlineData("schleife:", 0)]
+    [InlineData("medium:a", 0)]
+    [InlineData(null, 0)]
+    public void The_sequence_reads_its_media_from_the_target(string? target, int count) =>
+        Assert.Equal(count, KeyActions.LoopIds(target).Count);
+
+    [Fact]
     public void A_page_is_neither_a_picture_nor_a_clip()
     {
         var page = Cup with { Kind = LedMediumPayload.Html };

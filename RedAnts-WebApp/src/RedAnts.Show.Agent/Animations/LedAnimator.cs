@@ -168,6 +168,56 @@ public sealed class LedAnimator(
         await showScreen(LiveScreen);
     }
 
+    // A sequence of media that repeats until the next LED action: the pause loop. The loop outlives
+    // the key press, so it hangs on its own token instead of the one the key run carries.
+    public async Task ShowLoopAsync(IReadOnlyList<LedMediumPayload> wanted, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
+    {
+        if (!Enabled || _output is not { } output)
+            throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
+        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
+            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+        if (wanted.Count == 0) throw new InvalidOperationException("die Abfolge enthält kein Medium");
+        var items = new List<(LedMediumPayload Medium, string File)>();
+        foreach (var medium in wanted)
+            items.Add((medium, medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop)));
+        CancelReturn();
+        var running = new CancellationTokenSource();
+        lock (_gate) _running = running;
+        await showScreen(LiveScreen);
+        _ = Task.Run(() => LoopAsync(output, items, holdMs, running));
+    }
+
+    async Task LoopAsync(NdiOutput output, List<(LedMediumPayload Medium, string File)> items, int holdMs, CancellationTokenSource running)
+    {
+        var hold = TimeSpan.FromMilliseconds(Math.Clamp(holdMs, 1000, 600000));
+        try
+        {
+            while (!running.IsCancellationRequested)
+                foreach (var (medium, file) in items)
+                {
+                    if (running.IsCancellationRequested) break;
+                    if (medium.IsClip || medium.IsHtml)
+                    {
+                        await output.PrepareAsync(file, running.Token);
+                        OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
+                        await output.PlayAsync(file, running.Token);
+                        continue;
+                    }
+                    var devices = payload.Hall.Devices;
+                    output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), running.Token));
+                    OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
+                    await Task.Delay(hold, running.Token);
+                }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { log.LogWarning("Abfolge brach ab: {Message}", e.Message); }
+        finally
+        {
+            lock (_gate) if (_running == running) _running = null;
+            running.Dispose();
+        }
+    }
+
     public async Task<bool> PreviewAsync(ClipJob job, CancellationToken stop)
     {
         if (_output is not { } output || !library.Has(job)) return false;
@@ -184,6 +234,7 @@ public sealed class LedAnimator(
 
     public void Black()
     {
+        CancelReturn();
         OnWall = null;
         _output?.Clear();
     }
