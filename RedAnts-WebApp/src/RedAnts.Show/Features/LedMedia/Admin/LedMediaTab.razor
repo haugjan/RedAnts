@@ -12,12 +12,19 @@
         Format genau <strong>@LedFormat.Label</strong> (die Wand zeigt nur diese Zeilen, der Agent ergänzt unten Schwarz).
         Bilder als PNG oder JPG, Clips als MP4 (H.264).
     </p>
+    <p class="sa-hint">
+        Dazu gehen eigenständige <strong>HTML-Seiten</strong>, alles in einer Datei. Sie sind für Inhalte ohne Spielerinnen-Bezug
+        gedacht (Gastro, Durchsagen) und lassen sich später im Text ändern, ohne neu zu rendern. Die Seite muss
+        <code>window.clip = &#123; ready: true, duration: &lt;ms&gt; &#125;</code> setzen und ihre Bewegung über die Web-Animations-API
+        oder CSS-Animationen führen; der Agent spult jedes Einzelbild vor und rendert sie einmalig zu einem Clip.
+        Bühne 1024 × 576, sichtbar bleibt davon die obere Hälfte bis 531 px.
+    </p>
 
     <div class="lm-add">
         <input class="sa-input" placeholder="Name, z. B. Cup-Halbfinal Wizards" @bind="_newName" @bind:event="oninput" disabled="@_uploading" />
         <label class="sa-btn">
-            @(_uploading ? Progress : "Bild oder Clip hochladen")
-            <InputFile class="lm-file" accept=".png,.jpg,.jpeg,.mp4" OnChange="UploadAsync" disabled="@_uploading" />
+            @(_uploading ? Progress : "Bild, Clip oder Seite hochladen")
+            <InputFile class="lm-file" accept=".png,.jpg,.jpeg,.mp4,.html" OnChange="UploadAsync" disabled="@_uploading" />
         </label>
     </div>
 
@@ -38,6 +45,10 @@
                             @if (row.Kind == LedMediaKinds.Clip)
                             {
                                 <video src="@url" muted loop playsinline preload="metadata" controls></video>
+                            }
+                            else if (row.Kind == LedMediaKinds.Html)
+                            {
+                                <iframe src="@url" title="@row.Name" sandbox="allow-scripts" loading="lazy"></iframe>
                             }
                             else
                             {
@@ -77,6 +88,7 @@
     .lm-item { border: 1px solid #d8dce2; border-radius: 6px; overflow: hidden; background: #fff; }
     .lm-preview { aspect-ratio: 1920 / 996; background: #000; display: grid; place-items: center; }
     .lm-preview img, .lm-preview video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .lm-preview iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
     .lm-meta { display: flex; gap: 6px; align-items: center; padding: 8px; }
     .lm-meta .sa-input { flex: 1; min-width: 0; }
     .lm-kind { font-size: 12px; color: #6e7682; }
@@ -115,7 +127,7 @@
         _uploading = true;
         try
         {
-            var max = LedMediaKinds.Of(e.File.Name) == LedMediaKinds.Clip ? UploadLedMedium.MaxClipBytes : UploadLedMedium.MaxPictureBytes;
+            var max = UploadLedMedium.MaxBytesOf(LedMediaKinds.Of(e.File.Name) ?? LedMediaKinds.Picture);
             _uploaded = 0;
             _total = e.File.Size;
             await using var stream = new UploadProgress(e.File.OpenReadStream(max), e.File.Size, (done, _) =>

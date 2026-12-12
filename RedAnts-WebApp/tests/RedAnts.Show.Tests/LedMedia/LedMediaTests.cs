@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using RedAnts.Domain;
 using RedAnts.Show.Domain;
+using RedAnts.Show.Features.LedMedia;
 using RedAnts.Show.Features.LedMedia.Infrastructure;
 using Xunit;
 
@@ -114,10 +115,20 @@ public class LedMediaTests
     [InlineData("cup.png", LedMediaKinds.Picture)]
     [InlineData("Cup.JPG", LedMediaKinds.Picture)]
     [InlineData("intro.mp4", LedMediaKinds.Clip)]
+    [InlineData("Gastro.HTML", LedMediaKinds.Html)]
     [InlineData("intro.mov", null)]
+    [InlineData("gastro.htm", null)]
     [InlineData("logo.svg", null)]
-    public void The_file_name_decides_between_picture_and_clip(string file, string? kind) =>
+    public void The_file_name_decides_between_picture_clip_and_page(string file, string? kind) =>
         Assert.Equal(kind, LedMediaKinds.Of(file));
+
+    [Fact]
+    public void Every_kind_carries_its_own_limit()
+    {
+        Assert.Equal(UploadLedMedium.MaxPictureBytes, UploadLedMedium.MaxBytesOf(LedMediaKinds.Picture));
+        Assert.Equal(UploadLedMedium.MaxClipBytes, UploadLedMedium.MaxBytesOf(LedMediaKinds.Clip));
+        Assert.Equal(UploadLedMedium.MaxHtmlBytes, UploadLedMedium.MaxBytesOf(LedMediaKinds.Html));
+    }
 
     [Fact]
     public void Ids_follow_the_name_and_stay_unique()

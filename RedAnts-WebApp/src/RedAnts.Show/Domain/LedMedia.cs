@@ -6,19 +6,27 @@ public static class LedMediaKinds
 {
     public const string Picture = "bild";
     public const string Clip = "clip";
+    public const string Html = "html";
 
-    public static readonly IReadOnlyList<string> All = [Picture, Clip];
+    public static readonly IReadOnlyList<string> All = [Picture, Clip, Html];
 
-    public static string Label(string kind) => kind == Clip ? "Clip" : "Bild";
+    public static string Label(string kind) => kind switch
+    {
+        Clip => "Clip",
+        Html => "HTML",
+        _ => "Bild",
+    };
 
     public static readonly string[] PictureExtensions = [".png", ".jpg", ".jpeg"];
     public static readonly string[] ClipExtensions = [".mp4"];
+    public static readonly string[] HtmlExtensions = [".html"];
 
     public static string? Of(string fileName)
     {
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
         if (PictureExtensions.Contains(extension)) return Picture;
         if (ClipExtensions.Contains(extension)) return Clip;
+        if (HtmlExtensions.Contains(extension)) return Html;
         return null;
     }
 }

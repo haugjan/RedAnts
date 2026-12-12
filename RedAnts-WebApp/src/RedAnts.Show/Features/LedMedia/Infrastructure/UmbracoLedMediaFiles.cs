@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RedAnts.Show.Domain;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
@@ -23,10 +24,10 @@ public sealed class UmbracoLedMediaFiles(
     public async Task<string> ImportAsync(string fileName, Stream content)
     {
         var folder = await FolderAsync();
-        // Pictures become Umbraco images; clips are plain files, which every installation knows.
-        var type = Path.GetExtension(fileName).Equals(".mp4", StringComparison.OrdinalIgnoreCase)
-            ? Constants.Conventions.MediaTypes.File
-            : Constants.Conventions.MediaTypes.Image;
+        // Pictures become Umbraco images; clips and pages are plain files, which every installation knows.
+        var type = LedMediaKinds.Of(fileName) == LedMediaKinds.Picture
+            ? Constants.Conventions.MediaTypes.Image
+            : Constants.Conventions.MediaTypes.File;
         // Same reason as for the roster pictures: Umbraco writes to the blob storage synchronously,
         // which blocks inside the Blazor circuit, so the write runs on the thread pool.
         return await Detached(() =>
