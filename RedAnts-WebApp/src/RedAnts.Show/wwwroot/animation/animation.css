@@ -65,14 +65,6 @@ body.solo > :not(#solo) { display: none !important; }
 .stage .fx, .stage .fxb { inset: 0; pointer-events: none; overflow: hidden; }
 .stage .fx *, .stage .fxb * { position: absolute; }
 
-/* Regentropfen (Gegentor) */
-.stage .fx .drop {
-  width: 3px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #4a474200, #4a4742a6);
-  box-shadow: 1px 0 0 #ffffff59;
-}
-
 /* Variante ohne Titel, zum Beispiel Kader Gast */
 .stage.nohead .band, .stage.nohead .head, .stage.nohead .hl { visibility: hidden; }
 
@@ -131,7 +123,7 @@ body.solo > :not(#solo) { display: none !important; }
   position: relative;
   max-width: 590px;
   padding: 0 .14em 0 .02em;
-  color: #fff;
+  color: #E8DEBB;
   font-style: italic;
   font-weight: 900;
   font-size: 120px;
@@ -148,7 +140,7 @@ body.solo > :not(#solo) { display: none !important; }
   margin-left: 4px;
   padding-right: .1em;
   align-self: center;
-  color: #fff;
+  color: #E8DEBB;
   font-style: italic;
   font-weight: 800;
   font-size: 40px;
@@ -222,7 +214,7 @@ body.solo > :not(#solo) { display: none !important; }
   align-items: center;
   justify-content: center;
   padding-right: .1em;
-  color: #fff;
+  color: #E8DEBB;
   font-style: italic;
   font-weight: 900;
   font-size: 230px;
@@ -247,7 +239,7 @@ body.solo > :not(#solo) { display: none !important; }
 
 /* Best Player (.bp): Banderole mit dem alten Schatten, Welle in Sand */
 .home.bp .band { background: var(--bord); box-shadow: 0 12px 26px -14px #7A0B0F; }
-.home.bp .band .head { color: #fff; }
+.home.bp .band .head { color: #E8DEBB; }
 .home.bp .flood { background: var(--sand); }
 .home.bp .flood2 { background: var(--bord); }
 .home.bp .flood .ftext { color: var(--bord); }
@@ -338,8 +330,8 @@ body.solo > :not(#solo) { display: none !important; }
   box-shadow: 0 10px 22px -12px #3a0507;
   white-space: nowrap;
 }
-.away .pp span { position: relative; padding-right: .08em; color: #fff; font-style: italic; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: -.01em; text-transform: uppercase; }
-.away .pp small { position: relative; padding-right: .08em; color: #fff; font-style: italic; font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; opacity: .9; }
+.away .pp span { position: relative; padding-right: .08em; color: #E8DEBB; font-style: italic; font-weight: 900; font-size: 44px; line-height: 1; letter-spacing: -.01em; text-transform: uppercase; }
+.away .pp small { position: relative; padding-right: .08em; color: #E8DEBB; font-style: italic; font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; opacity: .9; }
 
 
 /* 6. Gast-Varianten ------------------------------------------------------ */

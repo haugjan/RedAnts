@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Make some Noise» zur Einlaufmusik (Bass-Beben, rund 125 Schläge pro Minute).
-     Das Board setzt sie noch nicht ein; sie liegt bereit. Felder und Bausteine erklärt runtime.js. -->
+     Das Board setzt sie noch nicht ein; sie liegt bereit.
+     Ein echtes Einzelstück (eigenes Zittern und Einknallen), darum eine eigene Funktion
+     statt vorhandener Bausteine; <reveal as="makeSomeNoise"> ruft sie auf. Elemente und
+     Ablauf erklärt elements.js. -->
 <title>Make some Noise</title>
 <meta name="description" content="«Make some Noise» zur Einlaufmusik, bebt im Takt. Das Board setzt sie noch nicht ein.">
 <meta name="side" content="home">
@@ -12,6 +15,9 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="home" cls="nophoto" head="Make some noise!">
+  <reveal as="makeSomeNoise"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
 <script>
@@ -46,13 +52,7 @@ function makeSomeNoise(E) {
     A(b, [{ transform: 'scale(1.1)' }, { transform: 'scale(1)' }], NOISE_BEAT * .8, t0 + i * NOISE_BEAT, { e: 'cubic-bezier(.2,.8,.3,1)', fill: 'none' });
   }
 }
-
-animation({
-  side: 'home',
-  cls: 'nophoto',
-  head: 'Make some noise!',
-  fn: makeSomeNoise,
-});
 </script>
+<script src="elements.js"></script>
 </body>
 </html>

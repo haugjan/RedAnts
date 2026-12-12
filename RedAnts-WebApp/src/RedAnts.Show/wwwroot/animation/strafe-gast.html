@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Gast»: die bestrafte Gegnerin auf der Tafel, dann lädt das Powerplay
-     der Red Ants auf und die Banderole «Powerplay Red Ants» kommt. Felder und Bausteine erklärt runtime.js. -->
+     der Red Ants auf und die Banderole «Powerplay Red Ants» kommt. Ein echtes Einzelstück
+     (Ladebalken), darum eine eigene Funktion; <reveal as="powerplayGast"> ruft sie auf.
+     Elemente und Ablauf erklärt elements.js. -->
 <title>Strafe Gast</title>
 <meta name="description" content="Tafel der Gegnerin mit dem Strafmass, dann lädt das Powerplay auf.">
 <meta name="side" content="away">
@@ -12,6 +14,9 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="away" cls="ppon ppbig" head="Strafe">
+  <reveal as="powerplayGast"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
 <script>
@@ -29,13 +34,7 @@ function powerplayGast(E) {
   A(box, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .9 }, { opacity: 0 }], 1900, T + 100, { e: 'linear' });
   str_pp(E, T + 1850);                                  // Banderole «Powerplay Red Ants»
 }
-
-animation({
-  side: 'away',
-  cls: 'ppon ppbig',
-  head: 'Strafe',
-  fn: powerplayGast,
-});
 </script>
+<script src="elements.js"></script>
 </body>
 </html>

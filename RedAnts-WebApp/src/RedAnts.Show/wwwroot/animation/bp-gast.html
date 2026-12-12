@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Best Player Gast», wie im Katalog-Entwurf bg13.
-     Felder und Bausteine erklärt runtime.js. -->
+     Elemente und Ablauf erklärt elements.js. -->
 <title>Best Player Gast</title>
 <meta name="description" content="Best Player der Gegnerinnen.">
 <meta name="side" content="away">
@@ -11,15 +11,11 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="away" variant="bg13">
+  <reveal as="V.bg13"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
-<script>
-animation({
-  side: 'away',
-  cls: VARS.bg13.cls,
-  head: VARS.bg13.head,
-  fn: E => V.bg13(E),
-});
-</script>
+<script src="elements.js"></script>
 </body>
 </html>

@@ -227,7 +227,7 @@ function svgEl(parent,w,h,inner,css){
   return d;
 }
 function txt(parent,t,css){
-  return div(parent,Object.assign({fontFamily:'var(--font)',fontWeight:900,fontStyle:'italic',textTransform:'uppercase',whiteSpace:'nowrap',lineHeight:1,color:'#fff'},css||{}),t);
+  return div(parent,Object.assign({fontFamily:'var(--font)',fontWeight:900,fontStyle:'italic',textTransform:'uppercase',whiteSpace:'nowrap',lineHeight:1,color:'#E8DEBB'},css||{}),t);
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms*SPEED));
 const SECTIONS=[], VARS={}, V={};
@@ -442,7 +442,7 @@ section({id:'strafe-heim',side:'home',title:'Strafe Red Ants',mood:'nicht gut',m
   fn(E){ const wall=div(E.fx,{left:'-40px',right:'-40px',top:'200px',height:'376px'}); const r=rng(4);
    for(let row=0;row<6;row++) for(let i=0;i<10;i++){ const b=div(wall,{left:(i*124-(row%2?62:0))+'px',top:(270-row*50)+'px',width:'118px',height:'44px',borderRadius:'4px',background:(row*3+i)%7===2?STR.red:STR.bord});
      A(b,[{transform:'translateY(-420px)',opacity:0},{transform:'translateY(6px)',opacity:1,offset:.8},{transform:'none',opacity:1}],320,row*170+r()*90); }
-   const t=txt(wall,'Boxplay',{left:'0',right:'0',textAlign:'center',top:'30px',fontSize:'120px',color:'#fff',padding:'0 .1em'});
+   const t=txt(wall,'Boxplay',{left:'0',right:'0',textAlign:'center',top:'30px',fontSize:'120px',color:'#E8DEBB',padding:'0 .1em'});
    const t2=txt(wall,'Mir haltä!',{left:'0',right:'0',textAlign:'center',top:'166px',fontSize:'48px',color:STR.sand,padding:'0 .1em'});
    A(t,[{opacity:0,transform:'scale(1.3)'},{opacity:1,transform:'none'}],300,1150); A(t2,[{opacity:0},{opacity:1}],300,1350,{e:'linear'});
    kick(E,1180,.5);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Standbild «Starting Six Gast»: eine Gegnerin, wie im Katalog-Entwurf sn1.
-     Felder und Bausteine erklärt runtime.js. -->
+     Elemente und Ablauf erklärt elements.js. -->
 <title>Starting Six Gast</title>
 <meta name="description" content="Standbild der Gegnerin für die gegnerische Starting Six.">
 <meta name="side" content="away">
@@ -11,16 +11,11 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="away" variant="sn1" still>
+  <reveal as="V.sn1"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
-<script>
-animation({
-  side: 'away',
-  cls: VARS.sn1.cls,
-  head: VARS.sn1.head,
-  still: true,
-  fn: E => V.sn1(E),
-});
-</script>
+<script src="elements.js"></script>
 </body>
 </html>

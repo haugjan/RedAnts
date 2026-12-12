@@ -10,10 +10,11 @@ public static partial class AnimationTemplateNames
 {
     public const string Engine = "engine.js";
     public const string Runtime = "runtime.js";
+    public const string Elements = "elements.js";
     public const string Styles = "animation.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Styles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Styles, Fonts];
 
     public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
 
@@ -29,6 +30,7 @@ public static partial class AnimationTemplateNames
     {
         Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Welle, Konfetti, Tafel) sowie der Katalog der Entwürfe.",
         Runtime => "Start eines Clips: Job laden, Bühne bauen, Dauer melden. Oben drin die Übersicht der Bausteine für die Animationen.",
+        Elements => "Liest das <animation>-Markup eines Clips (<reveal>/<confetti>/<jubel>) und übersetzt es in den Aufruf von animation({ … }).",
         Styles => "Masse, Farben und Schriften der Bühne, nach Heim- und Gast-Bild gegliedert.",
         Fonts => "Die Schriftschnitte von Poppins; die Schriftdateien selbst liegen beim Agenten.",
         _ => "",

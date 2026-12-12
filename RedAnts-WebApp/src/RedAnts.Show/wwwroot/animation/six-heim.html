@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Standbild «Starting Six Heim»: eine Spielerin der Red Ants, wie im Katalog-Entwurf ss10.
-     still: true heisst, der Clip zeigt nur das fertige Bild. Felder und Bausteine erklärt runtime.js. -->
+     still heisst, der Clip zeigt nur das fertige Bild. Elemente und Ablauf erklärt elements.js. -->
 <title>Starting Six Heim</title>
 <meta name="description" content="Standbild der Spielerin für die Starting Six der Red Ants.">
 <meta name="side" content="home">
@@ -11,16 +11,11 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="home" variant="ss10" still>
+  <reveal as="six_home" arg="0"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
-<script>
-animation({
-  side: 'home',
-  cls: VARS.ss10.cls,
-  head: VARS.ss10.head,
-  still: true,
-  fn: E => six_home(E, 0),
-});
-</script>
+<script src="elements.js"></script>
 </body>
 </html>

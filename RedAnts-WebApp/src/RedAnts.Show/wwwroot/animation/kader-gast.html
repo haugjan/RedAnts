@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Standbild «Kader Gast»: wie Starting Six Gast, ohne Titel (Klasse nohead).
-     Felder und Bausteine erklärt runtime.js. -->
+     Elemente und Ablauf erklärt elements.js. -->
 <title>Kader Gast</title>
 <meta name="description" content="Standbild der Gegnerin für den Gastkader, ohne Titel.">
 <meta name="side" content="away">
@@ -11,16 +11,11 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
+<animation side="away" variant="sn1" cls="nohead" still>
+  <reveal as="V.sn1"></reveal>
+</animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
-<script>
-animation({
-  side: 'away',
-  cls: VARS.sn1.cls + ' nohead',
-  head: VARS.sn1.head,
-  still: true,
-  fn: E => V.sn1(E),
-});
-</script>
+<script src="elements.js"></script>
 </body>
 </html>
