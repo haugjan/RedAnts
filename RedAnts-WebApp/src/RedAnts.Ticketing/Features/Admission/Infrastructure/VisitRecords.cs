@@ -43,6 +43,7 @@ public class EventFreeEntryRecord
     [Column("Id")] [PrimaryKeyColumn(AutoIncrement = true, IdentitySeed = 1)] public long Id { get; set; }
     [Column("VisitId")] [NullSetting(NullSetting = NullSettings.NotNull)] [Index(IndexTypes.UniqueNonClustered)] public long VisitId { get; set; }
     [Column("FreeEntryType")] [NullSetting(NullSetting = NullSettings.NotNull)] public int FreeEntryType { get; set; }
+    [Column("PartnerCode")] [NullSetting(NullSetting = NullSettings.Null)] [Length(64)] [Index(IndexTypes.NonClustered)] public string? PartnerCode { get; set; }
 }
 
 [TableName("TicketEventFreeEntryQuotas")]
@@ -64,4 +65,7 @@ public class EventFreeEntryQuotaRecord
     [Column("OfficialFixed")] [NullSetting(NullSetting = NullSettings.Null)] public int? OfficialFixed { get; set; }
     [Column("ChildFixed")] [NullSetting(NullSetting = NullSettings.Null)] public int? ChildFixed { get; set; }
     [Column("HelperFixed")] [NullSetting(NullSetting = NullSettings.Null)] public int? HelperFixed { get; set; }
+    [Column("PartnerQuota")] [NullSetting(NullSetting = NullSettings.Null)] public int? PartnerQuota { get; set; }
+    [Column("PartnerFixed")] [NullSetting(NullSetting = NullSettings.Null)] public int? PartnerFixed { get; set; }
+    [Column("PartnerCodes")] [NullSetting(NullSetting = NullSettings.NotNull)] public bool PartnerCodes { get; set; }
 }

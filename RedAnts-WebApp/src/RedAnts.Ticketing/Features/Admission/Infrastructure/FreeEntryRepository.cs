@@ -25,6 +25,7 @@ public sealed class FreeEntryRepository(IScopeProvider scopeProvider) : IFreeEnt
             FreeEntryQuotas.Set(record, type, quota.QuotaFor(type));
             FreeEntryQuotas.SetFixed(record, type, quota.FixedFor(type) is var fixedCount && fixedCount > 0 ? fixedCount : null);
         }
+        record.PartnerCodes = quota.AllowsPartnerCodes;
         if (existing is null) await db.InsertAsync(record);
         else await db.UpdateAsync(record);
     }
@@ -56,6 +57,23 @@ public sealed class FreeEntryRepository(IScopeProvider scopeProvider) : IFreeEnt
         return FreeEntry.FromPersistence(visit.Id, eventId, type, uuid, visit.IsInside, visit.CreatedAt, logs.Select(VisitLogRows.Map));
     }
 
+    public async Task<FreeEntry?> FindPartnerTicketAsync(int eventId, PartnerTicketCode code)
+    {
+        using var scope = scopeProvider.CreateScope(autoComplete: true);
+        var db = scope.Database;
+        var visit = await db.FirstOrDefaultAsync<EventVisitRecord>(
+            "SELECT v.* FROM TicketEventVisits v " +
+            "JOIN TicketEventFreeEntries f ON f.VisitId = v.Id " +
+            "WHERE v.EventId = @0 AND v.TicketType = @1 AND f.PartnerCode = @2 ORDER BY v.Id DESC",
+            eventId, (int)TicketType.FreeEntry, code.Hash);
+        if (visit is null) return null;
+
+        var logs = await VisitLogRows.FetchAsync(db, [visit.Id]);
+        var uuid = Guid.TryParse(visit.Uuid, out var parsed) ? parsed : Guid.Empty;
+        return FreeEntry.FromPersistence(visit.Id, eventId, FreeEntryType.PartnerClub, uuid, visit.IsInside, visit.CreatedAt,
+            logs.Select(VisitLogRows.Map), code);
+    }
+
     public async Task SaveAsync(FreeEntry entry)
     {
         using var scope = scopeProvider.CreateScope();
@@ -72,7 +90,12 @@ public sealed class FreeEntryRepository(IScopeProvider scopeProvider) : IFreeEnt
                 Uuid = entry.Uuid.ToString()
             };
             await db.InsertAsync(row);
-            await db.InsertAsync(new EventFreeEntryRecord { VisitId = row.Id, FreeEntryType = (int)entry.Type });
+            await db.InsertAsync(new EventFreeEntryRecord
+            {
+                VisitId = row.Id,
+                FreeEntryType = (int)entry.Type,
+                PartnerCode = entry.PartnerCode?.Hash
+            });
             await VisitLogRows.InsertAsync(db, row.Id, entry.NewLogs);
             entry.MarkPersisted(row.Id);
         }

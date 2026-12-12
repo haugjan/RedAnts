@@ -12,6 +12,7 @@ public static class FreeEntryQuotas
         FreeEntryType.SwissUnihockeyFreeCard => record.SuQuota,
         FreeEntryType.Child => record.ChildQuota,
         FreeEntryType.Helper => record.HelperQuota,
+        FreeEntryType.PartnerClub => record.PartnerQuota,
         _ => null
     };
 
@@ -25,6 +26,7 @@ public static class FreeEntryQuotas
             case FreeEntryType.SwissUnihockeyFreeCard: record.SuQuota = quota; break;
             case FreeEntryType.Child: record.ChildQuota = quota; break;
             case FreeEntryType.Helper: record.HelperQuota = quota; break;
+            case FreeEntryType.PartnerClub: record.PartnerQuota = quota; break;
         }
     }
 
@@ -36,6 +38,7 @@ public static class FreeEntryQuotas
         FreeEntryType.SwissUnihockeyFreeCard => record.SuFixed,
         FreeEntryType.Child => record.ChildFixed,
         FreeEntryType.Helper => record.HelperFixed,
+        FreeEntryType.PartnerClub => record.PartnerFixed,
         _ => null
     };
 
@@ -49,10 +52,11 @@ public static class FreeEntryQuotas
             case FreeEntryType.SwissUnihockeyFreeCard: record.SuFixed = fixedCount; break;
             case FreeEntryType.Child: record.ChildFixed = fixedCount; break;
             case FreeEntryType.Helper: record.HelperFixed = fixedCount; break;
+            case FreeEntryType.PartnerClub: record.PartnerFixed = fixedCount; break;
         }
     }
 
     public static int FixedTotal(EventFreeEntryQuotaRecord record) =>
         (record.PlayerFixed ?? 0) + (record.StaffFixed ?? 0) + (record.OfficialFixed ?? 0)
-        + (record.SuFixed ?? 0) + (record.ChildFixed ?? 0) + (record.HelperFixed ?? 0);
+        + (record.SuFixed ?? 0) + (record.ChildFixed ?? 0) + (record.HelperFixed ?? 0) + (record.PartnerFixed ?? 0);
 }

@@ -85,6 +85,9 @@ internal sealed class InMemoryFreeEntries : IFreeEntryRepository
     public Task<FreeEntry?> FindLatestInsideAsync(int eventId, FreeEntryType type) =>
         Task.FromResult(Stored.LastOrDefault(e => e.EventId == eventId && e.Type == type && e.IsInside));
 
+    public Task<FreeEntry?> FindPartnerTicketAsync(int eventId, PartnerTicketCode code) =>
+        Task.FromResult(Stored.LastOrDefault(e => e.EventId == eventId && e.PartnerCode?.Hash == code.Hash));
+
     public Task SaveAsync(FreeEntry entry)
     {
         if (entry.IsNew)

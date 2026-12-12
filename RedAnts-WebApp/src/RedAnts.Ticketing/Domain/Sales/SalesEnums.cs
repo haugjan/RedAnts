@@ -16,7 +16,8 @@ public enum FreeEntryType
     Official,
     SwissUnihockeyFreeCard,
     Child,
-    Helper
+    Helper,
+    PartnerClub
 }
 
 public enum TicketCategory
@@ -161,9 +162,10 @@ public static class FreeEntryTypeExtensions
         FreeEntryType.Player => "Spieler:in",
         FreeEntryType.Staff => "Staff",
         FreeEntryType.Official => "Swissunihockey Funktionär",
-        FreeEntryType.SwissUnihockeyFreeCard => "Swissunihockey Freieintritt",
+        FreeEntryType.SwissUnihockeyFreeCard => "Graue Swiss UH Card",
         FreeEntryType.Child => "Kind (gratis)",
         FreeEntryType.Helper => "Helfer",
+        FreeEntryType.PartnerClub => "Partnerverein (HCR/WinU)",
         _ => type.ToString()
     };
 }

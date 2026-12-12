@@ -97,7 +97,7 @@ Conventions:
 
 - **Enums are stored as their integer value** (not `nvarchar`): `Category` (`TicketCategory`, or `MemberCategory` on `MembershipCards`), `Status`, `PaymentMethod`, the order's `PaymentSource` and `BillingType` (`BuyerType`), `TicketType`, `FreeEntryType`, the visit-log `Type`, `OrderItemKind`, `AddOnScope` and the outbox `Status` (`EmailStatus`) are all `int` columns.
 - **No enforced foreign-key constraints** (loose coupling; relationships below are logical). `EventId` / `SeasonId` hold the **Umbraco content node id** of the event/season.
-- A ticket's admission is one `TicketEventVisits` row per `(event, ticket)`; the individual in/out scans are appended to `TicketEventVisitsLogs`. `TicketEventVisits.TicketUuid` is a polymorphic link to the `Uuid` of the ticket named by `TicketType` (null for a `FreeEntry` visit, whose kind is in `TicketEventFreeEntries`).
+- A ticket's admission is one `TicketEventVisits` row per `(event, ticket)`; the individual in/out scans are appended to `TicketEventVisitsLogs`. `TicketEventVisits.TicketUuid` is a polymorphic link to the `Uuid` of the ticket named by `TicketType` (null for a `FreeEntry` visit, whose kind is in `TicketEventFreeEntries`). A partner club's own ticket is a `FreeEntry` of type `PartnerClub` and carries the SHA-256 hash of its scanned code in `TicketEventFreeEntries.PartnerCode`, which is what refuses its second use; `TicketEventFreeEntryQuotas.PartnerCodes` decides per event whether such foreign codes are accepted at all.
 
 ```mermaid
 erDiagram
@@ -251,6 +251,7 @@ erDiagram
         long Id PK
         long VisitId FK "unique; one per FreeEntry visit"
         int FreeEntryType "enum FreeEntryType"
+        string PartnerCode "null; SHA-256 of a partner club's scanned ticket code"
     }
 
     EventPrices {
@@ -374,8 +375,9 @@ erDiagram
     TicketEventFreeEntryQuotas {
         int Id PK
         int EventId "Umbraco event node"
-        int SuQuota "null; +Player/Staff/Official/Child/Helper quotas"
-        int SuFixed "null; +Player/Staff/Official/Child/Helper fixed pre-counts"
+        int SuQuota "null; +Player/Staff/Official/Child/Helper/Partner quotas"
+        int SuFixed "null; +Player/Staff/Official/Child/Helper/Partner fixed pre-counts"
+        bool PartnerCodes "foreign partner club QR codes allowed at this event"
     }
 
     NewsletterSignups {
@@ -396,7 +398,7 @@ Enum integer values (order defines the stored number):
 | `TicketCategory` | 0 Adult, 1 AdultPromo, 2 Youth, 3 YouthPromo, 4 Child |
 | `MemberCategory` (on `MembershipCards`) | 0 RedAnts, 1 Block4 |
 | `TicketType` | 0 EventTicket, 1 SeasonSingle, 2 SeasonPass, 3 MemberCard, 4 FreeEntry |
-| `FreeEntryType` | 0 Player, 1 Staff, 2 Official, 3 SwissUnihockeyFreeCard, 4 Child, 5 Helper |
+| `FreeEntryType` | 0 Player, 1 Staff, 2 Official, 3 SwissUnihockeyFreeCard (Graue Swiss UH Card), 4 Child, 5 Helper, 6 PartnerClub (Partnerverein HCR/WinU) |
 | `OrderStatus` | 0 Draft, 1 Paid, 2 Cancelled, 3 Refunded |
 | `TicketStatus` | 0 Valid, 1 Cancelled, 2 Blocked |
 | `PaymentMethod` | 0 Payrexx, 1 Cash, 2 Twint, 3 Invoice, 4 Manual |

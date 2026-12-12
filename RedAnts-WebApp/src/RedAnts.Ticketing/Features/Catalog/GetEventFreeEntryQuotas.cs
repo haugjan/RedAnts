@@ -3,7 +3,10 @@ using RedAnts.Ticketing.Features.Admission;
 
 namespace RedAnts.Ticketing.Features.Catalog;
 
-public sealed record EventFreeEntryQuotas(IReadOnlyDictionary<FreeEntryType, int?> Quotas, IReadOnlyDictionary<FreeEntryType, int?> FixedCounts);
+public sealed record EventFreeEntryQuotas(
+    IReadOnlyDictionary<FreeEntryType, int?> Quotas,
+    IReadOnlyDictionary<FreeEntryType, int?> FixedCounts,
+    bool PartnerCodes);
 
 public static class GetEventFreeEntryQuotas
 {
@@ -17,7 +20,8 @@ public static class GetEventFreeEntryQuotas
             var types = Enum.GetValues<FreeEntryType>();
             return new EventFreeEntryQuotas(
                 types.ToDictionary(t => t, t => quota.QuotaFor(t)),
-                types.ToDictionary(t => t, t => quota.FixedFor(t) is var fixedCount && fixedCount > 0 ? fixedCount : (int?)null));
+                types.ToDictionary(t => t, t => quota.FixedFor(t) is var fixedCount && fixedCount > 0 ? fixedCount : (int?)null),
+                quota.AllowsPartnerCodes);
         }
     }
 }
