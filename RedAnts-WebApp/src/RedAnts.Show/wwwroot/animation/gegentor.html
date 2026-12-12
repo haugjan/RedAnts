@@ -2,16 +2,24 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Gegentor»: die Torschützin der Gegnerinnen auf der grauen Tafel.
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Gegentor»: Gast-Tafel, rein informativ.
+     Die Elemente ohne anim bewegt der Baustein «tafel».
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Gegentor</title>
-<meta name="description" content="Graue Tafel mit Name und Nummer der Gegnerin.">
+<meta name="description" content="Graue Gast-Tafel mit Name und Nummer, Buchstabe für Buchstabe.">
 <meta name="side" content="away">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="away" head="Gegentor">
+<animation side="away">
+  <club></club>
+  <banner>Gegentor</banner>
+  <sub></sub>
+  <number></number>
+  <name></name>
+  <photo></photo>
+
   <reveal as="tafel"></reveal>
 </animation>
 <script src="engine.js"></script>

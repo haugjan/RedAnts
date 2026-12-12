@@ -2,18 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Eigentor»: kein Spielerinnen-Bezug, darum eine eigene Funktion statt
-     vorhandener Bausteine; <reveal as="ownGoal"> ruft sie auf. Elemente und Ablauf
-     erklärt elements.js. -->
+<!-- Animation «Eigentor»: gilt dem Gegner, nicht einer Spielerin, darum steht
+     hier kein einziges Element; der Clip malt sein Bild selbst.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Eigentor</title>
-<meta name="description" content="Rote Fläche wischt herein, «Eigentor!» knallt rein, Konfetti.">
+<meta name="description" content="Bordeauxfläche wischt herein, «Eigentor!» und Konfetti.">
 <meta name="side" content="home">
-<meta name="team" content="yes">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" cls="nophoto" head="Eigentor!">
+<animation side="home">
   <reveal as="ownGoal"></reveal>
 </animation>
 <script src="engine.js"></script>

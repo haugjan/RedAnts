@@ -2,16 +2,24 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Best Player Gast», wie im Katalog-Entwurf bg13.
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Best Player Gast»: Gast-Tafel mit einem Stern, der sich zeichnet.
+     Die Elemente ohne anim bewegt der Katalog-Eintrag BG13.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Best Player Gast</title>
-<meta name="description" content="Best Player der Gegnerinnen.">
+<meta name="description" content="Best Player der Gegnerinnen, mit einem Stern als Applaus.">
 <meta name="side" content="away">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="away" variant="bg13">
+<animation side="away" cls="bpg">
+  <club></club>
+  <banner>Best Player</banner>
+  <sub></sub>
+  <number></number>
+  <name></name>
+  <photo></photo>
+
   <reveal as="V.bg13"></reveal>
 </animation>
 <script src="engine.js"></script>

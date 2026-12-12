@@ -2,16 +2,24 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Standbild «Starting Six Gast»: eine Gegnerin, wie im Katalog-Entwurf sn1.
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Standbild «Starting Six Gast»: Gast-Tafel, sechs Spielerinnen nacheinander.
+     Die Elemente ohne anim bewegt der Katalog-Eintrag SN1.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Starting Six Gast</title>
-<meta name="description" content="Standbild der Gegnerin für die gegnerische Starting Six.">
+<meta name="description" content="Standbild einer Spielerin der gegnerischen Startformation.">
 <meta name="side" content="away">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="away" variant="sn1" still>
+<animation side="away" still>
+  <club></club>
+  <banner>Starting Six</banner>
+  <sub></sub>
+  <number></number>
+  <name></name>
+  <photo></photo>
+
   <reveal as="V.sn1"></reveal>
 </animation>
 <script src="engine.js"></script>

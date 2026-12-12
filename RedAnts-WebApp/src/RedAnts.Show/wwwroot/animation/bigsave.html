@@ -2,19 +2,26 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Big Save» für die Torhüterin: wie das Tor, mit kleinerem Titel (Klasse bigsave).
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Big Save» der Red Ants: wie das Tor, nur mit kleinerem Titel (cls bigsave).
+     Titel, Beschreibung und Seite liest das Backoffice für Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Big Save</title>
-<meta name="description" content="Welle und Konfetti für die Torhüterin.">
+<meta name="description" content="Welle mit Name und Nummer, Konfetti, danach Jubel.">
 <meta name="side" content="home">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" cls="bigsave" head="Big Save!">
-  <reveal as="wave"></reveal>
-  <confetti at="-80"></confetti>
-  <jubel after="1350"></jubel>
+<animation side="home" cls="bigsave">
+  <wave></wave>
+  <banner anim="fade" at="1070" dur="120">Big Save!</banner>
+  <number anim="zoom" at="950" dur="5200"></number>
+  <photo anim="rise" at="1050" dur="640"></photo>
+  <name anim="slide" at="1390"></name>
+  <sponsors anim="slide" at="1550" dur="520"></sponsors>
+
+  <confetti at="990"></confetti>
+  <jubel at="2420"></jubel>
 </animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>

@@ -2,22 +2,23 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Strafe Heim»: erst die Bordeaux-Mauer «Boxplay» mit Spruch, dann die
-     bestrafte Spielerin mit dem Strafmass. Das Strafmass kommt vom Board (job.penalty),
-     darum lesen head/sub hier job in einem {{ Ausdruck }}. Die Mauer ist ein echtes
-     Einzelstück, darum eine eigene Funktion; <reveal as="wallHome"> ruft sie auf.
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Strafe Heim»: eine Mauer fällt ein, steht einen Moment und sinkt
+     wieder weg; danach kommt die Spielerin. Der Titel hängt am Strafmass.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Strafe Heim</title>
-<meta name="description" content="Bordeaux-Mauer «Boxplay» mit Spruch, danach die Spielerin mit dem Strafmass.">
+<meta name="description" content="Mauer mit «Boxplay», danach die bestrafte Spielerin.">
 <meta name="side" content="home">
-<meta name="penalty" content="yes">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" cls="pen flat"
-           head="{{job.penalty === 'match' ? PENALTIES.match : 'Strafe'}}"
-           sub="{{job.penalty === 'match' ? '' : PENALTIES[job.penalty] || ''}}">
+<animation side="home" cls="pen flat">
+  <banner sub="{{job.penalty === 'match' ? '' : PENALTIES[job.penalty] || ''}}">{{job.penalty === 'match' ? PENALTIES.match : 'Strafe'}}</banner>
+  <number></number>
+  <photo></photo>
+  <name></name>
+  <sponsors></sponsors>
+
   <reveal as="wallHome"></reveal>
 </animation>
 <script src="engine.js"></script>

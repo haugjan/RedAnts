@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <!-- Animation «Best Player Heim»: die Katalog-Entwürfe bp7 (Stern) und bp4 (Welle) zusammen,
      wobei die Welle nur einmal läuft, darum eine eigene Funktion statt eines einzelnen
-     Bausteins; <reveal as="bestPlayerHome"> ruft sie auf. Elemente und Ablauf erklärt elements.js. -->
+     Bausteins; <reveal as="bestPlayerHome"> ruft sie auf und bewegt die Elemente mit.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Best Player Heim</title>
 <meta name="description" content="Best Player der Red Ants mit Stern und Welle.">
 <meta name="side" content="home">
@@ -12,7 +13,13 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" cls="bp" head="Best Player">
+<animation side="home" cls="bp">
+  <banner>Best Player</banner>
+  <number></number>
+  <photo></photo>
+  <name></name>
+  <sponsors></sponsors>
+
   <reveal as="bestPlayerHome"></reveal>
 </animation>
 <script src="engine.js"></script>

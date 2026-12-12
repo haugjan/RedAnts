@@ -3,16 +3,18 @@
    --------------------------------------------------------------------------
    Eine Animationsdatei (tor.html, strafe-heim.html, …) ruft am Ende
 
-     animation({ side, cls, head, sub, still, fn })
+     animation({ side, cls, head, sub, still, parts, fn })
 
    mit diesen Feldern:
      side   'home' für die Red Ants, 'away' für die Gegnerinnen
      cls    zusätzliche Klassen der Bühne, siehe animation.css:
             pen (Strafe), flat (gerade Banderole), bp (Best Player),
-            bigsave, ppon / ppbig (Powerplay-Banderole), bpg, nohead
+            bigsave, ppon / ppbig (Powerplay-Banderole), bpg
      head   Titel in der Banderole, Text oder Funktion(job) => Text
      sub    Untertitel, Text oder Funktion(job); ohne Angabe das Strafmass
      still  true: Standbild statt Ablauf (Starting Six, Kader)
+     parts  Set der Elemente, die ins Bild kommen (banner, photo, name,
+            number, sponsors, club, sub, powerplay); ohne Angabe alle
      fn     der Ablauf: fn(E) baut die Effekte auf; gibt sie { j: ms }
             zurück, beginnt ab ms der Jubel (Spielerin wackelt mit)
 
@@ -84,7 +86,8 @@ async function start(def) {
   const player = { id: 'clip', first: job.first || '', last: job.last || '', num: job.number || '', photo: job.photo || '', sponsors: job.sponsors || [] };
   HOME.length = 0; HOME.push(player); TEAM.players = [player];
   const box = document.createElement('div'); box.id = 'solo';
-  box.innerHTML = `<div class="stage">${v.side === 'home' ? STAGE_HOME : STAGE_AWAY}</div>`;
+  const has = def.parts ? (n => def.parts.has(n)) : ALL_PARTS;
+  box.innerHTML = `<div class="stage">${v.side === 'home' ? stageHome(has) : stageAway(has)}</div>`;
   document.body.appendChild(box); document.body.classList.add('solo');
   const preview = params.has('preview') || window.__preview === true;
   if (preview) {

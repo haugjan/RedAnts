@@ -2,17 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Standbild «Kader Heim»: wie Starting Six, aber mit dem Titel «Kader».
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Kader Heim»: Standbild wie Starting Six, nur mit dem Titel «Kader».
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Kader Heim</title>
-<meta name="description" content="Standbild wie bei der Starting Six, mit dem Titel «Kader».">
+<meta name="description" content="Standbild einer Spielerin aus dem Kader.">
 <meta name="side" content="home">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" variant="ss10" head="Kader" still>
-  <reveal as="six_home" arg="0"></reveal>
+<animation side="home" still>
+  <banner anim="wipe" at="100" dur="380">Kader</banner>
+  <number anim="zoom" at="0" dur="3000"></number>
+  <photo anim="rise" at="150" dur="600"></photo>
+  <name anim="slide" at="500" dur="520"></name>
+  <sponsors anim="slide" at="650" dur="460"></sponsors>
 </animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>

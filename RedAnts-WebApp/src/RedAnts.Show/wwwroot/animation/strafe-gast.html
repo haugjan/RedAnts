@@ -2,19 +2,25 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Strafe Gast»: die bestrafte Gegnerin auf der Tafel, dann lädt das Powerplay
-     der Red Ants auf und die Banderole «Powerplay Red Ants» kommt. Ein echtes Einzelstück
-     (Ladebalken), darum eine eigene Funktion; <reveal as="powerplayGast"> ruft sie auf.
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Strafe Gast»: Gast-Tafel, dann lädt das Powerplay und die
+     Banderole «Powerplay Red Ants» kommt.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Strafe Gast</title>
-<meta name="description" content="Tafel der Gegnerin mit dem Strafmass, dann lädt das Powerplay auf.">
+<meta name="description" content="Strafe der Gegnerinnen mit Ladebalken und Powerplay-Banderole.">
 <meta name="side" content="away">
-<meta name="penalty" content="yes">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="away" cls="ppon ppbig" head="Strafe">
+<animation side="away" cls="ppon ppbig">
+  <club></club>
+  <banner>Strafe</banner>
+  <sub></sub>
+  <number></number>
+  <name></name>
+  <photo></photo>
+  <powerplay></powerplay>
+
   <reveal as="powerplayGast"></reveal>
 </animation>
 <script src="engine.js"></script>

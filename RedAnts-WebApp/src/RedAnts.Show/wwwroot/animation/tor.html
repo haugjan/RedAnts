@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Animation «Tor» der Red Ants.
      Titel, Beschreibung und Seite liest das Backoffice für Liste und Vorschau.
-     Elemente und Ablauf erklärt elements.js. -->
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Tor</title>
 <meta name="description" content="Welle mit Name und Nummer, Konfetti, danach Jubel.">
 <meta name="side" content="home">
@@ -12,10 +12,16 @@
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" head="Tooor!">
-  <reveal as="wave"></reveal>
-  <confetti at="-80"></confetti>
-  <jubel after="1350"></jubel>
+<animation side="home">
+  <wave></wave>
+  <banner anim="fade" at="1070" dur="120">Tooor!</banner>
+  <number anim="zoom" at="950" dur="5200"></number>
+  <photo anim="rise" at="1050" dur="640"></photo>
+  <name anim="slide" at="1390"></name>
+  <sponsors anim="slide" at="1550" dur="520"></sponsors>
+
+  <confetti at="990"></confetti>
+  <jubel at="2420"></jubel>
 </animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>

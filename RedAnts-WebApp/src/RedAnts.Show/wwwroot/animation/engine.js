@@ -6,30 +6,39 @@ const st8={hp:q.get('hp')||'Zoe-Klay',ap:q.get('ap')||'16_finja-helbling'};
 const EO='cubic-bezier(.16,.84,.24,1)', CALM='cubic-bezier(.35,0,.25,1)';
 let SPEED=1, JUBEL=q.has('v')?(q.get('jubel')!=='0'):true;
 const JUBEL_EVERY=4000;
-const STAGE_HOME=`<div class="cam">
-  <div class="glow"></div><div class="num"></div><div class="panel"></div><div class="fxb"></div>
+// Die Bühne entsteht aus den Teilen, die der Clip nennt (banner, photo, name, number,
+// sponsors, club, sub, powerplay). Die Reihenfolge hier bestimmt, was vor was liegt;
+// der Clip wählt nur aus. Ohne Auswahl sind alle Teile dabei.
+function stageHome(has){
+  const on=(n,html)=>has(n)?html:'';
+  return `<div class="cam">
+  <div class="glow"></div>${on('number','<div class="num"></div>')}${on('photo','<div class="panel"></div>')}<div class="fxb"></div>
   <div class="stripes"><div class="s1"></div><div class="s2"></div><div class="s3"></div></div>
-  <div class="band"><div class="head" data-fit></div><div class="bsub"></div></div>
-  <div class="pwrap"><img alt=""></div>
-  <div class="namebox"><span class="first"></span><span class="last" data-fit></span></div>
-  <div class="sponsors"></div>
+  ${on('banner','<div class="band"><div class="head" data-fit></div><div class="bsub"></div></div>')}
+  ${on('photo','<div class="pwrap"><img alt=""></div>')}
+  ${on('name','<div class="namebox"><span class="first"></span><span class="last" data-fit></span></div>')}
+  ${on('sponsors','<div class="sponsors"></div>')}
   <div class="fx"></div>
   <div class="confetti"></div>
   <div class="flood2"></div>
   <div class="flood"><div class="ftext"></div></div>
 </div>`;
-const STAGE_AWAY=`<div class="cam"><div class="apanel"><img class="ghost" alt=""></div><div class="fxb"></div>
-  <div class="awrap"><img class="aphoto" alt=""></div>
-  <div class="tlogo"><img alt=""></div>
-  <div class="tname"></div>
-  <div class="hl"></div>
-  <div class="head" data-fit></div>
-  <div class="rule"></div><div class="sub"></div>
-  <div class="numrow"><span class="num"></span></div>
-  <div class="first"></div>
-  <div class="last" data-fit></div>
-  <div class="pp"><span>Powerplay</span><small>Red Ants</small></div>
+}
+function stageAway(has){
+  const on=(n,html)=>has(n)?html:'';
+  return `<div class="cam">${on('photo','<div class="apanel"><img class="ghost" alt=""></div>')}<div class="fxb"></div>
+  ${on('photo','<div class="awrap"><img class="aphoto" alt=""></div>')}
+  ${on('club','<div class="tlogo"><img alt=""></div><div class="tname"></div>')}
+  ${on('banner','<div class="hl"></div><div class="head" data-fit></div>')}
+  ${on('sub','<div class="rule"></div><div class="sub"></div>')}
+  ${on('number','<div class="numrow"><span class="num"></span></div>')}
+  ${on('name','<div class="first"></div><div class="last" data-fit></div>')}
+  ${on('powerplay','<div class="pp"><span>Powerplay</span><small>Red Ants</small></div>')}
   <div class="paper"></div><div class="fx"></div></div>`;
+}
+const ALL_PARTS=()=>true;
+const STAGE_HOME=stageHome(ALL_PARTS);
+const STAGE_AWAY=stageAway(ALL_PARTS);
 const split=t=>[...t].map(c=>`<span class="ch">${c==' '?'&nbsp;':c}</span>`).join('');
 function fit(el){
   if(!el.dataset.max) el.dataset.max=parseFloat(getComputedStyle(el).fontSize);
@@ -47,36 +56,38 @@ const FONTS_READY=Promise.all(["300 120px Poppins","400 44px Poppins","500 30px 
 async function build(st,v,p){
   await FONTS_READY;
   st.className='stage '+v.side+' '+(v.cls||'');
-  const head=st.querySelector('.head');
-  head.classList.remove('open'); head.textContent=v.head; delete head.dataset.max; head.style.fontSize='';
+  const Q=c=>st.querySelector(c);
+  const set=(c,text)=>{const e=Q(c); if(e) e.textContent=text;};
+  const head=Q('.head');
+  if(head){ head.classList.remove('open'); head.textContent=v.head; delete head.dataset.max; head.style.fontSize=''; }
   st.querySelectorAll('.last').forEach(e=>{delete e.dataset.max;e.style.fontSize='';});
   if(v.side==='home'){
-    st.querySelector('.bsub').textContent=v.sub||'';
-    const ft=st.querySelector('.ftext'); ft.style.fontSize=''; ft.innerHTML=split(v.head);
-    st.querySelector('.first').textContent=p.first;
-    st.querySelector('.last').textContent=p.last;
-    st.querySelector('.num').textContent=p.num;
-    const sp=st.querySelector('.sponsors'), s=p.sponsors.slice(0,3);
-    sp.className='sponsors n'+Math.max(1,s.length);
-    sp.innerHTML=s.map(x=>`<div class="sp"><img src="${x}" alt=""></div>`).join('');
-    const img=st.querySelector('.pwrap img'); await loadImg(img,p.photo);
-    if(img.offsetWidth) st.style.setProperty('--pw',img.offsetWidth+'px');
+    set('.bsub',v.sub||'');
+    const ft=Q('.ftext'); ft.style.fontSize=''; ft.innerHTML=split(v.head);
+    set('.first',p.first); set('.last',p.last); set('.num',p.num);
+    const sp=Q('.sponsors');
+    if(sp){
+      const s=p.sponsors.slice(0,3);
+      sp.className='sponsors n'+Math.max(1,s.length);
+      sp.innerHTML=s.map(x=>`<div class="sp"><img src="${x}" alt=""></div>`).join('');
+    }
+    const img=Q('.pwrap img');
+    if(img){ await loadImg(img,p.photo); if(img.offsetWidth) st.style.setProperty('--pw',img.offsetWidth+'px'); }
     const w=ft.scrollWidth; if(w>940) ft.style.fontSize=(230*940/w|0)+'px';
   }else{
     st.classList.toggle('nophoto',!p.photo);
     st.querySelectorAll('.tlogo img,.ghost').forEach(i=>i.src=TEAM.logo);
-    st.querySelector('.tname').textContent=TEAM.name;
-    st.querySelector('.sub').textContent=v.sub||'';
-    st.querySelector('.num').textContent=p.num;
-    st.querySelector('.first').textContent=p.first;
-    st.querySelector('.last').textContent=p.last;
-    const img=st.querySelector('.aphoto'); await loadImg(img,p.photo);
-    st.style.setProperty('--pw',(p.photo&&img.offsetWidth?img.offsetWidth:480)+'px');
+    set('.tname',TEAM.name); set('.sub',v.sub||'');
+    set('.num',p.num); set('.first',p.first); set('.last',p.last);
+    const img=Q('.aphoto');
+    if(img) await loadImg(img,p.photo);
+    st.style.setProperty('--pw',(p.photo&&img&&img.offsetWidth?img.offsetWidth:480)+'px');
   }
   st.querySelectorAll('[data-fit]').forEach(fit);
-  head.innerHTML=split(head.textContent); head.classList.add('open');
-  if(v.side==='away'){
-    const hl=st.querySelector('.hl'), fs=parseFloat(head.style.fontSize), chs=head.querySelectorAll('.ch'), last=chs[chs.length-1];
+  if(head){ head.innerHTML=split(head.textContent); head.classList.add('open'); }
+  const hl=Q('.hl');
+  if(v.side==='away'&&head&&hl){
+    const fs=parseFloat(head.style.fontSize), chs=head.querySelectorAll('.ch'), last=chs[chs.length-1];
     hl.style.left=(head.offsetLeft+chs[0].offsetLeft-8)+'px'; hl.style.width=(last.offsetLeft+last.offsetWidth-chs[0].offsetLeft+16)+'px';
     hl.style.top=(head.offsetTop+fs*.62)+'px'; hl.style.height=(fs*.42)+'px';
   }
@@ -91,7 +102,8 @@ function els(st){
     numrow:g('.numrow'),first:g('.away .first'),last:g('.away .last'),pp:g('.pp'),paper:g('.paper'),
     fx:g('.fx'),fxb:g('.fxb'),hfirst:g('.namebox .first'),hlast:g('.namebox .last')};
 }
-function A(el,kf,d,t,o={}){return el.animate(kf,{duration:d*SPEED,delay:t*SPEED,easing:o.e||EO,fill:o.fill||'both'});}
+// Ein Clip, der ein Element nicht nennt, hat es auch nicht; Bausteine dürfen es trotzdem ansprechen.
+function A(el,kf,d,t,o={}){return el?el.animate(kf,{duration:d*SPEED,delay:t*SPEED,easing:o.e||EO,fill:o.fill||'both'}):null;}
 const fade=(el,t,d=1100,e='ease')=>A(el,[{opacity:0},{opacity:1}],d,t,{e});
 function rot([x,y],[ox,oy],deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-ox,dy=y-oy;return [ox+dx*c-dy*s,oy+dx*s+dy*c];}
 function bandGeo(E){
@@ -135,12 +147,14 @@ function wave(E,o={}){
     kick(E,t0+250,.8);
   }
   A(E.ftext,[{transform:'rotate(-4deg) scale(1)'},{transform:`translate(${g.dx}px,${g.dy}px) rotate(-4deg) scale(${g.r})`}],Cd,C,{e:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
-  A(E.band,[{opacity:0},{opacity:1}],120,S,{e:'linear'});
-  A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],520,S-170);
-  fadeIn(E.glow,S-170,800); numIn(E,S-120);
-  rise(E.pwrap,S-20,640,-18);
-  A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],560,S+320);
-  E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'translateX(-6px)',offset:.75},{opacity:1,transform:'none'}],520,S+480+i*110));
+  const skip=o.skip||{};
+  if(!skip.banner) A(E.band,[{opacity:0},{opacity:1}],120,S,{e:'linear'});
+  if(!skip.photo) A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],520,S-170);
+  fadeIn(E.glow,S-170,800);
+  if(!skip.number) numIn(E,S-120);
+  if(!skip.photo) rise(E.pwrap,S-20,640,-18);
+  if(!skip.name) A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],560,S+320);
+  if(!skip.sponsors) E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'translateX(-6px)',offset:.75},{opacity:1,transform:'none'}],520,S+480+i*110));
   return S;
 }
 function jubel(E,t){
@@ -168,33 +182,36 @@ function confetti(E,t,cols,seed=17){
   });
 }
 function calmHome(E,o={}){
-  A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],1000,0,{e:CALM});
-  fadeIn(E.glow,300,1600); numIn(E,200,4200);
-  A(E.pwrap,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],1500,300,{e:CALM});
+  const skip=o.skip||{};
+  if(!skip.photo) A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],1000,0,{e:CALM});
+  fadeIn(E.glow,300,1600);
+  if(!skip.number) numIn(E,200,4200);
+  if(!skip.photo) A(E.pwrap,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],1500,300,{e:CALM});
   let T;
   if(o.mode==='stall'){
-    A(E.band,[{transform:'translateY(4px) rotate(-4deg) translateX(-110%)',background:'#D7262F',easing:EO},
+    if(!skip.banner) A(E.band,[{transform:'translateY(4px) rotate(-4deg) translateX(-110%)',background:'#D7262F',easing:EO},
       {transform:'translateY(4px) rotate(-4deg)',background:'#D7262F',offset:.28,easing:'linear'},
       {transform:'translateY(4px) rotate(-4deg)',background:'#D7262F',offset:.42,easing:CALM},
       {transform:'none',background:'#7A0B0F'}],1700,150,{e:'linear'});
     T=900;
   }else{
-    A(E.band,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],1000,200,{e:CALM});
+    if(!skip.banner) A(E.band,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],1000,200,{e:CALM});
     if(o.type){ E.letters.forEach((l,i)=>A(l,[{opacity:0},{opacity:1}],160,500+i*110,{e:'linear'})); T=500+E.letters.length*110; }
     else T=900;
   }
-  fade(E.bsub,T+150,900);
-  A(E.namebox,[{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],1200,T+450,{e:CALM});
-  E.sps.forEach((x,i)=>fade(x,T+700+i*200,1200));
+  if(!skip.banner) fade(E.bsub,T+150,900);
+  if(!skip.name) A(E.namebox,[{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],1200,T+450,{e:CALM});
+  if(!skip.sponsors) E.sps.forEach((x,i)=>fade(x,T+700+i*200,1200));
 }
-function tafel(E,step=110){
-  fade(E.apanel,0,1000,'ease-out');fade(E.awrap,200,1400,'ease-out');
-  fade(E.tlogo,0,800);fade(E.tname,100,800);
+function tafel(E,o=110){
+  const step=typeof o==='number'?o:(o.step||110), skip=(typeof o==='object'&&o.skip)||{};
+  if(!skip.photo){fade(E.apanel,0,1000,'ease-out');fade(E.awrap,200,1400,'ease-out');}
+  if(!skip.club){fade(E.tlogo,0,800);fade(E.tname,100,800);}
   E.letters.forEach((l,i)=>A(l,[{opacity:0},{opacity:1}],160,400+i*step,{e:'linear'}));
   const T=400+E.letters.length*step+150;
-  A(E.rule,[{transform:'scaleX(0)'},{transform:'none'}],700,T,{e:CALM});
-  fade(E.sub,T+200,900);
-  fade(E.numrow,T+250,900);fade(E.first,T+400,900);fade(E.last,T+500,1000);
+  if(!skip.sub){A(E.rule,[{transform:'scaleX(0)'},{transform:'none'}],700,T,{e:CALM});fade(E.sub,T+200,900);}
+  if(!skip.number) fade(E.numrow,T+250,900);
+  if(!skip.name){fade(E.first,T+400,900);fade(E.last,T+500,1000);}
   return T;
 }
 function plain(E){
@@ -640,12 +657,12 @@ const SIX_SH_IN='inset(-60px 100% -60px -60px)', SIX_SH_OUT='inset(-60px -60px -
 const six_name=E=>(E.hlast||E.last).textContent.toUpperCase();
 const six_numt=E=>E.num.textContent;
 function six_home(E,t,skip={}){
-  if(!skip.panel) A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],450,t);
-  fadeIn(E.glow,t,600); if(!skip.num) numIn(E,t,3000);
-  if(!skip.band) A(E.band,[{clipPath:SIX_SH_IN},{clipPath:SIX_SH_OUT}],380,t+100,{e:'cubic-bezier(.7,0,.2,1)'});
-  if(!skip.pwrap) rise(E.pwrap,t+150,600,-18);
-  if(!skip.namebox) A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],520,t+500);
-  if(!skip.sps) E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'none'}],460,t+650+i*90));
+  if(!skip.photo) A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],450,t);
+  fadeIn(E.glow,t,600); if(!skip.number) numIn(E,t,3000);
+  if(!skip.banner) A(E.band,[{clipPath:SIX_SH_IN},{clipPath:SIX_SH_OUT}],380,t+100,{e:'cubic-bezier(.7,0,.2,1)'});
+  if(!skip.photo) rise(E.pwrap,t+150,600,-18);
+  if(!skip.name) A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],520,t+500);
+  if(!skip.sponsors) E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'none'}],460,t+650+i*90));
 }
 function six_plainAt(E,t,d=1100){
   [E.apanel,E.tlogo,E.tname].forEach(x=>fade(x,t,d)); fade(E.head,t+150,d); fade(E.awrap,t+200,d);
@@ -683,7 +700,7 @@ section({id:'six-heim',side:'home',title:'Starting Six Red Ants',mood:'sehr gut'
    A(E.num,[{opacity:0,transform:'translate(-300px,160px) scale(3.6)'},{opacity:1,transform:'translate(-300px,160px) scale(3)',offset:.25},
      {opacity:1,transform:'translate(-300px,160px) scale(3)',offset:.5},{opacity:1,transform:'none'}],1100,0,{e:'cubic-bezier(.7,0,.2,1)'});
    kick(E,280,.7); kick(E,1100,.5);
-   six_home(E,900,{num:true});
+   six_home(E,900,{number:true});
   }},
  {k:'ss6',tag:'mutig',seq:true,name:'SS6 · Ballschuss',cls:'',head:'Starting Six',
   txt:'Ein weisser Unihockeyball schiesst von links durchs Bild und zieht die Banderole hinter sich her. Beim Aufprall am rechten Rand ruckelt die Kamera.',
@@ -695,7 +712,7 @@ section({id:'six-heim',side:'home',title:'Starting Six Red Ants',mood:'sehr gut'
      {transform:`translate(900px,${y(900)-40}px) rotate(1000deg)`,offset:.9},{transform:`translate(1100px,-120px) rotate(1100deg)`}],700,200,{e:'cubic-bezier(.3,0,.6,1)',fill:'forwards'});
    A(E.band,[{clipPath:SIX_SH_IN},{clipPath:SIX_SH_OUT}],560,200,{e:'cubic-bezier(.3,0,.6,1)'});
    kick(E,760,.8);
-   six_home(E,300,{band:true});
+   six_home(E,300,{banner:true});
   }},
  {k:'ss7',tag:'neu',seq:true,name:'SS7 · Stock-Swoosh',cls:'',head:'Starting Six',
   txt:'Ein Unihockeystock schwingt einmal quer durchs Bild und hinterlässt einen beigen Schwung, aus dem die Grafik kommt.',
@@ -861,7 +878,7 @@ section({id:'six-heim',side:'home',title:'Starting Six Red Ants',mood:'sehr gut'
    }
    A(E.pwrap,[{opacity:0},{opacity:1}],1,T,{e:'linear'});
    kick(E,T-80,.5);
-   six_home(E,250,{pwrap:true});
+   six_home(E,250,{photo:true});
   }},
 ]});
 section({id:'six-gast',side:'away',title:'Starting Six Gegner',mood:'neutral',mc:'',txt:'',vars:[

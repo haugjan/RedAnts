@@ -9,9 +9,9 @@
      1. Farben und Schrift
      2. Grundgerüst der Bühne
      3. Heim-Bild (Red Ants): Panel, Banderole, Nummer, Namensschild, Sponsoren
-     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave), ohne Spielerinnen-Kulisse (.nophoto)
+     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave)
      5. Gast-Bild: Logo, Vereinsname, Titel, Nummer, Name
-     6. Gast-Varianten: Powerplay (.ppon, .ppbig), Best Player (.bpg), ohne Titel (.nohead)
+     6. Gast-Varianten: Powerplay (.ppon, .ppbig), Best Player (.bpg), ohne Foto (.nophoto)
 
    Masse in Pixeln der Bühne, Zeiten stehen in den Animationsdateien.
    ========================================================================== */
@@ -65,9 +65,6 @@ body.solo > :not(#solo) { display: none !important; }
 .stage .fx, .stage .fxb { inset: 0; pointer-events: none; overflow: hidden; }
 .stage .fx *, .stage .fxb * { position: absolute; }
 
-/* Variante ohne Titel, zum Beispiel Kader Gast */
-.stage.nohead .band, .stage.nohead .head, .stage.nohead .hl { visibility: hidden; }
-
 /* Texte, die die Engine auf ihre Breite einpasst */
 [data-fit] { white-space: nowrap; overflow: hidden; }
 
@@ -76,12 +73,6 @@ body.solo > :not(#solo) { display: none !important; }
 
 .home { background: var(--paper); }
 .home .cam { inset: 0; }
-
-/* Clips ohne Spielerinnen-Bezug (Make some Noise, Eigentor) brauchen die Spielerinnen-Kulisse nicht:
-   Banderole, Foto-Kachel, Namensschild, Nummer, Sponsoren bleiben sonst bis zum eigenen Bildaufbau
-   des Clips sichtbar und blitzen kurz durch. */
-.home.nophoto .panel, .home.nophoto .band, .home.nophoto .pwrap,
-.home.nophoto .namebox, .home.nophoto .num, .home.nophoto .sponsors { display: none; }
 
 /* Roter Schimmer von unten */
 .home .glow { inset: 0; background: linear-gradient(0deg, #D7262F40 0%, #D7262F1c 45%, #D7262F00 85%); }

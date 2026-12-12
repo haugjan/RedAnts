@@ -2,16 +2,23 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Standbild «Kader Gast»: wie Starting Six Gast, ohne Titel (Klasse nohead).
-     Elemente und Ablauf erklärt elements.js. -->
+<!-- Standbild «Kader Gast»: wie Starting Six Gast, aber ohne Banderole,
+     darum steht hier kein <banner>.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Kader Gast</title>
-<meta name="description" content="Standbild der Gegnerin für den Gastkader, ohne Titel.">
+<meta name="description" content="Standbild einer Spielerin aus dem gegnerischen Kader, ohne Titel.">
 <meta name="side" content="away">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="away" variant="sn1" cls="nohead" still>
+<animation side="away" still>
+  <club></club>
+  <sub></sub>
+  <number></number>
+  <name></name>
+  <photo></photo>
+
   <reveal as="V.sn1"></reveal>
 </animation>
 <script src="engine.js"></script>

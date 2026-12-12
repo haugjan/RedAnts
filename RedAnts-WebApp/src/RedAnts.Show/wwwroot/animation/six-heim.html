@@ -2,17 +2,22 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Standbild «Starting Six Heim»: eine Spielerin der Red Ants, wie im Katalog-Entwurf ss10.
-     still heisst, der Clip zeigt nur das fertige Bild. Elemente und Ablauf erklärt elements.js. -->
+<!-- Animation «Starting Six Heim»: Standbild, sechs Spielerinnen nacheinander.
+     still heisst, der Agent nimmt nur das Endbild.
+     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
 <title>Starting Six Heim</title>
-<meta name="description" content="Standbild der Spielerin für die Starting Six der Red Ants.">
+<meta name="description" content="Standbild einer Spielerin der Startformation.">
 <meta name="side" content="home">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
 <body>
-<animation side="home" variant="ss10" still>
-  <reveal as="six_home" arg="0"></reveal>
+<animation side="home" still>
+  <banner anim="wipe" at="100" dur="380">Starting Six</banner>
+  <number anim="zoom" at="0" dur="3000"></number>
+  <photo anim="rise" at="150" dur="600"></photo>
+  <name anim="slide" at="500" dur="520"></name>
+  <sponsors anim="slide" at="650" dur="460"></sponsors>
 </animation>
 <script src="engine.js"></script>
 <script src="runtime.js"></script>
