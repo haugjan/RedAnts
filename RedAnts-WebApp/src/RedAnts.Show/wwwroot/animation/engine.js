@@ -7,13 +7,12 @@ const EO='cubic-bezier(.16,.84,.24,1)', CALM='cubic-bezier(.35,0,.25,1)';
 let SPEED=1, JUBEL=q.has('v')?(q.get('jubel')!=='0'):true;
 const JUBEL_EVERY=4000;
 const STAGE_HOME=`<div class="cam">
-  <div class="face"></div><div class="glow"></div><div class="panel"></div><div class="fxb"></div>
+  <div class="glow"></div><div class="num"></div><div class="panel"></div><div class="fxb"></div>
   <div class="stripes"><div class="s1"></div><div class="s2"></div><div class="s3"></div></div>
   <div class="band"><div class="head" data-fit></div><div class="bsub"></div></div>
   <div class="pwrap"><img alt=""></div>
   <div class="namebox"><span class="first"></span><span class="last" data-fit></span></div>
   <div class="sponsors"></div>
-  <div class="num"></div>
   <div class="fx"></div>
   <div class="confetti"></div>
   <div class="flood2"></div>
@@ -52,7 +51,6 @@ async function build(st,v,p){
   head.classList.remove('open'); head.textContent=v.head; delete head.dataset.max; head.style.fontSize='';
   st.querySelectorAll('.last').forEach(e=>{delete e.dataset.max;e.style.fontSize='';});
   if(v.side==='home'){
-    st.style.setProperty('--photo',`url("${p.photo}")`);
     st.querySelector('.bsub').textContent=v.sub||'';
     const ft=st.querySelector('.ftext'); ft.style.fontSize=''; ft.innerHTML=split(v.head);
     st.querySelector('.first').textContent=p.first;
@@ -85,7 +83,7 @@ async function build(st,v,p){
 }
 function els(st){
   const g=c=>st.querySelector(c);
-  return {st,cam:g('.cam'),face:g('.face'),glow:g('.glow'),panel:g('.panel'),band:g('.band'),head:g('.head'),bsub:g('.bsub'),pwrap:g('.pwrap'),
+  return {st,cam:g('.cam'),glow:g('.glow'),panel:g('.panel'),band:g('.band'),head:g('.head'),bsub:g('.bsub'),pwrap:g('.pwrap'),
     namebox:g('.namebox'),num:g('.num'),flood:g('.flood'),flood2:g('.flood2'),ftext:g('.ftext'),confetti:g('.confetti'),
     stripes:[...st.querySelectorAll('.stripes div')],letters:[...st.querySelectorAll('.head .ch')],fletters:[...st.querySelectorAll('.ftext .ch')],
     sps:[...st.querySelectorAll('.sp')],
@@ -108,7 +106,7 @@ function kick(E,t,f=1){
     {transform:`scale(${1+.024*f}) translate(${6*f}px,${-4*f}px)`,offset:.32},{transform:`scale(${1+.014*f}) translate(${-4*f}px,${2*f}px)`,offset:.5},
     {transform:`scale(${1+.006*f}) translate(${2*f}px,${-1*f}px)`,offset:.72},{transform:'none'}],440,t,{fill:'none',e:'linear'});
 }
-const faceIn=(E,t,d=5200)=>A(E.face,[{opacity:0,transform:'scale(1.18)'},{opacity:.17,transform:'none'}],d,t,{e:'cubic-bezier(.2,.7,.2,1)'});
+const numIn=(E,t,d=5200)=>A(E.num,[{opacity:0,transform:'scale(1.18)'},{opacity:.14,transform:'none'}],d,t,{e:'cubic-bezier(.2,.7,.2,1)'});
 const fadeIn=(el,t,d=600)=>A(el,[{opacity:0},{opacity:1}],d,t,{e:'ease-out'});
 const rise=(el,t,d=620,over=-16)=>A(el,[{transform:'translateY(105%)'},{transform:`translateY(${over}px)`,offset:.7},{transform:'none'}],d,t);
 const punch=(el,t)=>A(el,[{opacity:0,transform:'scale(2.6)'},{opacity:1,transform:'scale(.92)',offset:.6},{opacity:1,transform:'none'}],460,t);
@@ -139,9 +137,8 @@ function wave(E,o={}){
   A(E.ftext,[{transform:'rotate(-4deg) scale(1)'},{transform:`translate(${g.dx}px,${g.dy}px) rotate(-4deg) scale(${g.r})`}],Cd,C,{e:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
   A(E.band,[{opacity:0},{opacity:1}],120,S,{e:'linear'});
   A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],520,S-170);
-  fadeIn(E.glow,S-170,800); faceIn(E,S-120);
+  fadeIn(E.glow,S-170,800); numIn(E,S-120);
   rise(E.pwrap,S-20,640,-18);
-  punch(E.num,S+220);
   A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],560,S+320);
   E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'translateX(-6px)',offset:.75},{opacity:1,transform:'none'}],520,S+480+i*110));
   return S;
@@ -153,7 +150,7 @@ function jubel(E,t){
   A(E.band,[{transform:B('translateY(0)'),easing:U},{transform:B('translateY(-12px)'),offset:.22,easing:D},{transform:B('translateY(0)'),offset:.45,easing:U},
     {transform:B('translateY(-7px)'),offset:.66,easing:D},{transform:B('translateY(0)')}],820,t+60,{fill:'none',e:'linear'});
   E.letters.forEach((l,i)=>A(l,[{transform:'none',easing:U},{transform:'translateY(-22px) rotate(-4deg)',offset:.45,easing:D},{transform:'none'}],440,t+120+i*45,{fill:'none',e:'linear'}));
-  A(E.num,[{transform:'none',easing:U},{transform:'scale(1.12) rotate(-3deg)',offset:.4,easing:D},{transform:'none'}],420,t+420,{fill:'none',e:'linear'});
+  A(E.num,[{transform:'none',easing:U},{transform:'scale(1.03) rotate(-1deg)',offset:.4,easing:D},{transform:'none'}],420,t+420,{fill:'none',e:'linear'});
 }
 function stripes(E,t){
   E.stripes.forEach((s,i)=>A(s,[{opacity:1,transform:B('translateX(-1320px)')},{opacity:1,transform:B('translateX(1320px)')}],760,t+i*90,{fill:'none',e:'cubic-bezier(.6,.05,.35,1)'}));
@@ -172,7 +169,7 @@ function confetti(E,t,cols,seed=17){
 }
 function calmHome(E,o={}){
   A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],1000,0,{e:CALM});
-  fadeIn(E.glow,300,1600); faceIn(E,200,4200);
+  fadeIn(E.glow,300,1600); numIn(E,200,4200);
   A(E.pwrap,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],1500,300,{e:CALM});
   let T;
   if(o.mode==='stall'){
@@ -187,7 +184,6 @@ function calmHome(E,o={}){
     else T=900;
   }
   fade(E.bsub,T+150,900);
-  fade(E.num,T+300,1200);
   A(E.namebox,[{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],1200,T+450,{e:CALM});
   E.sps.forEach((x,i)=>fade(x,T+700+i*200,1200));
 }
@@ -617,10 +613,10 @@ section({id:'six-heim',side:'home',title:'Starting Six Red Ants',mood:'sehr gut'
   {k:'ss2',tag:'bisher',seq:true,name:'SS2 · Fahnen',cls:'',head:'Starting Six',txt:'Wie SS1 plus Fahnenstreifen.',fn(E){ const S=wave(E); stripes(E,S-60); return {j:S+1150}; }},
   {k:'ss3',tag:'bisher',seq:true,name:'SS3 · Kurz & knackig',cls:'',head:'Starting Six',txt:'Ohne Welle, in rund 1 s fertig.',fn(E){
    A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],420,0);
-   fadeIn(E.glow,0,500); faceIn(E,0,3000);
+   fadeIn(E.glow,0,500); numIn(E,0,3000);
    A(E.band,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],380,120,{e:'cubic-bezier(.7,0,.2,1)'});
    E.letters.forEach((l,i)=>A(l,[{opacity:0,transform:'translateX(-30px)'},{opacity:1,transform:'none'}],260,200+i*25));
-   rise(E.pwrap,200,600,-18); punch(E.num,480); kick(E,560,.6);
+   rise(E.pwrap,200,600,-18); kick(E,560,.6);
    A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],520,560);
    E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'none'}],460,700+i*90));
    return {j:1500}; }},
@@ -645,10 +641,9 @@ const six_name=E=>(E.hlast||E.last).textContent.toUpperCase();
 const six_numt=E=>E.num.textContent;
 function six_home(E,t,skip={}){
   if(!skip.panel) A(E.panel,[{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0% 0 0 0)'}],450,t);
-  fadeIn(E.glow,t,600); faceIn(E,t,3000);
+  fadeIn(E.glow,t,600); if(!skip.num) numIn(E,t,3000);
   if(!skip.band) A(E.band,[{clipPath:SIX_SH_IN},{clipPath:SIX_SH_OUT}],380,t+100,{e:'cubic-bezier(.7,0,.2,1)'});
   if(!skip.pwrap) rise(E.pwrap,t+150,600,-18);
-  if(!skip.num) punch(E.num,t+400);
   if(!skip.namebox) A(E.namebox,[{transform:'translateX(-125%)'},{transform:'translateX(10px)',offset:.75},{transform:'none'}],520,t+500);
   if(!skip.sps) E.sps.forEach((x,i)=>A(x,[{opacity:0,transform:'translateX(90px)'},{opacity:1,transform:'none'}],460,t+650+i*90));
 }

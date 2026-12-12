@@ -9,7 +9,7 @@
      1. Farben und Schrift
      2. Grundgerüst der Bühne
      3. Heim-Bild (Red Ants): Panel, Banderole, Nummer, Namensschild, Sponsoren
-     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave), ohne Hintergrundfoto (.nophoto)
+     4. Heim-Varianten: Strafe (.pen), Best Player (.bp), Big Save (.bigsave), ohne Spielerinnen-Kulisse (.nophoto)
      5. Gast-Bild: Logo, Vereinsname, Titel, Nummer, Name
      6. Gast-Varianten: Powerplay (.ppon, .ppbig), Best Player (.bpg), ohne Titel (.nohead)
 
@@ -77,22 +77,10 @@ body.solo > :not(#solo) { display: none !important; }
 .home { background: var(--paper); }
 .home .cam { inset: 0; }
 
-/* Das Foto der Spielerin noch einmal gross und blass als Hintergrund rechts */
-.home .face {
-  left: 440px; right: 0; top: 0; bottom: 0;
-  background: var(--photo) no-repeat;
-  background-size: 1290px auto;
-  background-position: -295px -182px;
-  filter: grayscale(1) contrast(1.1) blur(.6px);
-  opacity: .17;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 34%);
-}
-/* Clips ohne Spielerinnen-Bezug (Make some Noise, Eigentor) brauchen weder das grosse Hintergrundfoto
-   noch die übrige Spielerinnen-Kulisse: Banderole, Foto-Kachel, Namensschild, Nummer, Sponsoren bleiben
-   sonst bis zum eigenen Bildaufbau des Clips sichtbar und blitzen kurz durch. */
-.home.nophoto .face, .home.nophoto .panel, .home.nophoto .band, .home.nophoto .pwrap,
+/* Clips ohne Spielerinnen-Bezug (Make some Noise, Eigentor) brauchen die Spielerinnen-Kulisse nicht:
+   Banderole, Foto-Kachel, Namensschild, Nummer, Sponsoren bleiben sonst bis zum eigenen Bildaufbau
+   des Clips sichtbar und blitzen kurz durch. */
+.home.nophoto .panel, .home.nophoto .band, .home.nophoto .pwrap,
 .home.nophoto .namebox, .home.nophoto .num, .home.nophoto .sponsors { display: none; }
 
 /* Roter Schimmer von unten */
@@ -153,31 +141,32 @@ body.solo > :not(#solo) { display: none !important; }
 /* Einzelne Buchstaben, damit Titel Buchstabe für Buchstabe erscheinen können */
 .home .head .ch, .home .ftext .ch { position: relative; display: inline-block; }
 
-/* Rückennummer oben rechts */
+/* Rückennummer als grosser, halb durchsichtiger Hintergrund rechts */
 .home .num {
-  right: 44px; top: 16px;
+  right: 36px; top: 150px;
   padding-right: .1em;
   color: var(--bord);
+  opacity: .14;
   font-style: italic;
   font-weight: 900;
-  font-size: 140px;
-  line-height: 1.1;
-  letter-spacing: -.03em;
-  transform-origin: 100% 55%;
+  font-size: 330px;
+  line-height: 1;
+  letter-spacing: -.04em;
+  transform-origin: 100% 50%;
 }
-.home .num::before { content: "#"; font-size: .6em; vertical-align: .45em; margin-right: 4px; position: static; }
+.home .num::before { content: "#"; font-size: .45em; vertical-align: .9em; margin-right: 8px; position: static; }
 
 /* Namensschild unten links */
 .home .namebox {
   left: 24px; bottom: 69px;
   max-width: 440px;
-  padding: 8px 20px 10px;
-  background: #fff;
+  padding: 10px 22px 12px;
+  background: var(--bord);
   box-shadow: 0 8px 24px -10px #7A0B0F80;
 }
 .home .namebox span { position: static; display: block; text-transform: uppercase; }
-.home .namebox .first { color: var(--red); font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: .05em; }
-.home .namebox .last { color: var(--ink); font-weight: 800; font-size: 48px; line-height: 1.08; max-width: 400px; }
+.home .namebox .first { color: #E8DEBB; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: .05em; }
+.home .namebox .last { color: #E8DEBB; font-weight: 800; font-size: 56px; line-height: 1.08; max-width: 400px; }
 
 /* Persönliche Sponsoren rechts: ein, zwei oder drei Logos übereinander */
 .home .sponsors {
