@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RedAnts.Show.Domain;
+using RedAnts.Show.Features.LedMedia;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.TabBoards;
 using RedAnts.Show.Features.TabBoards.Infrastructure;
@@ -11,6 +12,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public sealed class TabBoardSeeder(
     ITabBoardRepository boards,
     IMusicLibrary music,
+    ILedMediaRepository ledMedia,
     ShowDocuments documents,
     ILogger<TabBoardSeeder> log) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
@@ -21,6 +23,7 @@ public sealed class TabBoardSeeder(
             var current = await boards.GetAsync();
             if (current.IsEmpty) await SeedAsync();
             else await UpgradeAsync(current);
+            await TopUpPauseKeyAsync();
         }
         catch (Exception e)
         {
@@ -47,6 +50,20 @@ public sealed class TabBoardSeeder(
         await boards.SaveAsync(board);
         foreach (var upgrade in applied)
             log.LogInformation("Tab-Bord nachgeführt: {Upgrade}", upgrade.Message);
+    }
+
+    private async Task TopUpPauseKeyAsync()
+    {
+        if (await documents.ReadAsync(PauseKeyTopUp.SettingKey) == PauseKeyTopUp.Version) return;
+        var board = await boards.GetAsync();
+        if (PauseKeyTopUp.Fill(board, await ledMedia.GetAsync(), await music.AllAsync()) is not { } filled)
+        {
+            log.LogInformation("Tab-Bord: die Taste «{Label}» wartet noch auf ihre LED-Medien", PauseKeyTopUp.Label);
+            return;
+        }
+        await boards.SaveAsync(filled);
+        await documents.WriteAsync(PauseKeyTopUp.SettingKey, PauseKeyTopUp.Version);
+        log.LogInformation("Tab-Bord: die Taste «{Label}» steht bereit und muss nur noch auf einen Tab gelegt werden", PauseKeyTopUp.Label);
     }
 
     private async Task<IReadOnlySet<string>> FormerMarkersAsync()
