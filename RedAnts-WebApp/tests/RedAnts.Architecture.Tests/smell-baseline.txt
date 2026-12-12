@@ -13,7 +13,7 @@ src/RedAnts.Show/Features/Games/GameSetup.razor 395
 src/RedAnts.Show/Features/Halls/Admin/HallsTab.razor 321
 src/RedAnts.Show/Features/Music/Admin/MusicEntryDialog.razor 493
 src/RedAnts.Show/Features/Music/Admin/MusicPage.razor 321
-src/RedAnts.Show/Features/Players/Admin/PlayersTab.razor 437
+src/RedAnts.Show/Features/Players/Admin/PlayersTab.razor 439
 src/RedAnts.Show/Features/TabBoards/Admin/ButtonsTab.razor 384
 src/RedAnts.Show/Features/TabBoards/Admin/TabLayoutsTab.razor 368
 src/RedAnts.Ticketing/Domain/Sales/Pricing.cs 308

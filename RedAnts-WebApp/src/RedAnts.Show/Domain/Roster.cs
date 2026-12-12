@@ -83,7 +83,7 @@ public sealed record Roster(IReadOnlyList<RosterClub>? Clubs = null, [property: 
         if (ids is not null)
             throw new DomainException($"Die Swiss-Unihockey-ID {ids.Key} ist mehreren Spielerinnen zugeordnet: {string.Join(", ", ids.Select(entry => entry.player.FullName))}.");
 
-        return new Roster(clubs);
+        return this with { Clubs = clubs };
     }
 
     private static RosterClub Clean(RosterClub club) => club with
