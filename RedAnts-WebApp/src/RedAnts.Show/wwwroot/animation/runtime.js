@@ -40,6 +40,16 @@
      rng(seed)                   Zufallszahlen, die bei jedem Rendern gleich
                                  ausfallen (wichtig, sonst flackert der Clip)
      STR                         Farben: bord, red, sand, paper, ink, g1, g2, g3
+
+   Der Vertrag mit dem Board, den animation() erfüllt: die Seite setzt am Ende
+
+     window.clip = { ready: true, duration: <Millisekunden> }
+
+   und führt jede Bewegung über die Web-Animations-API oder CSS-Animationen,
+   denn das Board hält sie an und spult jedes Einzelbild einzeln vor. Wer das
+   selbst erfüllt, braucht diese Datei nicht: eine eigenständige HTML-Datei,
+   die Stil, Schrift und Ablauf mitbringt, geht genauso. Ohne Spielerinnen-
+   Bezug gehört sie zu den LED-Medien statt zu den Animationen.
    ========================================================================== */
 
 const PENALTIES = { '2': '2 Minuten', '22': '2+2 Minuten', '10': '10 Minuten', 'match': 'Matchstrafe' };

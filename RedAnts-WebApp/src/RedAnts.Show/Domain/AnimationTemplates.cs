@@ -50,7 +50,7 @@ public static partial class AnimationTemplateNames
 
 public sealed record AnimationTemplate(string Name, string Content, DateTimeOffset? UpdatedAt = null)
 {
-    public const int MaxBytes = 2 * 1024 * 1024;
+    public const int MaxBytes = 8 * 1024 * 1024;
 
     public int Bytes => Encoding.UTF8.GetByteCount(Content);
 

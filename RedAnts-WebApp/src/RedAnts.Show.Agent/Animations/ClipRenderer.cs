@@ -95,7 +95,7 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
             if (state.TryGetProperty("ready", out var ready) && ready.GetBoolean()) return state.GetProperty("duration").GetDouble();
             throw new InvalidOperationException(state.TryGetProperty("error", out var error) ? error.GetString() : "Animation lädt nicht");
         }
-        throw new TimeoutException("Die Animation wurde nicht bereit");
+        throw new TimeoutException("Die Seite hat window.clip = { ready: true, duration: <Millisekunden> } nicht gesetzt");
     }
 
     static void Decode(byte[] encoded, byte[] pixels, int width, int height)

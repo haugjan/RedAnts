@@ -13,6 +13,13 @@
         Eine Änderung geht sofort an die verbundenen Hallen; dort werden nur die betroffenen Clips neu gerendert.
         Stand aller Vorlagen: <code>@_view.Version</code>.
     </p>
+    <p class="sa-hint">
+        Eine Animation darf auch eine eigenständige Datei sein, die alles selbst mitbringt (Stil, Schrift, Ablauf) und die
+        gemeinsamen Dateien nicht braucht. Sie muss am Ende <code>window.clip = &#123; ready: true, duration: &lt;ms&gt; &#125;</code>
+        setzen und ihre Bewegung über die Web-Animations-API oder CSS-Animationen führen, denn das Board spult jedes Einzelbild vor.
+        Bühne 1024 × 576, sichtbar bleibt die obere Hälfte bis 531 px. Ohne Spielerinnen-Bezug gehört so eine Datei zu den
+        <strong>LED-Medien</strong>, nicht hierher.
+    </p>
 
     <div class="an-preview">
         <div class="an-controls">
