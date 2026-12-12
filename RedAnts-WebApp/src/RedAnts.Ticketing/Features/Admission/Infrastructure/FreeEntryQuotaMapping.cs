@@ -14,6 +14,6 @@ internal static class FreeEntryQuotaMapping
             quotas[type] = FreeEntryQuotas.Get(record, type);
             fixedCounts[type] = FreeEntryQuotas.GetFixed(record, type) ?? 0;
         }
-        return new FreeEntryQuota(quotas, fixedCounts);
+        return new FreeEntryQuota(quotas, fixedCounts, record.PartnerCodes);
     }
 }

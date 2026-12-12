@@ -41,6 +41,8 @@ public static class TicketingFeatures
         typeof(FindCheckoutOrder.Handler),
         typeof(ScanTicket.Handler),
         typeof(ScanCode.Handler),
+        typeof(ScanPartnerCode.Handler),
+        typeof(CanAdmitPartnerTickets.Handler),
         typeof(GrantFreeEntry.Handler),
         typeof(RevokeFreeEntry.Handler),
         typeof(GetOccupancy.Handler),

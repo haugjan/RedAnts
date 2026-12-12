@@ -1,0 +1,140 @@
+@using RedAnts.Ticketing.Domain.Sales
+
+<div class="scan-result scan-result--@ResultClass" @onclick="OnDismiss">
+    <div class="scan-result__icon">@ResultIcon</div>
+    <div class="scan-result__title">@ResultTitle</div>
+
+    @if (!string.IsNullOrEmpty(Outcome.CategoryLabel))
+    {
+        <div class="scan-result__category">@Outcome.CategoryLabel</div>
+    }
+    @if (!string.IsNullOrEmpty(Outcome.Holder))
+    {
+        <div class="scan-result__holder">@Outcome.Holder</div>
+    }
+
+    @if (Outcome.Ok && Outcome.AdmissionCap is { } acap && acap > 1 && Outcome.AdmissionsUsed is { } aused)
+    {
+        <div class="scan-result__admissions">Einlass @aused von @acap</div>
+    }
+
+    @if (Outcome.Outcome == AdmissionOutcome.CheckedIn && Outcome.Occupancy is { Quota: { } cap } co && co.Inside >= cap)
+    {
+        <div class="scan-result__warn">⚠ Hallenkapazität @(co.Inside > cap ? "überschritten" : "erreicht") (@co.Inside / @cap)</div>
+    }
+
+    @if (!Outcome.Ok)
+    {
+        <div class="scan-result__reason">@Outcome.Reason</div>
+        @if (Outcome.Priors is { Count: > 0 } priors)
+        {
+            <div class="scan-result__admissions">@priors.Count von @(Outcome.AdmissionCap ?? priors.Count) Einlässen gebraucht</div>
+            <ul class="scan-result__priors">
+                @foreach (var p in priors)
+                {
+                    <li>@FmtTime(p.At)@(string.IsNullOrEmpty(p.By) ? "" : $" · {p.By}")</li>
+                }
+            </ul>
+        }
+        else if (Outcome.PriorAt is { } at)
+        {
+            <div class="scan-result__prior">
+                Bereits am @FmtTime(at)@(string.IsNullOrEmpty(Outcome.PriorBy) ? "" : $" durch {Outcome.PriorBy}")
+            </div>
+        }
+    }
+
+    <div class="scan-result__meta">
+        @if (Outcome.Type is { } t) { @TypeLabel(t) }
+        @if (!string.IsNullOrEmpty(Outcome.Reference)) { <span> · @Outcome.Reference</span> }
+    </div>
+
+    <button type="button" class="scan-result__next">@(Outcome.Ok ? "Weiter" : "Verstanden – schliessen")</button>
+</div>
+
+<style>
+    .scan-result {
+        position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; padding: 2rem 1.5rem;
+        color: #fff; cursor: pointer;
+    }
+    .scan-result--in { background: #1a7f37; }
+    .scan-result--out { background: #1f5fbf; }
+    .scan-result--fail { background: #b42318; }
+    .scan-result--test { background: #0d9488; }
+    .scan-result--partner { background: #f2b600; color: #14171a; }
+    .scan-result__icon { font-size: 5rem; line-height: 1; }
+    .scan-result__title { font-size: 1.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.4rem; }
+    .scan-result__category {
+        margin-top: 1.2rem; font-size: 3rem; font-weight: 900; text-transform: uppercase;
+        letter-spacing: 0.03em; line-height: 1.05; background: rgba(255,255,255,0.16);
+        padding: 0.5rem 1.2rem; border-radius: 14px;
+    }
+    .scan-result__holder { margin-top: 0.9rem; font-size: 1.6rem; font-weight: 700; }
+    .scan-result__warn {
+        margin-top: 1rem; padding: 0.5rem 1rem; border-radius: 10px;
+        background: rgba(255,255,255,0.22); font-size: 1.15rem; font-weight: 800;
+    }
+    .scan-result__admissions {
+        margin-top: 1rem; padding: 0.4rem 1.1rem; border-radius: 10px;
+        background: rgba(255,255,255,0.22); font-size: 1.5rem; font-weight: 900;
+    }
+    .scan-result__reason { margin-top: 1rem; font-size: 1.25rem; font-weight: 700; }
+    .scan-result__prior { margin-top: 0.5rem; font-size: 1rem; opacity: 0.95; }
+    .scan-result__priors {
+        margin: 0.6rem 0 0; padding: 0; list-style: none; max-height: 34vh; overflow-y: auto;
+        font-size: 1rem; font-weight: 600;
+    }
+    .scan-result__priors li { padding: 0.2rem 0; border-top: 1px solid rgba(255,255,255,0.25); }
+    .scan-result__meta { margin-top: 1rem; font-size: 0.95rem; opacity: 0.9; }
+    .scan-result__next {
+        margin-top: 1.6rem; padding: 0.8rem 1.6rem; border: 2px solid #fff; border-radius: 10px;
+        background: transparent; color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    .scan-result--partner .scan-result__category,
+    .scan-result--partner .scan-result__warn,
+    .scan-result--partner .scan-result__admissions { background: rgba(0,0,0,0.14); }
+    .scan-result--partner .scan-result__priors li { border-top-color: rgba(0,0,0,0.2); }
+    .scan-result--partner .scan-result__next { border-color: #14171a; color: #14171a; }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public ScanOutcome Outcome { get; set; } = default!;
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private string ResultClass => Outcome.Outcome switch
+    {
+        AdmissionOutcome.CheckedIn => Outcome.Partner ? "partner" : "in",
+        AdmissionOutcome.CheckedOut => Outcome.Partner ? "partner" : "out",
+        AdmissionOutcome.Test => "test",
+        _ => "fail"
+    };
+
+    private string ResultIcon => Outcome.Outcome switch
+    {
+        AdmissionOutcome.CheckedIn => "✓",
+        AdmissionOutcome.CheckedOut => "↩",
+        AdmissionOutcome.Test => "🧪",
+        _ => "✕"
+    };
+
+    private string ResultTitle => Outcome.Outcome switch
+    {
+        AdmissionOutcome.CheckedIn => "Eingecheckt",
+        AdmissionOutcome.CheckedOut => "Ausgecheckt",
+        AdmissionOutcome.Test => "Gültiges Ticket",
+        _ => "Abgelehnt"
+    };
+
+    private static string TypeLabel(TicketType type) => type switch
+    {
+        TicketType.EventTicket => "Spielticket",
+        TicketType.SeasonSingle => "Flexticket",
+        TicketType.SeasonPass => "Saisonkarte",
+        TicketType.MemberCard => "Mitgliederkarte",
+        TicketType.FreeEntry => "Freier Einlass",
+        _ => type.ToString()
+    };
+
+    private static string FmtTime(DateTimeOffset at) => SwissTime.ToSwiss(at).ToString("dd.MM.yyyy HH:mm");
+}

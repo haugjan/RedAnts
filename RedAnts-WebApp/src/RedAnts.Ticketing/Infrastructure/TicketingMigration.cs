@@ -77,6 +77,34 @@ public class TicketingMigrationPlan : MigrationPlan
         To<AddTicketEmailIndexes>("ticket-email-indexes");
         To<AddTicketPrintOffset>("ticket-print-offset");
         To<AddEventComboTiers>("event-combo-tiers");
+        To<AddPartnerClubAdmission>("partner-club-admission");
+    }
+}
+
+public class AddPartnerClubAdmission(IMigrationContext context) : AsyncMigrationBase(context)
+{
+    protected override Task MigrateAsync()
+    {
+        if (TableExists("TicketEventFreeEntryQuotas"))
+        {
+            if (!ColumnExists("TicketEventFreeEntryQuotas", "PartnerQuota"))
+                Alter.Table("TicketEventFreeEntryQuotas").AddColumn("PartnerQuota").AsInt32().Nullable().Do();
+            if (!ColumnExists("TicketEventFreeEntryQuotas", "PartnerFixed"))
+                Alter.Table("TicketEventFreeEntryQuotas").AddColumn("PartnerFixed").AsInt32().Nullable().Do();
+            if (!ColumnExists("TicketEventFreeEntryQuotas", "PartnerCodes"))
+                Alter.Table("TicketEventFreeEntryQuotas").AddColumn("PartnerCodes").AsBoolean().NotNullable().WithDefaultValue(false).Do();
+        }
+
+        if (TableExists("TicketEventFreeEntries") && !ColumnExists("TicketEventFreeEntries", "PartnerCode"))
+        {
+            Alter.Table("TicketEventFreeEntries").AddColumn("PartnerCode").AsString(64).Nullable().Do();
+            Database.Execute(
+                "IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_TicketEventFreeEntries_PartnerCode' "
+                + "AND object_id = OBJECT_ID('TicketEventFreeEntries')) "
+                + "CREATE NONCLUSTERED INDEX [IX_TicketEventFreeEntries_PartnerCode] ON [TicketEventFreeEntries] ([PartnerCode])");
+        }
+
+        return Task.CompletedTask;
     }
 }
 

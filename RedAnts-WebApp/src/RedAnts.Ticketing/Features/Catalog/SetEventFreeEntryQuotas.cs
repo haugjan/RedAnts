@@ -6,11 +6,16 @@ namespace RedAnts.Ticketing.Features.Catalog;
 
 public static class SetEventFreeEntryQuotas
 {
-    public sealed record Command(int EventId, IReadOnlyDictionary<FreeEntryType, int?> Quotas, IReadOnlyDictionary<FreeEntryType, int?> FixedCounts);
+    public sealed record Command(
+        int EventId,
+        IReadOnlyDictionary<FreeEntryType, int?> Quotas,
+        IReadOnlyDictionary<FreeEntryType, int?> FixedCounts,
+        bool PartnerCodes = false);
 
     public sealed class Handler(IFreeEntryRepository freeEntries)
     {
         public Task HandleAsync(Command command) =>
-            freeEntries.SaveQuotaAsync(command.EventId, FreeEntryQuota.Create(command.Quotas, command.FixedCounts));
+            freeEntries.SaveQuotaAsync(command.EventId,
+                FreeEntryQuota.Create(command.Quotas, command.FixedCounts, command.PartnerCodes));
     }
 }

@@ -25,7 +25,8 @@ public sealed record ScanOutcome(
     string? PriorBy = null,
     int? AdmissionsUsed = null,
     int? AdmissionCap = null,
-    IReadOnlyList<PriorScan>? Priors = null)
+    IReadOnlyList<PriorScan>? Priors = null,
+    bool Partner = false)
 {
     public bool Ok => Outcome != AdmissionOutcome.Rejected;
 }

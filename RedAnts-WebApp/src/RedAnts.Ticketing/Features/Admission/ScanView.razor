@@ -5,6 +5,8 @@
 @inject ResolveScannedCode.Handler CodeResolution
 @inject ScanTicket.Handler TicketScans
 @inject ScanCode.Handler CodeScans
+@inject ScanPartnerCode.Handler PartnerScans
+@inject CanAdmitPartnerTickets.Handler PartnerAdmission
 @inject GrantFreeEntry.Handler FreeEntryGrants
 @inject RevokeFreeEntry.Handler FreeEntryRevocations
 @inject GetOccupancy.Handler OccupancyQuery
@@ -92,7 +94,7 @@
                             <span class="scan-free-count">@FreeInside drin</span>
                         </div>
                         <div class="scan-free-list">
-                            @foreach (var type in OfferedFreeEntryTypes)
+                            @foreach (var type in OfferedTypes)
                             {
                                 var t = type;
                                 var tally = _occupancy?.TallyFor(t);
@@ -128,57 +130,7 @@
 
     @if (_last is { } o)
     {
-        <div class="scan-result scan-result--@ResultClass(o)" @onclick="DismissAsync">
-            <div class="scan-result__icon">@ResultIcon(o)</div>
-            <div class="scan-result__title">@ResultTitle(o)</div>
-
-            @if (!string.IsNullOrEmpty(o.CategoryLabel))
-            {
-                <div class="scan-result__category">@o.CategoryLabel</div>
-            }
-            @if (!string.IsNullOrEmpty(o.Holder))
-            {
-                <div class="scan-result__holder">@o.Holder</div>
-            }
-
-            @if (o.Ok && o.AdmissionCap is { } acap && acap > 1 && o.AdmissionsUsed is { } aused)
-            {
-                <div class="scan-result__admissions">Einlass @aused von @acap</div>
-            }
-
-            @if (o.Outcome == AdmissionOutcome.CheckedIn && o.Occupancy is { Quota: { } cap } co && co.Inside >= cap)
-            {
-                <div class="scan-result__warn">⚠ Hallenkapazität @(co.Inside > cap ? "überschritten" : "erreicht") (@co.Inside / @cap)</div>
-            }
-
-            @if (!o.Ok)
-            {
-                <div class="scan-result__reason">@o.Reason</div>
-                @if (o.Priors is { Count: > 0 } priors)
-                {
-                    <div class="scan-result__admissions">@priors.Count von @(o.AdmissionCap ?? priors.Count) Einlässen gebraucht</div>
-                    <ul class="scan-result__priors">
-                        @foreach (var p in priors)
-                        {
-                            <li>@FmtTime(p.At)@(string.IsNullOrEmpty(p.By) ? "" : $" · {p.By}")</li>
-                        }
-                    </ul>
-                }
-                else if (o.PriorAt is { } at)
-                {
-                    <div class="scan-result__prior">
-                        Bereits am @FmtTime(at)@(string.IsNullOrEmpty(o.PriorBy) ? "" : $" durch {o.PriorBy}")
-                    </div>
-                }
-            }
-
-            <div class="scan-result__meta">
-                @if (o.Type is { } t) { @TypeLabel(t) }
-                @if (!string.IsNullOrEmpty(o.Reference)) { <span> · @o.Reference</span> }
-            </div>
-
-            <button type="button" class="scan-result__next">@(o.Ok ? "Weiter" : "Verstanden – schliessen")</button>
-        </div>
+        <ScanResultView Outcome="o" OnDismiss="DismissAsync" />
     }
 </div>
 
@@ -299,43 +251,6 @@
     .scan-free-legend__in { color: #1a7f37; font-weight: 800; }
     .scan-free-legend__out { color: #1f5fbf; font-weight: 800; }
 
-    .scan-result {
-        position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; text-align: center; padding: 2rem 1.5rem;
-        color: #fff; cursor: pointer;
-    }
-    .scan-result--in { background: #1a7f37; }
-    .scan-result--out { background: #1f5fbf; }
-    .scan-result--fail { background: #b42318; }
-    .scan-result--test { background: #0d9488; }
-    .scan-result__icon { font-size: 5rem; line-height: 1; }
-    .scan-result__title { font-size: 1.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.4rem; }
-    .scan-result__category {
-        margin-top: 1.2rem; font-size: 3rem; font-weight: 900; text-transform: uppercase;
-        letter-spacing: 0.03em; line-height: 1.05; background: rgba(255,255,255,0.16);
-        padding: 0.5rem 1.2rem; border-radius: 14px;
-    }
-    .scan-result__holder { margin-top: 0.9rem; font-size: 1.6rem; font-weight: 700; }
-    .scan-result__warn {
-        margin-top: 1rem; padding: 0.5rem 1rem; border-radius: 10px;
-        background: rgba(255,255,255,0.22); font-size: 1.15rem; font-weight: 800;
-    }
-    .scan-result__admissions {
-        margin-top: 1rem; padding: 0.4rem 1.1rem; border-radius: 10px;
-        background: rgba(255,255,255,0.22); font-size: 1.5rem; font-weight: 900;
-    }
-    .scan-result__reason { margin-top: 1rem; font-size: 1.25rem; font-weight: 700; }
-    .scan-result__prior { margin-top: 0.5rem; font-size: 1rem; opacity: 0.95; }
-    .scan-result__priors {
-        margin: 0.6rem 0 0; padding: 0; list-style: none; max-height: 34vh; overflow-y: auto;
-        font-size: 1rem; font-weight: 600;
-    }
-    .scan-result__priors li { padding: 0.2rem 0; border-top: 1px solid rgba(255,255,255,0.25); }
-    .scan-result__meta { margin-top: 1rem; font-size: 0.95rem; opacity: 0.9; }
-    .scan-result__next {
-        margin-top: 1.6rem; padding: 0.8rem 1.6rem; border: 2px solid #fff; border-radius: 10px;
-        background: transparent; color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
-    }
 </style>
 
 @code {
@@ -354,6 +269,7 @@
     private bool _cameraStarted;
     private bool _cameraPaused;
     private bool _busy;
+    private bool _partnerTickets;
     private string? _error;
 
     private static readonly FreeEntryType[] OfferedFreeEntryTypes =
@@ -363,12 +279,17 @@
         FreeEntryType.Helper
     ];
 
+    private IEnumerable<FreeEntryType> OfferedTypes =>
+        _partnerTickets ? [..OfferedFreeEntryTypes, FreeEntryType.PartnerClub] : OfferedFreeEntryTypes;
+
     private string ModeKey => _mode == ScanMode.CheckIn ? "in" : "out";
     private int FreeInside => _occupancy?.FreeInside ?? 0;
 
     protected override async Task OnInitializedAsync()
     {
-        if (!IsTest) _occupancy = await OccupancyQuery.HandleAsync(new GetOccupancy.Query(EventId));
+        if (IsTest) return;
+        _occupancy = await OccupancyQuery.HandleAsync(new GetOccupancy.Query(EventId));
+        _partnerTickets = await PartnerAdmission.HandleAsync(new CanAdmitPartnerTickets.Check(EventId));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -397,6 +318,8 @@
             _last = await TicketScans.HandleAsync(new ScanTicket.Command(EventId, data.Type, data.Uuid, data.ScopeId, _mode, Operator, IsTest));
         else if (resolved.ShortCode is { } shortCode)
             _last = await CodeScans.HandleAsync(new ScanCode.Command(EventId, shortCode, _mode, Operator, IsTest));
+        else if (_partnerTickets)
+            _last = await PartnerScans.HandleAsync(new ScanPartnerCode.Command(EventId, code, _mode, Operator));
         else
             _last = new ScanOutcome(AdmissionOutcome.Rejected, null, Shorten(code),
                 "Ungültiger oder gefälschter Code.", _occupancy ?? new Occupancy(0, null));
@@ -493,42 +416,6 @@
         var slash = s.LastIndexOf('/');
         return slash >= 0 ? s[(slash + 1)..] : s;
     }
-
-    private static string ResultClass(ScanOutcome o) => o.Outcome switch
-    {
-        AdmissionOutcome.CheckedIn => "in",
-        AdmissionOutcome.CheckedOut => "out",
-        AdmissionOutcome.Test => "test",
-        _ => "fail"
-    };
-
-    private static string ResultIcon(ScanOutcome o) => o.Outcome switch
-    {
-        AdmissionOutcome.CheckedIn => "✓",
-        AdmissionOutcome.CheckedOut => "↩",
-        AdmissionOutcome.Test => "🧪",
-        _ => "✕"
-    };
-
-    private static string ResultTitle(ScanOutcome o) => o.Outcome switch
-    {
-        AdmissionOutcome.CheckedIn => "Eingecheckt",
-        AdmissionOutcome.CheckedOut => "Ausgecheckt",
-        AdmissionOutcome.Test => "Gültiges Ticket",
-        _ => "Abgelehnt"
-    };
-
-    private static string TypeLabel(TicketType type) => type switch
-    {
-        TicketType.EventTicket => "Spielticket",
-        TicketType.SeasonSingle => "Flexticket",
-        TicketType.SeasonPass => "Saisonkarte",
-        TicketType.MemberCard => "Mitgliederkarte",
-        TicketType.FreeEntry => "Freier Einlass",
-        _ => type.ToString()
-    };
-
-    private static string FmtTime(DateTimeOffset at) => SwissTime.ToSwiss(at).ToString("dd.MM.yyyy HH:mm");
 
     private static string Shorten(string? s) =>
         string.IsNullOrEmpty(s) ? "" : (s.Length <= 40 ? s : s[..40] + "…");

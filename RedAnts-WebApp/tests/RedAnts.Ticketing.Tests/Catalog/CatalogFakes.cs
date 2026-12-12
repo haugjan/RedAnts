@@ -68,6 +68,8 @@ internal sealed class RecordingFreeEntryQuotas : IFreeEntryRepository
 
     public Task<FreeEntry?> FindLatestInsideAsync(int eventId, FreeEntryType type) => throw new NotSupportedException();
 
+    public Task<FreeEntry?> FindPartnerTicketAsync(int eventId, PartnerTicketCode code) => throw new NotSupportedException();
+
     public Task SaveAsync(FreeEntry entry) => throw new NotSupportedException();
 }
 

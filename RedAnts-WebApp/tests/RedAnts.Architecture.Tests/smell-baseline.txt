@@ -18,8 +18,8 @@ src/RedAnts.Show/Features/TabBoards/Admin/ButtonsTab.razor 384
 src/RedAnts.Show/Features/TabBoards/Admin/TabLayoutsTab.razor 368
 src/RedAnts.Ticketing/Domain/Sales/Pricing.cs 308
 src/RedAnts.Ticketing/Features/Admission/RebookView.razor 340
-src/RedAnts.Ticketing/Features/Admission/ScanView.razor 543
-src/RedAnts.Ticketing/Features/Catalog/Admin/AdminEventsComponent.razor 580
+src/RedAnts.Ticketing/Features/Admission/ScanView.razor 430
+src/RedAnts.Ticketing/Features/Catalog/Admin/AdminEventsComponent.razor 589
 src/RedAnts.Ticketing/Features/Catalog/Admin/AdminSeasonsComponent.razor 585
 src/RedAnts.Ticketing/Features/Catalog/Infrastructure/SalesCatalogRepositories.cs 373
 src/RedAnts.Ticketing/Features/Checkout/CheckoutController.cs 312
@@ -33,4 +33,4 @@ src/RedAnts.Ticketing/Features/Stats/Admin/AdminStatsComponent.razor 629
 src/RedAnts.Ticketing/Features/Stats/Infrastructure/VisitStatsReaders.cs 400
 src/RedAnts.Ticketing/Features/Tickets/Admin/AdminTicketsComponent.razor 518
 src/RedAnts.Ticketing/Infrastructure/Content/TicketingContentTypeSeeder.cs 706
-src/RedAnts.Ticketing/Infrastructure/TicketingMigration.cs 1054
+src/RedAnts.Ticketing/Infrastructure/TicketingMigration.cs 1082

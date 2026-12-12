@@ -155,6 +155,12 @@
             </div>
             <p class="ta-field-hint">„Max. Kontingent" = maximale Anzahl Freieintritte pro Typ (leer = unbegrenzt). „Vorab fix erfasst" = Personen, die nicht am Eingang scannen (z. B. Spieler:innen, Staff); sie gelten als bereits eingelassen, verbrauchen das Kontingent und zählen zur Hallenbelegung.</p>
 
+            <label class="ta-conv-toggle">
+                <input type="checkbox" @bind="_editPartnerCodes" />
+                <span>Fremde QR-Codes des Partnervereins am Eingang zulassen</span>
+            </label>
+            <p class="ta-field-hint">Aktiv: Tickets aus dem Ticketsystem des Partnervereins (HCR/WinU) werden am Eingang akzeptiert, als „Partnerverein" gezählt und jeder Code nur einmal eingelassen. Ohne Häkchen bleibt ein fremder Code ungültig und der Partnerverein-Knopf unter „Zusatzfunktionen" ist ausgeblendet.</p>
+
             @if (_editError is not null)
             {
                 <p class="ta-modal-error">@_editError</p>
@@ -482,6 +488,7 @@
     private EventForAdmin? _editing;
     private Dictionary<FreeEntryType, int?> _editQuotas = new();
     private Dictionary<FreeEntryType, int?> _editFixed = new();
+    private bool _editPartnerCodes;
     private bool _saving;
     private string? _editError;
 
@@ -491,6 +498,7 @@
         var quotas = await FreeEntryQuotas.HandleAsync(new GetEventFreeEntryQuotas.Query(e.Id));
         _editQuotas = quotas.Quotas.ToDictionary(q => q.Key, q => q.Value);
         _editFixed = quotas.FixedCounts.ToDictionary(q => q.Key, q => q.Value);
+        _editPartnerCodes = quotas.PartnerCodes;
         _editError = null;
     }
 
@@ -515,7 +523,8 @@
         _editError = null;
         try
         {
-            await SetFreeEntryQuotas.HandleAsync(new SetEventFreeEntryQuotas.Command(_editing.Id, _editQuotas, _editFixed));
+            await SetFreeEntryQuotas.HandleAsync(new SetEventFreeEntryQuotas.Command(
+                _editing.Id, _editQuotas, _editFixed, _editPartnerCodes));
             _editing = null;
             await ReloadEventsAsync();
         }
