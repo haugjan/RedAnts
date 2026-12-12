@@ -38,12 +38,27 @@
     <script>
         (function () {
             var KEY = 'raScanBoot';
+            function giveUp() {
+                var box = document.createElement('div');
+                box.className = 'scan-boot-failed';
+                var text = document.createElement('p');
+                text.textContent = 'Der Scanner konnte nicht starten. Der Server war gerade nicht erreichbar.';
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = 'Nochmals versuchen';
+                button.addEventListener('click', function () {
+                    sessionStorage.removeItem(KEY);
+                    location.reload();
+                });
+                box.appendChild(text);
+                box.appendChild(button);
+                document.body.appendChild(box);
+            }
             function retryOnce() {
                 var n = +(sessionStorage.getItem(KEY) || 0);
-                if (n < 5) {
-                    sessionStorage.setItem(KEY, n + 1);
-                    setTimeout(function () { location.reload(); }, 3000);
-                }
+                if (n >= 5) { giveUp(); return; }
+                sessionStorage.setItem(KEY, n + 1);
+                setTimeout(function () { location.reload(); }, 3000);
             }
             window.redants.startCircuit()
                 .then(function () { sessionStorage.removeItem(KEY); })
