@@ -12,8 +12,11 @@ public sealed class AnimationPreviewController(GetAnimationTemplates.Handler tem
     public const string Files = "/admin/show/animation/files/";
     const string FontFiles = "/_content/RedAnts.Show/animation/fonts/";
 
+    public static string JobKey(AnimationClip clip, string penalty, bool noPhoto, int? sponsorCount) =>
+        $"{clip.Id}:{(clip.Penalty ? penalty : "")}:{(noPhoto ? "1" : "")}:{sponsorCount?.ToString() ?? ""}";
+
     public static string PreviewUrl(AnimationClip clip, string penalty, string version, bool noPhoto = false, int? sponsorCount = null) =>
-        $"{Files}{clip.File}?job={Uri.EscapeDataString($"{clip.Id}:{(clip.Penalty ? penalty : "")}:{(noPhoto ? "1" : "")}:{sponsorCount?.ToString() ?? ""}")}&preview=1&v={version}&t={DateTimeOffset.UtcNow.Ticks}";
+        $"{Files}{clip.File}?job={Uri.EscapeDataString(JobKey(clip, penalty, noPhoto, sponsorCount))}&preview=1&v={version}&t={DateTimeOffset.UtcNow.Ticks}";
 
     [HttpGet("files/{name}")]
     public async Task<IActionResult> Template(string name)

@@ -112,11 +112,22 @@
     {
         <div class="an-editor">
             <h3><code>@editing</code> bearbeiten</h3>
-            <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft"></textarea>
+            @if (EditingClip is not null)
+            {
+                <div class="an-edit-split">
+                    <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft" @bind:event="oninput" @bind:after="OnDraftChangedAsync"></textarea>
+                    <div class="an-stage an-edit-stage" id="an-edit-stage"></div>
+                </div>
+                <p class="sa-hint">Die Vorschau rechts aktualisiert sich automatisch, kurz nachdem du aufhörst zu tippen, mit denselben Reglern (Strafe, Ohne Foto, Werbungen) wie oben.</p>
+            }
+            else
+            {
+                <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft"></textarea>
+                <p class="sa-hint">Für gemeinsame Dateien gibt es hier keine Live-Vorschau; oben unter "Animationen" nach dem Speichern eine betroffene Animation abspielen, um die Wirkung zu sehen.</p>
+            }
             <div class="an-editor-actions">
                 <button class="sa-btn" @onclick="SaveAsync" disabled="@_saving">@(_saving ? "Speichert …" : "Speichern und an die Hallen senden")</button>
-                <button class="sa-btn small" @onclick="() => _editing = null" disabled="@_saving">Abbrechen</button>
-                <span class="sa-hint">Nach dem Speichern die Vorschau oben nochmals abspielen.</span>
+                <button class="sa-btn small" @onclick="CancelEdit" disabled="@_saving">Abbrechen</button>
             </div>
         </div>
     }
@@ -144,6 +155,9 @@
     .an-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .an-editor { margin-top: 18px; }
     .an-code { width: 100%; height: 60vh; min-height: 360px; font: 13px/1.45 Consolas, 'Cascadia Mono', Menlo, monospace; padding: 10px; border: 1px solid #d8dce2; border-radius: 6px; background: #fbfbfc; color: #1d1f23; tab-size: 2; resize: vertical; }
+    .an-edit-split { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .an-edit-split .an-code { flex: 1 1 420px; width: auto; }
+    .an-edit-stage { flex: 0 0 360px; width: 360px; max-width: 360px; }
     .an-editor-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
 </style>
 
@@ -160,10 +174,22 @@
     private bool _saving;
     private string? _status;
     private bool _statusIsError;
+    private bool _pendingInitialPreview;
+    private CancellationTokenSource? _previewDebounce;
 
     private AnimationClip? Selected => _view.Clip(_clipId) ?? _view.Clips.FirstOrDefault();
 
+    private AnimationClip? EditingClip =>
+        _editing is { } name && AnimationTemplateNames.IsClip(name) ? _view.Clip(AnimationTemplateNames.ClipId(name)) : null;
+
     protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_pendingInitialPreview) return;
+        _pendingInitialPreview = false;
+        await RefreshEditPreviewAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -227,11 +253,55 @@
         return Play();
     }
 
+    private void CancelEdit()
+    {
+        _previewDebounce?.Cancel();
+        _editing = null;
+    }
+
     private void Edit(AnimationTemplateRow row)
     {
         _editing = row.Name;
         _draft = row.Content;
         _confirm = null;
+        _previewDebounce?.Cancel();
+        _pendingInitialPreview = EditingClip is not null;
+    }
+
+    private Task OnDraftChangedAsync()
+    {
+        _previewDebounce?.Cancel();
+        if (EditingClip is null) return Task.CompletedTask;
+        var cts = new CancellationTokenSource();
+        _previewDebounce = cts;
+        _ = DebouncedRefreshAsync(cts.Token);
+        return Task.CompletedTask;
+    }
+
+    private async Task DebouncedRefreshAsync(CancellationToken token)
+    {
+        try { await Task.Delay(600, token); }
+        catch (TaskCanceledException) { return; }
+        if (token.IsCancellationRequested) return;
+        await InvokeAsync(RefreshEditPreviewAsync);
+    }
+
+    private async Task RefreshEditPreviewAsync()
+    {
+        if (EditingClip is not { } clip) return;
+        var sponsorCount = int.TryParse(_sponsorCount, out var count) ? count : (int?)null;
+        var jobKey = AnimationPreviewController.JobKey(clip, _penalty, _noPhoto, sponsorCount);
+        var html = InjectPreviewHarness(_draft, jobKey);
+        try { await JS.InvokeVoidAsync("showAdmin.setEditPreview", "an-edit-stage", html); }
+        catch (JSException) { }
+    }
+
+    private static string InjectPreviewHarness(string html, string jobKey)
+    {
+        var harness = $"<base href=\"{AnimationPreviewController.Files}\">"
+            + $"<script>window.__job={System.Text.Json.JsonSerializer.Serialize(jobKey)};window.__preview=true;</script>";
+        var index = html.IndexOf("<head>", StringComparison.Ordinal);
+        return index >= 0 ? html.Insert(index + "<head>".Length, harness) : harness + html;
     }
 
     private async Task SaveAsync()
@@ -241,6 +311,7 @@
         try
         {
             await Save.HandleAsync(new SaveAnimationTemplate.Command(name, _draft));
+            _previewDebounce?.Cancel();
             _editing = null;
             await LoadAsync();
             Notify($"«{name}» gespeichert und an die Hallen gesendet.");

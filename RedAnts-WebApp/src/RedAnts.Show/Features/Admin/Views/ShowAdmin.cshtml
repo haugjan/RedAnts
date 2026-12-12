@@ -117,6 +117,17 @@
                             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         });
                     });
+                },
+                setEditPreview: function (containerId, html) {
+                    var el = document.getElementById(containerId);
+                    if (!el) return;
+                    var iframe = el.querySelector('iframe');
+                    if (!iframe) {
+                        iframe = document.createElement('iframe');
+                        iframe.title = 'Vorschau';
+                        el.appendChild(iframe);
+                    }
+                    iframe.srcdoc = html;
                 }
             };
 

@@ -60,7 +60,9 @@ function animation(def) {
 // schiebt sie Bild für Bild weiter; nur die Vorschau im Backoffice lässt sie laufen.
 async function start(def) {
   const params = new URLSearchParams(location.search);
-  const id = params.get('job');
+  // window.__job/__preview let a page embedded via <iframe srcdoc> (the live editor preview,
+  // which has no URL of its own) pass the same two values the query string normally carries.
+  const id = params.get('job') || window.__job || '';
   const job = await (await fetch('job/' + encodeURIComponent(id), { cache: 'no-store' })).json();
   const text = value => typeof value === 'function' ? value(job) : value;
   const v = {
@@ -74,9 +76,15 @@ async function start(def) {
   const box = document.createElement('div'); box.id = 'solo';
   box.innerHTML = `<div class="stage">${v.side === 'home' ? STAGE_HOME : STAGE_AWAY}</div>`;
   document.body.appendChild(box); document.body.classList.add('solo');
-  const preview = params.has('preview');
+  const preview = params.has('preview') || window.__preview === true;
   if (preview) {
-    const fit = () => { box.style.transformOrigin = '0 0'; box.style.transform = `scale(${innerWidth / 1024})`; };
+    // A freshly inserted iframe (the live editor preview) can report innerWidth 0 for its first
+    // frame or two, before the browser has laid it out; scaling by that would hide everything.
+    const fit = () => {
+      if (!innerWidth) { requestAnimationFrame(fit); return; }
+      box.style.transformOrigin = '0 0';
+      box.style.transform = `scale(${innerWidth / 1024})`;
+    };
     fit(); addEventListener('resize', fit);
   }
   const st = box.querySelector('.stage');
