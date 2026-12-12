@@ -214,3 +214,32 @@ html, body {
     cursor: pointer;
 }
 .pwa-install[hidden] { display: none; }
+
+.scan-boot-failed {
+    max-width: 640px;
+    margin: 2rem auto;
+    padding: 1.2rem 1rem;
+    border: 2px solid var(--fail);
+    border-radius: .75rem;
+    background: #fff;
+    text-align: center;
+}
+
+.scan-boot-failed p {
+    margin: 0 0 1rem;
+    font-weight: 700;
+    color: var(--fail);
+}
+
+.scan-boot-failed button {
+    width: 100%;
+    max-width: 320px;
+    padding: .9rem;
+    border: none;
+    border-radius: .6rem;
+    background: var(--next);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
