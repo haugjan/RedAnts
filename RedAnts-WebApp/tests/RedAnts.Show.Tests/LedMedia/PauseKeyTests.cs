@@ -46,6 +46,16 @@ public class PauseKeyTests
         Assert.Null(PauseKeyTopUp.Fill(TabBoard.Empty with { Buttons = [] }, Library("LIDL", "Gastro"), Music));
 
     [Fact]
+    public void The_break_music_is_also_found_inside_its_folder()
+    {
+        IReadOnlyList<MusicItem> inFolder = [new("m9", "Mix", "Pausenmusik", 20, true)];
+
+        var filled = PauseKeyTopUp.Fill(TabBoard.Empty with { Buttons = [] }, Library(AllNames), inFolder);
+
+        Assert.Equal("m9", filled!.Buttons[0].Action.Sequence.Single(s => s.Action == KeyActions.MusicPlay).Target);
+    }
+
+    [Fact]
     public void Without_the_break_music_the_key_still_runs_the_wall()
     {
         var filled = PauseKeyTopUp.Fill(TabBoard.Empty with { Buttons = [] }, Library(AllNames), []);

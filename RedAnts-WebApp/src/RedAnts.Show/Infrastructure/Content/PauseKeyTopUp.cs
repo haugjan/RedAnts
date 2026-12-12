@@ -34,8 +34,7 @@ public static class PauseKeyTopUp
         if (loop.Count != Loop.Count) return null;
         steps.Add(new KeyStep(KeyActions.LedLoop, KeyActions.LoopTarget(loop), KeyActions.LoopHoldMs));
 
-        if (music.FirstOrDefault(item => item.Name.Contains(MusicName, StringComparison.OrdinalIgnoreCase)) is { } track)
-            steps.Add(new KeyStep(KeyActions.MusicPlay, track.Id));
+        if (BreakMusic(music) is { } track) steps.Add(new KeyStep(KeyActions.MusicPlay, track.Id));
 
         var button = new BoardButton(
             ButtonIds.Next(Label, board.Buttons.Select(b => b.Id)),
@@ -45,6 +44,10 @@ public static class PauseKeyTopUp
             Category: TabBoardStart.Categories.Break);
         return board with { Buttons = board.Buttons.Append(button).ToList() };
     }
+
+    private static MusicItem? BreakMusic(IReadOnlyList<MusicItem> music) =>
+        music.FirstOrDefault(item => item.Name.Equals(MusicName, StringComparison.OrdinalIgnoreCase))
+        ?? music.FirstOrDefault(item => item.Display.Contains(MusicName, StringComparison.OrdinalIgnoreCase));
 
     private static LedMedium? Named(LedMediaLibrary media, string name) =>
         media.Items.FirstOrDefault(medium => medium.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
