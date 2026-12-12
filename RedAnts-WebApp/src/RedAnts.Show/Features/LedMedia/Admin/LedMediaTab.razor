@@ -16,7 +16,7 @@
     <div class="lm-add">
         <input class="sa-input" placeholder="Name, z. B. Cup-Halbfinal Wizards" @bind="_newName" @bind:event="oninput" disabled="@_uploading" />
         <label class="sa-btn">
-            @(_uploading ? "Lädt …" : "Bild oder Clip hochladen")
+            @(_uploading ? Progress : "Bild oder Clip hochladen")
             <InputFile class="lm-file" accept=".png,.jpg,.jpeg,.mp4" OnChange="UploadAsync" disabled="@_uploading" />
         </label>
     </div>
@@ -89,6 +89,11 @@
     private string _newName = "";
     private string? _confirm;
     private bool _uploading;
+    private long _uploaded, _total;
+
+    private string Progress => _total >= 8 * 1024 * 1024
+        ? $"Lädt … {_uploaded / (1024 * 1024)} von {_total / (1024 * 1024)} MB"
+        : "Lädt …";
     private string? _status;
     private bool _statusIsError;
 
@@ -111,7 +116,13 @@
         try
         {
             var max = LedMediaKinds.Of(e.File.Name) == LedMediaKinds.Clip ? UploadLedMedium.MaxClipBytes : UploadLedMedium.MaxPictureBytes;
-            await using var stream = e.File.OpenReadStream(max);
+            _uploaded = 0;
+            _total = e.File.Size;
+            await using var stream = new UploadProgress(e.File.OpenReadStream(max), e.File.Size, (done, _) =>
+            {
+                _uploaded = done;
+                return InvokeAsync(StateHasChanged);
+            });
             var medium = await Upload.HandleAsync(new UploadLedMedium.Command(_newName, e.File.Name, e.File.Size, stream));
             _newName = "";
             await LoadAsync();
@@ -124,7 +135,7 @@
             Log.LogError(ex, "LED-Medium {File} liess sich nicht hochladen", e.File.Name);
             Fail($"Hochladen fehlgeschlagen ({ex.GetType().Name}): {ex.Message}");
         }
-        finally { _uploading = false; }
+        finally { _uploading = false; _total = 0; }
     }
 
     private Task Rename(LedMedium medium, string? name) =>

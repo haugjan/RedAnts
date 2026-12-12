@@ -58,6 +58,54 @@ public class LedMediaTests
     public void The_size_of_a_clip_comes_from_its_video_track() =>
         Assert.Equal((1920, 996), MediaSize.Of(new MemoryStream(Mp4(1920, 996))));
 
+    private static byte[] LargeBox(string type, byte[] body)
+    {
+        var box = new byte[16 + body.Length];
+        BinaryPrimitives.WriteUInt32BigEndian(box, 1);
+        Encoding.ASCII.GetBytes(type).CopyTo(box, 4);
+        BinaryPrimitives.WriteUInt64BigEndian(box.AsSpan(8), (ulong)box.Length);
+        body.CopyTo(box, 16);
+        return box;
+    }
+
+    [Fact]
+    public void The_size_of_a_clip_is_found_behind_the_media_data_without_reading_it()
+    {
+        var video = new byte[84];
+        BinaryPrimitives.WriteUInt32BigEndian(video.AsSpan(76), 1920u << 16);
+        BinaryPrimitives.WriteUInt32BigEndian(video.AsSpan(80), 996u << 16);
+        var ftyp = Box("ftyp", Encoding.ASCII.GetBytes("isom"), new byte[4], Encoding.ASCII.GetBytes("isomavc1"));
+        var mdat = LargeBox("mdat", new byte[3 * 1024 * 1024]);
+        var moov = Box("moov", Box("mvhd", new byte[100]), Box("trak", Box("tkhd", video)));
+        var file = new CountingStream([.. ftyp, .. Box("free", new byte[8]), .. mdat, .. moov]);
+
+        Assert.Equal((1920, 996), MediaSize.Of(file));
+        Assert.True(file.BytesRead < 1024, $"read {file.BytesRead} bytes");
+    }
+
+    [Fact]
+    public void A_clip_without_a_video_track_has_no_size() =>
+        Assert.Null(MediaSize.Of(new MemoryStream([.. Box("ftyp", new byte[8]), .. Box("moov", Box("trak", Box("tkhd", new byte[84])))])));
+
+    private sealed class CountingStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public long BytesRead { get; private set; }
+
+        public override int Read(Span<byte> buffer)
+        {
+            var read = base.Read(buffer);
+            BytesRead += read;
+            return read;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+    }
+
     [Fact]
     public void Something_else_has_no_size() =>
         Assert.Null(MediaSize.Of(new MemoryStream(Encoding.UTF8.GetBytes("kein Bild, nur ein Text ohne Kopf"))));

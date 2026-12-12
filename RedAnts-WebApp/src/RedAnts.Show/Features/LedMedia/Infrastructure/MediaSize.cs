@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 
 namespace RedAnts.Show.Features.LedMedia.Infrastructure;
 
-// Reads width and height from the header of a PNG, JPG or MP4 without decoding the file.
 public static class MediaSize
 {
     public static (int Width, int Height)? Of(Stream picture)
@@ -10,7 +9,6 @@ public static class MediaSize
         picture.Position = 0;
         Span<byte> head = stackalloc byte[24];
         if (picture.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return null;
-        // PNG: signature, then the IHDR chunk with width and height as big-endian integers.
         if (head[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
             return (BinaryPrimitives.ReadInt32BigEndian(head[16..]), BinaryPrimitives.ReadInt32BigEndian(head[20..]));
         if (head[0] == 0xFF && head[1] == 0xD8) return JpegSize(picture);
@@ -18,40 +16,49 @@ public static class MediaSize
         return null;
     }
 
-    // The video track's header box (tkhd) holds width and height as 16.16 fixed-point numbers.
-    private static (int Width, int Height)? Mp4Size(Stream clip)
+    private static (int Width, int Height)? Mp4Size(Stream clip) => TrackSizeIn(clip, 0, clip.Length, 0);
+
+    private static (int Width, int Height)? TrackSizeIn(Stream clip, long start, long end, int depth)
     {
-        // Uploads arrive buffered; only another kind of stream is copied into memory first.
-        ArraySegment<byte> bytes;
-        if (clip is MemoryStream buffered && buffered.TryGetBuffer(out var segment)) bytes = segment;
-        else
+        Span<byte> header = stackalloc byte[16];
+        for (var at = start; at + 8 <= end;)
         {
-            clip.Position = 0;
-            var copy = new MemoryStream();
-            clip.CopyTo(copy);
-            bytes = new ArraySegment<byte>(copy.GetBuffer(), 0, (int)copy.Length);
-        }
-        var data = bytes.AsSpan();
-        var tkhd = "tkhd"u8;
-        for (var at = data.IndexOf(tkhd); at >= 0;)
-        {
-            var body = at + 4;
-            // After version and flags: times, track id and duration (v1 has 64-bit times),
-            // then reserved, layer, group, volume and the 3×3 matrix before width and height.
-            var sizes = body + (data[body] == 1 ? 88 : 76);
-            if (sizes + 8 <= data.Length)
+            clip.Position = at;
+            if (clip.ReadAtLeast(header[..8], 8, throwOnEndOfStream: false) < 8) return null;
+            long size = BinaryPrimitives.ReadUInt32BigEndian(header);
+            var headerSize = 8;
+            if (size == 1)
             {
-                var width = (int)(BinaryPrimitives.ReadUInt32BigEndian(data[sizes..]) >> 16);
-                var height = (int)(BinaryPrimitives.ReadUInt32BigEndian(data[(sizes + 4)..]) >> 16);
-                if (width > 0 && height > 0) return (width, height);
+                if (clip.ReadAtLeast(header[8..], 8, throwOnEndOfStream: false) < 8) return null;
+                size = (long)BinaryPrimitives.ReadUInt64BigEndian(header[8..]);
+                headerSize = 16;
             }
-            var next = data[(at + 4)..].IndexOf(tkhd);
-            at = next < 0 ? -1 : at + 4 + next;
+            else if (size == 0) size = end - at;
+            if (size < headerSize) return null;
+            var boxEnd = Math.Min(end, at + size);
+            var type = header[4..8];
+            if (type.SequenceEqual("tkhd"u8) && TrackSize(clip, at + headerSize, boxEnd) is { } found) return found;
+            if (depth < 2 && (type.SequenceEqual("moov"u8) || type.SequenceEqual("trak"u8))
+                && TrackSizeIn(clip, at + headerSize, boxEnd, depth + 1) is { } inside) return inside;
+            at = boxEnd;
         }
         return null;
     }
 
-    // Walks the JPEG segments to the first start-of-frame marker, which carries the size.
+    private static (int Width, int Height)? TrackSize(Stream clip, long body, long end)
+    {
+        Span<byte> bytes = stackalloc byte[8];
+        clip.Position = body;
+        if (clip.ReadAtLeast(bytes[..1], 1, throwOnEndOfStream: false) < 1) return null;
+        var sizes = body + (bytes[0] == 1 ? 88 : 76);
+        if (sizes + 8 > end) return null;
+        clip.Position = sizes;
+        if (clip.ReadAtLeast(bytes, 8, throwOnEndOfStream: false) < 8) return null;
+        var width = (int)(BinaryPrimitives.ReadUInt32BigEndian(bytes) >> 16);
+        var height = (int)(BinaryPrimitives.ReadUInt32BigEndian(bytes[4..]) >> 16);
+        return width > 0 && height > 0 ? (width, height) : null;
+    }
+
     private static (int Width, int Height)? JpegSize(Stream picture)
     {
         picture.Position = 2;
