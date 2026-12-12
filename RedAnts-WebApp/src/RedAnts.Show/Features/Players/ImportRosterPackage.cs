@@ -41,7 +41,8 @@ public static class ImportRosterPackage
             using var archive = new ZipArchive(buffer, ZipArchiveMode.Read);
 
             var package = Read(archive);
-            var clubs = (await rosters.GetAsync()).Teams.ToList();
+            var stored = await rosters.GetAsync();
+            var clubs = stored.Teams.ToList();
             var imported = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var missing = new List<string>();
             int added = 0, updated = 0;
@@ -106,7 +107,7 @@ public static class ImportRosterPackage
                     clubs = clubs.Select(other => other.Id == club.Id ? other : other with { IsHome = false }).ToList();
             }
 
-            var roster = new Roster(clubs).Validated();
+            var roster = (stored with { Clubs = clubs }).Validated();
             await rosters.SaveAsync(roster);
             return new Result(package.Clubs?.Count ?? 0, added, updated, imported.Count, missing);
         }

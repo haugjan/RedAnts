@@ -116,4 +116,12 @@ public class ImportRosterPackageTests
     [Fact]
     public void The_name_key_ignores_accents_case_spaces_and_hyphens() =>
         Assert.Equal(Roster.NameKey("Esther", "Juul-Thomsen"), Roster.NameKey("esther", "Juul Thomsen"));
+
+    [Fact]
+    public async Task An_import_keeps_the_version_of_the_stored_roster()
+    {
+        var (_, rosters, _) = await Import(Roster.Empty with { Version = 4 });
+
+        Assert.Equal(4, rosters.Saved.Version);
+    }
 }

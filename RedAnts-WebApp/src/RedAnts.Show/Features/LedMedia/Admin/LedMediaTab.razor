@@ -84,6 +84,7 @@
 
 @code {
     private IReadOnlyList<LedMedium> _items = [];
+    private LedMediaLibrary _library = LedMediaLibrary.Empty;
     private IReadOnlyDictionary<string, string> _urls = new Dictionary<string, string>();
     private string _newName = "";
     private string? _confirm;
@@ -96,7 +97,8 @@
     private async Task LoadAsync()
     {
         var result = await MediaQuery.HandleAsync(new GetLedMedia.Query());
-        _items = result.Library.Items;
+        _library = result.Library;
+        _items = _library.Items;
         _urls = result.Urls;
     }
 
@@ -140,10 +142,11 @@
     {
         try
         {
-            _items = (await SaveMedia.HandleAsync(new SaveLedMedia.Command(new LedMediaLibrary(items)))).Items;
+            _library = await SaveMedia.HandleAsync(new SaveLedMedia.Command(_library with { Items = items }));
+            _items = _library.Items;
             Notify(done);
         }
-        catch (ValidationException ex) { Fail(ex.Message); }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.LogError(ex, "LED-Medien liessen sich nicht speichern");

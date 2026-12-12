@@ -226,6 +226,7 @@
     }
 
     private List<ClubRow> _clubs = [];
+    private Roster _loaded = Roster.Empty;
     private ClubRow? _club;
     private Dictionary<string, string> _urls = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<object> _busy = [];
@@ -241,6 +242,7 @@
 
     private void Load(Roster roster)
     {
+        _loaded = roster;
         var selected = _club?.Id;
         _clubs = roster.Teams
             .OrderByDescending(club => club.IsHome)
@@ -402,7 +404,7 @@
         _status = null;
         try
         {
-            var roster = new Roster(_clubs.Select(club => new RosterClub(
+            var roster = _loaded with { Clubs = _clubs.Select(club => new RosterClub(
                 club.Id,
                 club.Name,
                 club.Logo,
@@ -415,7 +417,7 @@
                     player.SwissUnihockeyId,
                     player.Portrait,
                     player.Sponsors.ToList(),
-                    player.Team)).ToList())).ToList());
+                    player.Team)).ToList())).ToList() };
             Load(await RosterSave.HandleAsync(new SaveRoster.Command(roster)));
             Notify("Gespeichert.");
         }
