@@ -148,6 +148,24 @@ function Get-LatestRelease {
     return Get-ApiRelease
 }
 
+function Expand-Release([string]$zip, [string]$target) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($entry in $archive.Entries) {
+            $path = Join-Path $target $entry.FullName
+            if ($entry.FullName.EndsWith("/")) {
+                if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType Directory -Force -Path $path | Out-Null }
+                continue
+            }
+            $folder = Split-Path -Parent $path
+            if ($folder -and -not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Force -Path $folder | Out-Null }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $path, $true)
+        }
+    }
+    finally { $archive.Dispose() }
+}
+
 function Update-Agent {
     if ($NoUpdate) { Write-Note "Update übersprungen (-NoUpdate)."; return }
     Write-Step "Suche die neuste Version ..."
@@ -176,7 +194,7 @@ function Update-Agent {
             Start-Sleep -Milliseconds 800
         }
         if (-not (Test-Path -LiteralPath $root)) { New-Item -ItemType Directory -Force -Path $root | Out-Null }
-        Expand-Archive -LiteralPath $zip -DestinationPath $root -Force
+        Expand-Release $zip $root
         Set-Content -LiteralPath $releaseFile -Value $version -Encoding UTF8
         Write-Ok "Version $version installiert."
     }
