@@ -3,7 +3,10 @@ using RedAnts.Show.Features.Agents;
 
 namespace RedAnts.Show.Features.Halls;
 
-public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool Hidden, HallCapabilities Offers, string DefaultDeck);
+public sealed record HallRow(string Id, string Name, string? ActiveGameId, bool AgentConnected, bool Hidden, HallCapabilities Offers, string DefaultDeck, IReadOnlyList<string>? BoardDecks = null)
+{
+    public bool ShowsDeck(string? deckId) => Hall.DeckShown(BoardDecks, deckId);
+}
 
 public static class GetHalls
 {

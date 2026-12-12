@@ -35,10 +35,10 @@
     }
     @if (_started)
     {
-    @if (_board.Decks.Count > 1)
+    @if (Decks.Count > 1)
     {
         <select class="pick" @bind="_deckId" title="Deck">
-            @foreach (var deck in _board.Decks)
+            @foreach (var deck in Decks)
             {
                 <option value="@deck.Id">@deck.Name</option>
             }
@@ -282,7 +282,8 @@ else
         _gameId = "";
         Defaults();
         if (Hall is not { } hall) return;
-        if (_board.Deck(hall.DefaultDeck) is { } standard) _deckId = standard.Id;
+        if (_board.Deck(hall.DefaultDeck) is { } standard && hall.ShowsDeck(standard.Id)) _deckId = standard.Id;
+        else if (Decks.All(d => d.Id != _deckId)) _deckId = Decks.FirstOrDefault()?.Id ?? "";
         if (hall.ActiveGameId is { Length: > 0 } active) _gameId = active;
     }
 
@@ -445,7 +446,9 @@ else
     private string? _label;
     private DotNetObjectReference<ShowBoardPage>? _self;
 
-    private BoardDeck? Deck => _board.Deck(_deckId) ?? _board.Decks.FirstOrDefault();
+    private IReadOnlyList<BoardDeck> Decks => Hall is { } hall ? _board.Decks.Where(d => hall.ShowsDeck(d.Id)).ToList() : _board.Decks;
+
+    private BoardDeck? Deck => Decks.FirstOrDefault(d => d.Id == _deckId) ?? Decks.FirstOrDefault();
 
     private IReadOnlyDictionary<int, ResolvedKey> Keys =>
         Deck is { } deck ? _board.Resolve(deck, _tab, _league).ToDictionary(k => k.Number) : new Dictionary<int, ResolvedKey>();

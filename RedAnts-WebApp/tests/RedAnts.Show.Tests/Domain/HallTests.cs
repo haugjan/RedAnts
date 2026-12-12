@@ -123,5 +123,30 @@ public class HallTests
         Assert.Equal(Hall.FallbackScreen, hall.UseScreen(null).Screen);
         Assert.False(hall.Offer(new HallCapabilities(Led: false)).Offers.Led);
     }
-}
 
+    private static readonly IReadOnlyList<BoardDeck> KnownDecks = [new("xl", "XL", 8, 4), new("mk2", "Mk2", 5, 3), new("sound", "Sound", 8, 4)];
+
+    [Fact]
+    public void A_hall_shows_every_deck_until_some_are_chosen()
+    {
+        var hall = Hall.Create("win4", "WIN4");
+        Assert.True(hall.ShowsDeck("sound"));
+
+        var chosen = hall.ShowDecks(["mk2", "xl", "unbekannt"], KnownDecks);
+
+        Assert.Equal(["xl", "mk2"], chosen.BoardDecks);
+        Assert.False(chosen.ShowsDeck("sound"));
+        Assert.Equal(["xl", "mk2"], chosen.DecksShown(KnownDecks).Select(d => d.Id));
+        Assert.Null(chosen.ShowDecks(["xl", "mk2", "sound"], KnownDecks).BoardDecks);
+        Assert.Null(chosen.ShowDecks([], KnownDecks).BoardDecks);
+    }
+
+    [Fact]
+    public void Hiding_the_default_deck_clears_it()
+    {
+        var hall = Hall.Create("win4", "WIN4") with { DefaultDeck = "sound" };
+
+        Assert.Equal("", hall.ShowDecks(["xl"], KnownDecks).DefaultDeck);
+        Assert.Equal("sound", hall.ShowDecks(["xl", "sound"], KnownDecks).DefaultDeck);
+    }
+}

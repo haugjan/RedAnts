@@ -47,7 +47,8 @@ public sealed partial record Hall(
     string DefaultScreen = "",
     PersonalSponsors? Sponsors = null,
     bool PlayerAnimations = false,
-    string DefaultDeck = "")
+    string DefaultDeck = "",
+    IReadOnlyList<string>? BoardDecks = null)
 {
     public HallCapabilities Offers => Offered ?? HallCapabilities.Default;
 
@@ -113,6 +114,22 @@ public sealed partial record Hall(
     public Hall Offer(HallCapabilities offered) => this with { Offered = offered };
 
     public Hall UseScreen(string? screen) => this with { DefaultScreen = screen?.Trim() ?? "" };
+
+    public static bool DeckShown(IReadOnlyList<string>? chosen, string? deckId) =>
+        chosen is not { Count: > 0 } || chosen.Contains(deckId ?? "", StringComparer.OrdinalIgnoreCase);
+
+    public bool ShowsDeck(string? deckId) => DeckShown(BoardDecks, deckId);
+
+    public IReadOnlyList<BoardDeck> DecksShown(IReadOnlyList<BoardDeck> decks) => decks.Where(deck => ShowsDeck(deck.Id)).ToList();
+
+    public Hall ShowDecks(IEnumerable<string> chosen, IReadOnlyList<BoardDeck> known)
+    {
+        var wanted = chosen.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = known.Select(deck => deck.Id).Where(wanted.Contains).ToList();
+        var shown = kept.Count == 0 || kept.Count == known.Count ? null : kept;
+        var standard = DeckShown(shown, DefaultDeck) ? DefaultDeck : "";
+        return this with { BoardDecks = shown, DefaultDeck = standard };
+    }
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{1,39}$")]
     private static partial Regex IdPattern();

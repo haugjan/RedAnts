@@ -14,7 +14,7 @@ public sealed class HallReader(ShowDatabase database) : IHallReader
         return rows
             .Select(r => JsonSerializer.Deserialize<Hall>(r.Json, ShowJson.Options))
             .OfType<Hall>()
-            .Select(h => new HallRow(h.Id, h.Name, h.ActiveGameId, false, h.Hidden, h.Offers, h.DefaultDeck))
+            .Select(h => new HallRow(h.Id, h.Name, h.ActiveGameId, false, h.Hidden, h.Offers, h.DefaultDeck, h.BoardDecks))
             .ToList();
     }
 }

@@ -83,7 +83,7 @@ Ein Update braucht nichts weiter als einen Neustart über die Verknüpfung: das 
 
 ## Welche Halle?
 
-- Die Hallen kommen aus dem Backoffice (Show → Hallen) über `GET /bord/hallen`, der Agent-Schlüssel der gewählten Halle über `GET /bord/hallen/{id}/agent`. Beide liegen hinter dem Bord-Passwort der Cloud.
+- Die Hallen kommen aus dem Backoffice (Show → Hallen) über `GET /bord/hallen`, der Agent-Schlüssel der gewählten Halle über `GET /bord/hallen/{id}/agent`. Beide liegen hinter dem Bord-Passwort der Cloud. Welche Decks eine Halle auf dem Bord und an den Streamdecks zeigt, steht ebenfalls dort («Decks in dieser Halle»); der Agent bekommt nur diese.
 - Das Bord-Passwort, die gewählte Halle und ihr Schlüssel stehen in `data\agent.json` (`cloudPassword`, `hallId`, `key`, `hallName`). Ein Passwort aus der früheren `data\hallen.json` übernimmt das Skript beim ersten Start.
 - Die Cloud ist `https://show.redants.ch`; `-Cloud https://show-dev.redants.ch` für Tests. Wer `admin[-dev].redants.ch` angibt, landet automatisch auf der passenden `show`-Adresse.
 - Das Programm startet mit `--choose-hall` in der Hallenwahl; ohne den Schalter (Linux-Dienst, `-Silent`) nimmt es die gespeicherte Halle. Beendet es sich mit Code 3, startet das Skript es neu in der Hallenwahl.

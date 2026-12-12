@@ -75,6 +75,13 @@
                         }
                     </select>
                 </label>
+                <h4>Decks in dieser Halle</h4>
+                @foreach (var deck in _decks)
+                {
+                    var id = deck.Id;
+                    <label class="sa-check"><input type="checkbox" checked="@_shownDecks.Contains(id)" @onchange="e => ToggleDeck(id, e.Value is true)" /> @deck.Name</label>
+                }
+                <p class="sa-hint">Nur diese Decks erscheinen auf dem Bord und bei den Streamdecks dieser Halle; keine Auswahl heisst alle.</p>
 
                 <h3>Sichtbarkeit</h3>
                 <label class="sa-check"><input type="checkbox" @bind="_hidden" @bind:after="Touch" /> Diese Halle ausblenden</label>
@@ -201,6 +208,7 @@
     private IReadOnlyList<BoardDeck> _decks = [];
     private IReadOnlyList<LedTemplate> _screens = [];
     private string _deck = "";
+    private HashSet<string> _shownDecks = new(StringComparer.OrdinalIgnoreCase);
 
     private string BaseUrl => new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
 
@@ -238,6 +246,7 @@
         _hidden = Hall.Hidden;
         _screen = Hall.DefaultScreen;
         _deck = _decks.Any(d => d.Id == Hall.DefaultDeck) ? Hall.DefaultDeck : "";
+        _shownDecks = new HashSet<string>(Hall.BoardDecks is { Count: > 0 } chosen ? chosen : _decks.Select(d => d.Id), StringComparer.OrdinalIgnoreCase);
         _breakSound = Hall.BreakMusicId;
         var sponsors = Hall.SponsorLogos;
         _sponsorHome = sponsors.HomeFolder;
@@ -257,7 +266,14 @@
         await OnHallsChanged.InvokeAsync();
     }
 
-    private Task SaveFormAsync() => SaveAsync(hall => hall
+    private void ToggleDeck(string id, bool on)
+    {
+        if (on) _shownDecks.Add(id);
+        else _shownDecks.Remove(id);
+        Touch();
+    }
+
+    private Task SaveFormAsync() => SaveAsync(hall => (hall
         .WithDevices(hall.Devices with
         {
             VmixHost = _vmixHost,
@@ -290,7 +306,7 @@
             OnName = _sponsorOnName,
             OnBestPlayer = _sponsorOnBestPlayer,
         },
-    });
+    }).ShowDecks(_shownDecks, _decks));
 
     private async Task CreateAsync() => await Guarded(async () =>
     {

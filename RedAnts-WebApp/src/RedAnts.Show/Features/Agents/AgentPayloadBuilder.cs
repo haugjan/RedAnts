@@ -35,9 +35,9 @@ public sealed class AgentPayloadBuilder(
             AgentKey = "",
             OverlayTitles = show.Titles,
             LedTemplates = show.Led,
-            Decks = board.Decks.Select(BoardCompiler.Waiting).ToList(),
+            Decks = hall.DecksShown(board.Decks).Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(board, game), await RosterAsync(), await MediaAsync(), await AnimationVersionAsync());
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(hall, board, game), await RosterAsync(), await MediaAsync(), await AnimationVersionAsync());
     }
 
     private async Task<string> AnimationVersionAsync() =>
@@ -62,10 +62,10 @@ public sealed class AgentPayloadBuilder(
         return RosterPayload.From(roster, urls);
     }
 
-    private static TabBoardPayload? Tabs(TabBoard board, Game? game)
+    private static TabBoardPayload? Tabs(Hall hall, TabBoard board, Game? game)
     {
         var variants = (
-            from deck in board.Decks
+            from deck in hall.DecksShown(board.Decks)
             from league in board.Leagues
             from tab in BoardTabs.All
             where board.Drives(deck, tab.Id)

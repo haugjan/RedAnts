@@ -260,7 +260,8 @@ public sealed record Hall(
     string DefaultScreen = "",
     PersonalSponsors? Sponsors = null,
     bool PlayerAnimations = false,
-    string DefaultDeck = "")
+    string DefaultDeck = "",
+    IReadOnlyList<string>? BoardDecks = null)
 {
     public static readonly Hall Offline = new("", "Keine Halle", 0, 0, new HallDevices(), [], []);
 
