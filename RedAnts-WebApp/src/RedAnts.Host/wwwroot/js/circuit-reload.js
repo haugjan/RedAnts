@@ -7,7 +7,15 @@
         overlay.id = 'ra-circuit-overlay';
         overlay.setAttribute('role', 'status');
         overlay.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#C8102E;color:#fff;font:600 15px/1.4 Verdana,Geneva,sans-serif;text-align:center;padding:12px 16px;box-shadow:0 -2px 8px rgba(0,0,0,.25)';
-        overlay.textContent = 'Verbindung zum Server unterbrochen. Die Seite lädt automatisch neu, sobald er wieder antwortet.';
+        var text = document.createElement('span');
+        text.textContent = 'Verbindung zum Server unterbrochen. Die Seite lädt automatisch neu, sobald er wieder antwortet.';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Jetzt neu laden';
+        button.style.cssText = 'display:inline-block;margin:8px 0 0 12px;padding:8px 16px;border:2px solid #fff;border-radius:8px;background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer';
+        button.addEventListener('click', function () { location.reload(); });
+        overlay.appendChild(text);
+        overlay.appendChild(button);
         document.body.appendChild(overlay);
     }
 
