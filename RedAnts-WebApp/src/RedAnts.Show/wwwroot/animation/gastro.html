@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Gastro»: ohne Spielerin (team), stellt die Gastro-Werbedurchsage («Gastro Werbung.mp3»)
+     als fünf nacheinander eingeblendete Textkarten dar. Felder und Bausteine erklärt runtime.js. -->
+<title>Gastro</title>
+<meta name="description" content="Fünf Textkarten zur Gastro-Werbedurchsage, ohne Spielerin.">
+<meta name="side" content="home">
+<meta name="team" content="yes">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script>
+const GASTRO_LINES = [
+  'Unser Gastroteam bietet regionale Produkte direkt aus Winterthur und Umgebung.',
+  'Schnitzelbrot mit Brot der Bäckerei Riboli und Fleisch der Metzgerei Jucker aus Kollbrunn.',
+  'Getrocknete Erdbeeren und Zwetschgen von Wintidry, der natürliche Energiespender bei spannungsgeladenen Matches!',
+  'Hausgemachte Kuchen und diverse Süssigkeiten, Getränke von Mineral bis Eistee, Bier und Kaffee.',
+  'Das und viel mehr in der Box im 1. Stock. En Guete und eine genussvolle Pause!',
+];
+const GASTRO_HOLD = 4800, GASTRO_FADE = 420, GASTRO_START = 700;
+
+function gastroAd(E) {
+  const wall = div(E.fx, { inset: '0', background: STR.bord });
+  A(wall, [{ opacity: 0 }, { opacity: 1 }], 400, 0, { fill: 'forwards', e: 'ease-out' });
+  const banner = txt(wall, 'Gastro', { left: '60px', top: '56px', fontSize: '76px', color: STR.sand });
+  A(banner, [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], 400, 200);
+
+  GASTRO_LINES.forEach((line, i) => {
+    const t0 = GASTRO_START + i * GASTRO_HOLD;
+    const card = txt(wall, line, {
+      left: '64px', right: '64px', top: '230px', fontSize: '50px', lineHeight: 1.32,
+      textAlign: 'left', whiteSpace: 'normal', fontStyle: 'normal', fontWeight: 600, textTransform: 'none', color: '#E8DEBB',
+    });
+    A(card, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], GASTRO_FADE, t0);
+    A(card, [{ opacity: 1 }, { opacity: 0 }], GASTRO_FADE, t0 + GASTRO_HOLD - GASTRO_FADE, { fill: 'forwards' });
+  });
+}
+
+animation({
+  side: 'home',
+  cls: '',
+  head: 'Gastro',
+  fn: gastroAd,
+});
+</script>
+</body>
+</html>
