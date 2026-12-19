@@ -1,0 +1,192 @@
+@page "/kalibrierung"
+@rendermode InteractiveServer
+@using RedAnts.Show.Agent.Animations
+@inject PayloadStore Payload
+@inject LedCalibration Tester
+
+<PageTitle>Kalibrierung @Payload.Hall.Name</PageTitle>
+
+<div class="hb">
+    <header class="bar">
+        <span class="hall">Kalibrierung · @Payload.Hall.Name</span>
+        <span class="spacer"></span>
+        <span class="pill @(Tester.Running is null ? "" : "on")">@(Tester.Running is null ? "Testbild aus" : "Testbild läuft")</span>
+        <a class="setup" href="/bord">◀ Bord</a>
+    </header>
+
+    <main class="cal">
+        @if (_message is { Length: > 0 } message)
+        {
+            <p class="gs-message @(_failed ? "bad" : "")">@message</p>
+        }
+
+        <p class="cal-hint">
+            Das Testbild zeigt auf jeder Kante ein Lineal. Die letzte Zahl, die auf der Wand noch zu
+            sehen ist, ist das Mass. Fehlt eine rote Ecke, wird dort beschnitten. Ist der Kreis kein
+            Kreis, wird das Bild verzerrt.
+        </p>
+
+        <div class="cal-split">
+            <div class="cal-form">
+                <label class="cal-check">
+                    <input type="checkbox" checked="@_test.Band" @onchange="ToggleBand" />
+                    Bande statt Wand (vier Streifen übereinander)
+                </label>
+
+                @if (!_test.Band)
+                {
+                    <h3>Signal</h3>
+                    <p class="cal-note">Was über NDI geht. Jede Änderung öffnet die Quelle neu.</p>
+                    <div class="cal-row">
+                        <Number Label="Breite" Value="_test.SignalWidth" Changed="v => Set(_test with { SignalWidth = v })" />
+                        <Number Label="Höhe" Value="_test.SignalHeight" Changed="v => Set(_test with { SignalHeight = v })" />
+                    </div>
+
+                    <h3>Inhalt</h3>
+                    <p class="cal-note">Das leuchtende Rechteck im Signal. Der Rest bleibt schwarz.</p>
+                    <div class="cal-row">
+                        <Number Label="Breite" Value="_test.ContentWidth" Changed="v => Set(_test with { ContentWidth = v })" />
+                        <Number Label="Höhe" Value="_test.ContentHeight" Changed="v => Set(_test with { ContentHeight = v })" />
+                    </div>
+                    <div class="cal-row">
+                        <Number Label="von links" Value="_test.Left" Changed="v => Set(_test with { Left = v })" />
+                        <Number Label="von oben" Value="_test.Top" Changed="v => Set(_test with { Top = v })" />
+                    </div>
+                }
+                else
+                {
+                    <h3>Bande</h3>
+                    <p class="cal-note">
+                        Die Masse der ausgerollten Bande. Gesendet wird daraus ein Bild von
+                        @_test.SentWidth × @_test.SentHeight, in vier nummerierte Streifen gestapelt.
+                        Stehen die Zahlen 1 bis 4 auf der Bande von links nach rechts, stimmt die Reihenfolge.
+                    </p>
+                    <div class="cal-row">
+                        <Number Label="Breite" Value="_test.ContentWidth" Changed="v => Set(_test with { ContentWidth = v })" />
+                        <Number Label="Höhe" Value="_test.ContentHeight" Changed="v => Set(_test with { ContentHeight = v })" />
+                    </div>
+                }
+
+                <h3>Name der NDI-Quelle</h3>
+                <p class="cal-note">
+                    So meldet sich das Testbild im Netz: <code>@Tester.Machine(_test) (@Tester.Source(_test))</code>.
+                    Die Quelle wirkt sofort. Das Gerät lässt sich nur setzen, solange NDI im Agenten noch
+                    nicht gestartet ist, sonst zählt es erst nach einem Neustart.
+                </p>
+                <div class="cal-row">
+                    <label class="cal-num">
+                        <span>Gerät</span>
+                        <input class="cal-text" value="@Tester.Machine(_test)" @onchange="SetMachine" />
+                    </label>
+                    <label class="cal-num">
+                        <span>Quelle</span>
+                        <input class="cal-text" value="@Tester.Source(_test)" @onchange="SetSource" />
+                    </label>
+                </div>
+
+                <h3>Vorschläge</h3>
+                <div class="cal-row cal-wrap">
+                    @foreach (var (name, preset) in Presets)
+                    {
+                        <button class="cal-btn" @onclick="() => Set(preset)">@name</button>
+                    }
+                </div>
+
+                <div class="cal-actions">
+                    <button class="cal-btn primary" @onclick="SendAsync">Senden</button>
+                    <button class="cal-btn" @onclick="StopAsync" disabled="@(Tester.Running is null)">Stoppen</button>
+                </div>
+
+                <p class="cal-note">
+                    Gefundene Werte trägt man im Backoffice bei der Halle ein: Breite und Höhe der
+                    Animationen sowie die Signalhöhe.
+                </p>
+            </div>
+
+            <div class="cal-preview">
+                <h3>Vorschau</h3>
+                <img src="@Url" alt="Testbild" />
+                <p class="cal-note">@_test.Sane().Describe</p>
+            </div>
+        </div>
+    </main>
+</div>
+
+@code {
+    private LedTest _test = LedTest.Wall;
+    private string _message = "";
+    private bool _failed;
+
+    private static readonly (string Name, LedTest Test)[] Presets =
+    [
+        ("1024 × 576", new LedTest(1024, 576, 1024, 576)),
+        ("1920 × 1080", new LedTest(1920, 1080, 1920, 1080)),
+        ("WIN4 heute", new LedTest(1920, 1080, 1920, 996)),
+        ("Bande 1024 × 64", LedTest.Strip),
+    ];
+
+    private string Url
+    {
+        get
+        {
+            var t = _test.Sane();
+            return $"/kalibrierung/bild?sw={t.SignalWidth}&sh={t.SignalHeight}&cw={t.ContentWidth}&ch={t.ContentHeight}" +
+                   $"&x={t.Left}&y={t.Top}&band={(t.Band ? "true" : "false")}&v={Environment.TickCount}";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Tester.Running is { } running) _test = running;
+        else _test = _test with
+        {
+            SignalWidth = Payload.Hall.Devices.LedWidth,
+            SignalHeight = Payload.Hall.Devices.LedSignalHeight,
+            ContentWidth = Payload.Hall.Devices.LedWidth,
+            ContentHeight = Payload.Hall.Devices.LedHeight,
+        };
+    }
+
+    private void Set(LedTest test)
+    {
+        _test = test.Sane();
+        _message = "";
+    }
+
+    private static string Typed(ChangeEventArgs e) => e.Value?.ToString() ?? string.Empty;
+
+    private void SetMachine(ChangeEventArgs e) => Set(_test with { Machine = Typed(e) });
+
+    private void SetSource(ChangeEventArgs e) => Set(_test with { Source = Typed(e) });
+
+    private void ToggleBand(ChangeEventArgs e) =>
+        Set(e.Value is true ? LedTest.Strip : LedTest.Wall with
+        {
+            SignalWidth = Payload.Hall.Devices.LedWidth,
+            SignalHeight = Payload.Hall.Devices.LedSignalHeight,
+            ContentWidth = Payload.Hall.Devices.LedWidth,
+            ContentHeight = Payload.Hall.Devices.LedHeight,
+        });
+
+    private async Task SendAsync()
+    {
+        try
+        {
+            await Tester.ShowAsync(_test);
+            _failed = false;
+            _message = $"Testbild läuft: {_test.Sane().Describe}";
+        }
+        catch (Exception e)
+        {
+            _failed = true;
+            _message = e.Message;
+        }
+    }
+
+    private async Task StopAsync()
+    {
+        await Tester.StopAsync();
+        _failed = false;
+        _message = "Testbild gestoppt.";
+    }
+}

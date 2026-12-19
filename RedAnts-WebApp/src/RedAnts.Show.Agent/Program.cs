@@ -68,6 +68,7 @@ builder.Services.AddSingleton<ClipRenderer>();
 builder.Services.AddSingleton<MediaClips>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MediaClips>());
 builder.Services.AddSingleton<LedAnimator>();
+builder.Services.AddSingleton<LedCalibration>();
 builder.Services.AddSingleton<ClipBuilder>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ClipBuilder>());
 builder.Services.AddHostedService<BreakMusic>();
@@ -171,6 +172,13 @@ app.MapPost("/animation/build", (string? mode) =>
     clipBuilder.Request(mode ?? AgentConfig.BuildMissing);
     return Results.Json(new { ok = true });
 });
+
+// The same picture the wall gets, so the page beside the hall shows what is being sent.
+app.MapGet("/kalibrierung/bild", (int? sw, int? sh, int? cw, int? ch, int? x, int? y, bool? band) =>
+    Results.Bytes(LedTestPattern.Png(new LedTest(
+        sw ?? LedTest.Wall.SignalWidth, sh ?? LedTest.Wall.SignalHeight,
+        cw ?? LedTest.Wall.ContentWidth, ch ?? LedTest.Wall.ContentHeight,
+        x ?? 0, y ?? 0, band ?? false)), "image/png"));
 
 app.MapClipPreview();
 

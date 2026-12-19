@@ -1,0 +1,23 @@
+@* One measurement with its nudge buttons, so a value can be found without typing. *@
+
+<label class="cal-num">
+    <span>@Label</span>
+    <span class="cal-nudge">
+        <button type="button" @onclick="() => Step(-10)">−10</button>
+        <button type="button" @onclick="() => Step(-1)">−1</button>
+        <input type="number" value="@Value" @onchange="Typed" />
+        <button type="button" @onclick="() => Step(1)">+1</button>
+        <button type="button" @onclick="() => Step(10)">+10</button>
+    </span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public int Value { get; set; }
+    [Parameter, EditorRequired] public EventCallback<int> Changed { get; set; }
+
+    private Task Step(int by) => Changed.InvokeAsync(Value + by);
+
+    private Task Typed(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var typed) ? Changed.InvokeAsync(typed) : Task.CompletedTask;
+}

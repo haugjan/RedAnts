@@ -21,6 +21,7 @@ public sealed class LedAnimator(
     readonly Dictionary<string, string> _penalties = new(StringComparer.OrdinalIgnoreCase);
     NdiOutput? _output;
     bool _opened;
+    bool _handedOver;
     CancellationTokenSource? _running;
 
     public bool Enabled => payload.Hall.PlayerAnimations;
@@ -33,12 +34,29 @@ public sealed class LedAnimator(
 
     public void Open()
     {
-        if (!Enabled || _opened) return;
+        if (_handedOver || !Enabled || _opened) return;
         _opened = true;
         var devices = payload.Hall.Devices;
         _output = NdiOutput.TryOpen(config.NdiMachine, config.NdiSource, devices.LedWidth, devices.LedSignalHeight, log);
         if (_output is null) log.LogWarning("NDI ist nicht verfügbar, die Spielerinnen kommen auf dem alten Weg an die LED-Wand");
         else log.LogInformation("LED-Animationen senden als NDI-Quelle {Source}", _output.SourceName);
+    }
+
+    // Only one sender may carry the NDI name, so measuring the hall first takes it over here.
+    // Until it is handed back, a fresh payload must not quietly open a second sender.
+    public async Task ReleaseAsync()
+    {
+        _handedOver = true;
+        CancelReturn();
+        OnWall = null;
+        _opened = false;
+        if (_output is { } old) { _output = null; await old.DisposeAsync(); }
+    }
+
+    public void TakeBack()
+    {
+        _handedOver = false;
+        Open();
     }
 
     public void NotePenalty(KeyContext ctx)
