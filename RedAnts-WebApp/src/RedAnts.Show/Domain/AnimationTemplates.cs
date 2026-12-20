@@ -131,10 +131,21 @@ public sealed partial record AnimationClip(string Id, string Label, string Descr
             Meta("description"),
             !Meta("side").Equals("away", StringComparison.OrdinalIgnoreCase),
             Yes(Meta("penalty")),
-            Yes(Meta("team")));
+            NamesNoPlayer(template.Content));
     }
 
     static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");
+
+    // A clip that places no photo, no name and no number speaks for the club, not for a person.
+    // The markup already says so, so nobody has to keep a second note about it in step. A file
+    // that lists no elements at all says nothing either way, and a player is the usual case.
+    static bool NamesNoPlayer(string content) => Root().IsMatch(content) && !PlayerElement().IsMatch(content);
+
+    [GeneratedRegex("<animation[\\s>]", RegexOptions.IgnoreCase)]
+    private static partial Regex Root();
+
+    [GeneratedRegex("<(photo|name|number)[\\s/>]", RegexOptions.IgnoreCase)]
+    private static partial Regex PlayerElement();
 
     [GeneratedRegex("<title>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex Title();

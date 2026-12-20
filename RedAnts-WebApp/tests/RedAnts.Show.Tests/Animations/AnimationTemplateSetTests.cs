@@ -120,6 +120,29 @@ public class AnimationTemplateSetTests
         Assert.False(clip.Team);
     }
 
+    [Theory]
+    [InlineData("<animation side=\"home\"><photo anim=\"rise\" at=\"0\"></photo></animation>")]
+    [InlineData("<animation side=\"home\"><name></name></animation>")]
+    [InlineData("<animation side=\"away\"><number></number></animation>")]
+    public void A_clip_that_places_a_player_element_needs_a_player(string markup)
+    {
+        Assert.False(AnimationClip.Parse(new AnimationTemplate("tor.html", markup)).Team);
+    }
+
+    [Theory]
+    [InlineData("<animation side=\"home\"><reveal as=\"ownGoal\"></reveal></animation>")]
+    [InlineData("<animation side=\"home\"><banner>Make some noise!</banner><confetti at=\"0\"></confetti></animation>")]
+    public void A_clip_without_a_player_element_speaks_for_the_club(string markup)
+    {
+        Assert.True(AnimationClip.Parse(new AnimationTemplate("noise.html", markup)).Team);
+    }
+
+    [Fact]
+    public void A_file_that_lists_no_elements_at_all_counts_as_a_player_clip()
+    {
+        Assert.False(AnimationClip.Parse(new AnimationTemplate("tor.html", "<title>Tor</title>")).Team);
+    }
+
     [Fact]
     public void The_clips_of_a_template_set_are_sorted_by_label_and_found_by_id()
     {
@@ -128,7 +151,7 @@ public class AnimationTemplateSetTests
             new("runtime.js", "x"),
             new("tor.html", "<title>Tor</title>"),
             new("assist.html", "<title>Assist</title>"),
-            new("eigentor.html", "<title>Eigentor</title><meta name=\"team\" content=\"yes\">"),
+            new("eigentor.html", "<title>Eigentor</title><animation side=\"home\"><reveal as=\"ownGoal\"></reveal></animation>"),
         };
 
         Assert.Equal(["Assist", "Eigentor", "Tor"], AnimationClips.From(templates).Select(c => c.Label));

@@ -26,7 +26,7 @@ public class AnimationPreviewJobTests
             new("tor.html", "<title>Tor</title><meta name=\"side\" content=\"home\">"),
             new("assist.html", "<title>Assist</title>"),
             new("strafe-gast.html", "<title>Strafe Gast</title><meta name=\"side\" content=\"away\"><meta name=\"penalty\" content=\"yes\">"),
-            new("eigentor.html", "<title>Eigentor</title><meta name=\"team\" content=\"yes\">"),
+            new("eigentor.html", "<title>Eigentor</title><animation side=\"home\"><reveal as=\"ownGoal\"></reveal></animation>"),
         ];
     }
 
