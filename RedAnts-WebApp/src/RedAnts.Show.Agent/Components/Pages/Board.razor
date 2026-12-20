@@ -20,7 +20,6 @@
 <div class="hb">
 <header class="bar">
     <span class="hall">@(Payload.Hall.Name.Length > 0 ? Payload.Hall.Name : Config.HallName)@(Tabs.Active ? $" · {Tabs.LeagueName}" : "")</span>
-    <a class="setup" href="@HallChooser.SwitchPath" title="Zurück zum Anfang: Halle und Liga neu wählen" onclick="return confirm('Neu wählen? Das Board startet neu und fragt nach Halle und Liga.')">↺ Neu wählen</a>
     <span class="lamp on"></span>
     @if (Payload.Hall.Offers.Clock)
     {
@@ -33,19 +32,28 @@
     {
         <span class="pill fault" title="@fault">⚠ @fault</span>
     }
+    @* Im Spiel zählt, was gerade läuft. Was auf seinem Normalwert steht, sagt nichts und
+       verschwindet, bis jemand die Einstellungen aufklappt. *@
     @foreach (var state in ShowStates.Known)
     {
         var value = States.Value(state.Id);
-        <span class="pill @(value != state.First ? "on" : "")" @key="state.Id">@state.Name: @value</span>
+        var active = value != state.First;
+        if (!active && !_more) continue;
+        <span class="pill @(active ? "on" : "")" @key="state.Id">@state.Name: @value</span>
     }
-    @if (Payload.Hall.Offers.Vmix || Payload.Hall.Offers.Clock)
+    <button class="setup more @(_more ? "on" : "")" @onclick="() => _more = !_more" title="Einrichten und Werkzeuge">⋯</button>
+    @if (_more)
     {
-        <a class="setup" href="/spiel" title="Spielkonfiguration auf diesem Rechner, läuft auch ohne Internet">⚙ Spiel</a>
-    }
-    @if (Payload.Hall.Offers.Led)
-    {
-        <a class="setup" href="/animation" target="_blank" title="Welche LED-Animationen für welche Spielerin bereitliegen, fehlende erzeugen">▶ Animationen</a>
-        <a class="setup" href="/kalibrierung" title="Testbild auf die Wand oder die Bande senden und ihre Masse ausmessen">⊹ Kalibrierung</a>
+        <a class="setup" href="@HallChooser.SwitchPath" title="Zurück zum Anfang: Halle und Liga neu wählen" onclick="return confirm('Neu wählen? Das Board startet neu und fragt nach Halle und Liga.')">↺ Neu wählen</a>
+        @if (Payload.Hall.Offers.Vmix || Payload.Hall.Offers.Clock)
+        {
+            <a class="setup" href="/spiel" title="Spielkonfiguration auf diesem Rechner, läuft auch ohne Internet">⚙ Spiel</a>
+        }
+        @if (Payload.Hall.Offers.Led)
+        {
+            <a class="setup" href="/animation" target="_blank" title="Welche LED-Animationen für welche Spielerin bereitliegen, fehlende erzeugen">▶ Animationen</a>
+            <a class="setup" href="/kalibrierung" title="Testbild auf die Wand oder die Bande senden und ihre Masse ausmessen">⊹ Kalibrierung</a>
+        }
     }
     <button class="panic" @onclick="PanicAsync">PANIC</button>
 </header>
@@ -179,6 +187,7 @@ else
     private CancellationTokenSource? _watch;
     private DotNetObjectReference<Board>? _self;
     private bool _ready;
+    private bool _more;
 
     private IReadOnlyList<string> Decks => Deck.Decks;
 

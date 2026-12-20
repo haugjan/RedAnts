@@ -19,6 +19,8 @@ html, body.hb-page { margin: 0; height: 100%; background: #0f0f13; color: #e9edf
 .hb .panic { background: #d01212; color: #fff; border: none; border-radius: 3px; padding: 7px 14px; font-weight: 900; cursor: pointer; }
 .hb .setup { background: #262631; color: #e9edf1; border: 1px solid #343442; border-radius: 3px; padding: 7px 12px; font: inherit; cursor: pointer; text-decoration: none; }
 .hb .setup.on { background: #3a3a4a; color: #fff; }
+/* Alles zum Einrichten steckt hinter diesem Knopf; im Spiel zählen nur Tasten und Vorschau. */
+.hb .setup.more { padding: 7px 10px; font-size: 18px; line-height: 1; letter-spacing: 1px; }
 .hb .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .66); display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow: auto; z-index: 8; }
 .hb .panel { background: #16161d; border: 1px solid #272730; border-radius: 8px; padding: 14px; width: min(1180px, 100%); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
 .hb .panelbar { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }

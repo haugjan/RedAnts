@@ -15,43 +15,40 @@
 
 <div class="hb">
 <header class="bar">
-    @if (_started)
-    {
-        <span class="hall">@HallName · @LeagueName</span>
-        <button class="setup" @onclick="RestartAsync" title="Zurück zum Anfang: Halle und Liga neu wählen">↺ Neu wählen</button>
-    }
-    else
-    {
-        <span class="hall">Show Bord</span>
-    }
+    <span class="hall">@(_started ? $"{HallName} · {LeagueName}" : "Show Bord")</span>
     <span class="spacer"></span>
     @if (_started)
     {
         <span class="pill @(_followed ? "on" : "")" title="@(_followed ? "Die Streamdecks der Halle zeigen dieselbe Belegung" : "In dieser Halle ist kein Agent verbunden")">Streamdeck @(_followed ? "✓" : "–")</span>
+        @if (Decks.Count > 1)
+        {
+            <select class="pick" @bind="_deckId" title="Deck">
+                @foreach (var deck in Decks)
+                {
+                    <option value="@deck.Id">@deck.Name</option>
+                }
+            </select>
+        }
     }
-    @if (HallId is not null)
+    <button class="setup more @(_more ? "on" : "")" @onclick="() => _more = !_more" title="Einrichten und Werkzeuge">⋯</button>
+    @if (_more && _started)
+    {
+        <button class="setup" @onclick="RestartAsync" title="Zurück zum Anfang: Halle und Liga neu wählen">↺ Neu wählen</button>
+    }
+    @if (_more && HallId is not null)
     {
         <button class="setup @(_setup ? "on" : "")" @onclick="() => _setup = !_setup" title="Spieltag und Spielkonfiguration">⚙ Spiel</button>
-    }
-    @if (_started)
-    {
-    @if (Decks.Count > 1)
-    {
-        <select class="pick" @bind="_deckId" title="Deck">
-            @foreach (var deck in Decks)
-            {
-                <option value="@deck.Id">@deck.Name</option>
-            }
-        </select>
-    }
     }
     <button class="panic" @onclick="@(() => ControlAsync("stop"))">Stopp</button>
 </header>
 
-<p class="tw-warning">
-    Die Musik der Tasten hier läuft in diesem Browser, rechts siehst du eine Vorschau von Livestream und LED-Wand.
-    Ist in der Halle ein Agent verbunden, zeigen die Streamdecks nach dem Start dieselbe Belegung und steuern vMix und LED echt.
-</p>
+@if (_more)
+{
+    <p class="tw-warning">
+        Die Musik der Tasten hier läuft in diesem Browser, rechts siehst du eine Vorschau von Livestream und LED-Wand.
+        Ist in der Halle ein Agent verbunden, zeigen die Streamdecks nach dem Start dieselbe Belegung und steuern vMix und LED echt.
+    </p>
+}
 
 @if (!_started)
 {
@@ -289,6 +286,7 @@ else
 
     private IReadOnlyList<HallRow> _halls = [];
     private bool _setup;
+    private bool _more;
 
     private IReadOnlyList<HallRow> Choosable =>
         _halls.Where(h => !h.Hidden).OrderBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
