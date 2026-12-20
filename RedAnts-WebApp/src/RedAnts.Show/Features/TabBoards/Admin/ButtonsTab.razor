@@ -3,6 +3,7 @@
 @inject GetMusic.Handler MusicQuery
 @inject GetShowSetup.Handler SetupQuery
 @inject RedAnts.Show.Features.LedMedia.GetLedMedia.Handler MediaQuery
+@inject RedAnts.Show.Features.Animations.GetAnimationTemplates.Handler AnimationQuery
 
 <section class="sa-card">
     <h2>Buttons <StatusLine Text="@Status" IsError="@StatusIsError" /></h2>
@@ -115,7 +116,7 @@
 
                 <h4>Aktion</h4>
                 <ButtonActionFields Action="current.Action" ActionChanged="a => Change(b => b with { Action = a })"
-                                    Music="_music" Titles="_titles" Led="_led" Media="_media" />
+                                    Music="_music" Titles="_titles" Led="_led" Media="_media" Animations="_animations" />
 
                 <h4>Ligen</h4>
                 @if (Board.Leagues.Count == 0)
@@ -171,7 +172,7 @@
                                 @if (variant is not null)
                                 {
                                     <ButtonActionFields Action="variant" ActionChanged="a => SetVariant(leagueId, a)"
-                                                        Music="_music" Titles="_titles" Led="_led" Media="_media" />
+                                                        Music="_music" Titles="_titles" Led="_led" Media="_media" Animations="_animations" />
                                 }
                                 else
                                 {
@@ -226,6 +227,7 @@
     private IReadOnlyList<OverlayTitle> _titles = [];
     private IReadOnlyList<LedTemplate> _led = [];
     private IReadOnlyList<LedMedium> _media = [];
+    private IReadOnlyList<AnimationClip> _animations = [];
     private List<BoardButton> _buttons = [];
     private string? _selectedId;
     private string _search = "";
@@ -244,6 +246,7 @@
         _titles = setup.Titles;
         _led = setup.Led;
         _media = (await MediaQuery.HandleAsync(new RedAnts.Show.Features.LedMedia.GetLedMedia.Query())).Library.Items;
+        _animations = (await AnimationQuery.HandleAsync(new RedAnts.Show.Features.Animations.GetAnimationTemplates.Query())).Clips.Where(clip => clip.Team).ToList();
         await base.OnInitializedAsync();
     }
 

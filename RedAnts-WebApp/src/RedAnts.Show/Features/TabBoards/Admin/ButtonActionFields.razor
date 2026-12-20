@@ -173,6 +173,7 @@
     [Parameter] public IReadOnlyList<OverlayTitle> Titles { get; set; } = [];
     [Parameter] public IReadOnlyList<LedTemplate> Led { get; set; } = [];
     [Parameter] public IReadOnlyList<LedMedium> Media { get; set; } = [];
+    [Parameter] public IReadOnlyList<AnimationClip> Animations { get; set; } = [];
 
     private Task Set(Func<ButtonAction, ButtonAction> change) => ActionChanged.InvokeAsync(change(Action));
 
@@ -231,8 +232,13 @@
     private IReadOnlyList<(string Value, string Label)> LedChoices(string? current) =>
         Choices(Led.Select(led => ("led:" + led.Event, $"{led.Event} · {Playlist(led.Command)}")), current);
 
+    // Hochgeladene Dateien und eigene Vorlagen ohne Spielerin stehen hier nebeneinander: für
+    // die Taste ist beides dasselbe, nämlich ein Bild, das bis zur nächsten LED-Aktion steht.
     private IReadOnlyList<(string Value, string Label)> MediaChoices(string? current) =>
-        Choices(Media.Select(m => (KeyActions.MediumPrefix + m.Id, $"{m.Name} · {LedMediaKinds.Label(m.Kind)}")), current);
+        Choices(
+            Media.Select(m => (KeyActions.MediumPrefix + m.Id, $"{m.Name} · {LedMediaKinds.Label(m.Kind)}"))
+                .Concat(Animations.Select(clip => (KeyActions.ClipPrefix + clip.Id, $"{clip.Label} · Vorlage"))),
+            current);
 
     private static IReadOnlyList<(string Value, string Label)> Choices(IEnumerable<(string Value, string Label)> known, string? current)
     {
