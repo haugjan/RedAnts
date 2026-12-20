@@ -16,6 +16,9 @@ public class AnimationPreviewJobTests
             Task.FromResult<IReadOnlyDictionary<string, string>>(keys.ToDictionary(key => key, key => "/media/" + key + ".png"));
     }
 
+    // Ein Clip, der eine Spielerin zeigt, nennt ihre Elemente; daran erkennt ihn das Backoffice.
+    private const string Player = "<animation><photo></photo><name></name><number></number></animation>";
+
     private sealed class Templates : IAnimationTemplateRepository, IAnimationTemplateDefaults
     {
         public Task<AnimationTemplateSet> GetAsync() => Task.FromResult(AnimationTemplateSet.Empty);
@@ -23,9 +26,9 @@ public class AnimationPreviewJobTests
         public IReadOnlyList<AnimationTemplate> All() =>
         [
             new("runtime.js", "x"),
-            new("tor.html", "<title>Tor</title><meta name=\"side\" content=\"home\">"),
-            new("assist.html", "<title>Assist</title>"),
-            new("strafe-gast.html", "<title>Strafe Gast</title><meta name=\"side\" content=\"away\"><meta name=\"penalty\" content=\"yes\">"),
+            new("tor.html", "<title>Tor</title><meta name=\"side\" content=\"home\">" + Player),
+            new("assist.html", "<title>Assist</title>" + Player),
+            new("strafe-gast.html", "<title>Strafe Gast</title><meta name=\"side\" content=\"away\"><meta name=\"penalty\" content=\"yes\">" + Player),
             new("eigentor.html", "<title>Eigentor</title><animation side=\"home\"><reveal as=\"ownGoal\"></reveal></animation>"),
         ];
     }

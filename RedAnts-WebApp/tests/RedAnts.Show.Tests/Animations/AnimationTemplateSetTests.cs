@@ -105,7 +105,6 @@ public class AnimationTemplateSetTests
         Assert.Equal(("strafe-gast", "Strafe Gast", "Tafel & Powerplay"), (clip.Id, clip.Label, clip.Description));
         Assert.False(clip.Home);
         Assert.True(clip.Penalty);
-        Assert.False(clip.Team);
         Assert.Equal("strafe-gast.html", clip.File);
     }
 
@@ -117,7 +116,6 @@ public class AnimationTemplateSetTests
         Assert.Equal(("jubel", "jubel", ""), (clip.Id, clip.Label, clip.Description));
         Assert.True(clip.Home);
         Assert.False(clip.Penalty);
-        Assert.False(clip.Team);
     }
 
     [Theory]
@@ -138,9 +136,13 @@ public class AnimationTemplateSetTests
     }
 
     [Fact]
-    public void A_file_that_lists_no_elements_at_all_counts_as_a_player_clip()
+    public void A_self_contained_page_shows_no_player_and_stands_on_its_own()
     {
-        Assert.False(AnimationClip.Parse(new AnimationTemplate("tor.html", "<title>Tor</title>")).Team);
+        var advert = AnimationClip.Parse(new AnimationTemplate("gastro.html",
+            "<title>Gastro</title><body><h1>Bratwurst</h1><script>window.clip={ready:true,duration:8000}</script></body>"));
+
+        Assert.True(advert.Team);
+        Assert.Equal("Gastro", advert.Label);
     }
 
     [Fact]

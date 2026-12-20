@@ -136,13 +136,11 @@ public sealed partial record AnimationClip(string Id, string Label, string Descr
 
     static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");
 
-    // A clip that places no photo, no name and no number speaks for the club, not for a person.
-    // The markup already says so, so nobody has to keep a second note about it in step. A file
-    // that lists no elements at all says nothing either way, and a player is the usual case.
-    static bool NamesNoPlayer(string content) => Root().IsMatch(content) && !PlayerElement().IsMatch(content);
-
-    [GeneratedRegex("<animation[\\s>]", RegexOptions.IgnoreCase)]
-    private static partial Regex Root();
+    // A clip that places no photo, no name and no number speaks for the club, not for a person,
+    // and can therefore go on the wall on its own. The markup already says so, so nobody has to
+    // keep a second note about it in step. This also covers a self-contained page such as an
+    // advert, which brings its own picture and asks the pipeline for nothing.
+    static bool NamesNoPlayer(string content) => !PlayerElement().IsMatch(content);
 
     [GeneratedRegex("<(photo|name|number)[\\s/>]", RegexOptions.IgnoreCase)]
     private static partial Regex PlayerElement();
