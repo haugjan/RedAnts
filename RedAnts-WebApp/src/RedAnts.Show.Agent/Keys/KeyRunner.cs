@@ -13,7 +13,8 @@ public sealed class KeyRunner(
     SednaLink led,
     ILogger<KeyRunner> log,
     LedAnimator? animator = null,
-    ClipCatalog? clips = null)
+    ClipCatalog? clips = null,
+    LedBand? band = null)
 {
     public const string TitlePrefix = "title:";
     public const string LedPrefix = "led:";
@@ -251,6 +252,34 @@ public sealed class KeyRunner(
     }
 
     // A picture or clip from the LED media: it stays on the wall until the next LED action or a reset.
+    // The band is the hall's second surface: a picture stays on it until something replaces it,
+    // and a step without a target takes the signal away so the hall's own loop returns.
+    async Task BandAsync(string? target, CancellationToken stop)
+    {
+        if (band is null) return;
+        var id = target is { Length: > 0 } t && t.StartsWith(KeyActions.MediumPrefix, StringComparison.OrdinalIgnoreCase)
+            ? t[KeyActions.MediumPrefix.Length..]
+            : target ?? "";
+        if (id.Length == 0)
+        {
+            await band.ClearAsync();
+            return;
+        }
+        if (payload.MediumOf(id) is not { } medium)
+        {
+            Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
+            return;
+        }
+        try
+        {
+            await band.ShowAsync(medium, stop);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"«{medium.Name}» ging nicht auf die Bande: {e.Message}");
+        }
+    }
+
     // A clip that places no player, named directly by a step instead of by a game event.
     async Task AnimationAsync(string id, KeyContext ctx, CancellationToken stop)
     {
@@ -460,6 +489,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedMedium:
                 await MediumAsync(step.Target, ctx, stop);
+                break;
+            case KeyActions.LedBand:
+                await BandAsync(step.Target, stop);
                 break;
             case KeyActions.LedLoop:
                 await LoopAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);

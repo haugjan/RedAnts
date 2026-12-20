@@ -46,7 +46,20 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
 
     static bool IsClipFile(string path) => Path.GetExtension(path).Equals(".html", StringComparison.OrdinalIgnoreCase);
 
+    // The sync writes into the very folder this reads, so a file can vanish or be held open
+    // between the listing and the read. That is a moment, not a fault: try again.
     public static string VersionOf(string folder, string? clip = null)
+    {
+        for (var attempt = 3; ; attempt--)
+        {
+            try { return Hashed(folder, clip); }
+            catch (IOException) when (attempt > 1) { }
+            catch (UnauthorizedAccessException) when (attempt > 1) { }
+            Thread.Sleep(50);
+        }
+    }
+
+    static string Hashed(string folder, string? clip)
     {
         var text = new StringBuilder();
         foreach (var file in Directory.GetFiles(folder, "*.*", SearchOption.TopDirectoryOnly)

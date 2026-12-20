@@ -34,6 +34,7 @@ public static class KeyActions
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
     public const string LedMedium = "led.medium";
+    public const string LedBand = "led.bande";
     public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 

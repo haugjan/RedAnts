@@ -126,6 +126,7 @@ public static class KeyActions
     public const string LedStart = "led.start";
     public const string LedStop = "led.stopp";
     public const string LedMedium = "led.medium";
+    public const string LedBand = "led.bande";
     public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 
@@ -417,6 +418,8 @@ public sealed record LedMediumPayload(string Id, string Name, string Kind, strin
     public bool IsClip => Kind == Clip;
 
     public bool IsHtml => Kind == Html;
+
+    public bool IsPicture => !IsClip && !IsHtml;
 }
 
 public sealed record TabChoice(string Id, string Name);

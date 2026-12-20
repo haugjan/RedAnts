@@ -5,7 +5,7 @@ using RedAnts.Show.Agent.Cloud;
 namespace RedAnts.Show.Agent;
 
 public sealed record AgentConfig(string CloudUrl = "", string HallId = "", string Key = "", int DeckPort = 5150, string Bind = "localhost", string BoardPassword = "", string CloudPassword = "", string HallName = "", int ClockPort = 80,
-    string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "")
+    string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "", string NdiBandSource = AgentConfig.DefaultNdiBandSource)
 {
     public const string DefaultCloud = "https://show.redants.ch";
 
@@ -15,6 +15,9 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
 
     public const string DefaultNdiSource = "vMix - Output 1";
 
+    // The wall and the band are two sources, so the hall can place them separately.
+    public const string DefaultNdiBandSource = "vMix - Output 2";
+
     public const int DefaultAnimationHold = 0;
 
     public const string BuildMissing = "fehlende";
@@ -22,6 +25,8 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
     public const string BuildAll = "alle";
 
     public string NdiName => $"{NdiMachine} ({NdiSource})";
+
+    public string NdiBandName => $"{NdiMachine} ({NdiBandSource})";
 
     public string LocalBase => $"http://{(Host is "0.0.0.0" or "*" or "+" or "::" ? "localhost" : Host)}:{DeckPort}";
 
