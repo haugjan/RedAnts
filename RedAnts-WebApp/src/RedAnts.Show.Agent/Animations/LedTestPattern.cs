@@ -35,7 +35,7 @@ internal static class LedTestPattern
     {
         var test = wanted.Sane();
         using var content = Content(test);
-        return test.Band ? Packed(content, LedTest.Slices) : OnSignal(test, content);
+        return test.Band ? Packed(content, test.Slices) : OnSignal(test, content);
     }
 
     static SKBitmap Blank(int width, int height)

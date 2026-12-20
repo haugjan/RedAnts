@@ -39,6 +39,17 @@ public class LedTestPatternTests
         Assert.Equal((256, 256), (picture.Width, picture.Height));
     }
 
+    [Theory]
+    // Dreifachturnhalle: vier Segmente zu 2304 × 192. AXA Arena: sechs zu 960 × 90.
+    [InlineData(9216, 192, 4, 2304, 768)]
+    [InlineData(5760, 90, 6, 960, 540)]
+    public void A_hall_decides_how_many_strips_its_band_travels_in(int width, int height, int slices, int sentWidth, int sentHeight)
+    {
+        using var picture = LedTestPattern.Bitmap(new LedTest(ContentWidth: width, ContentHeight: height, Band: true, Slices: slices));
+
+        Assert.Equal((sentWidth, sentHeight), (picture.Width, picture.Height));
+    }
+
     [Fact]
     public void A_band_width_that_does_not_divide_is_trimmed_to_whole_strips()
     {

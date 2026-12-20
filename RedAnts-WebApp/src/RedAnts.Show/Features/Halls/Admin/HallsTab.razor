@@ -177,7 +177,22 @@
                     <p class="sa-hint">
                         Jede Halle kann eine andere Auflösung haben. Breite × Höhe ist das Bild, das der Agent für die
                         Animationen rendert; die Signalhöhe ist die Gesamthöhe, auf die er es für NDI auffüllt, falls
-                        die Wand selbst mehr Zeilen erwartet, als sie vom Inhalt zeigt (WIN4: 1920 × 996, Signal 1080).
+                        die Wand selbst mehr Zeilen erwartet, als sie vom Inhalt zeigt. Ausgemessen wird das mit dem
+                        Testbild des Agenten unter <code>/kalibrierung</code>.
+                    </p>
+
+                    <h3>LED-Bande</h3>
+                    <div class="sa-form">
+                        <label>Breite eines Segments (Pixel) <input class="sa-input" type="number" @bind="_bandWidth" @bind:after="Touch" /></label>
+                        <label>Höhe eines Segments (Pixel) <input class="sa-input" type="number" @bind="_bandHeight" @bind:after="Touch" /></label>
+                        <label>Anzahl Segmente <input class="sa-input" type="number" @bind="_bandStrips" @bind:after="Touch" /></label>
+                    </div>
+                    <p class="sa-hint">
+                        Die Bande ist ein langer Streifen, der in Segmenten übereinandergestapelt gesendet wird; die
+                        Hallenanlage legt sie wieder nebeneinander. Ausgerollt ist sie
+                        <strong>@(_bandWidth * _bandStrips) × @_bandHeight</strong>, gesendet wird
+                        <strong>@_bandWidth × @(_bandHeight * _bandStrips)</strong>.
+                        Dreifachturnhalle: 2304 × 192, vier Segmente. AXA Arena: 960 × 90, sechs Segmente.
                     </p>
                 }
                 @if (_light)
@@ -209,6 +224,7 @@
     private string _name = "", _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
     private int _teamId, _season, _vmixPort, _sednaPort, _clockPort, _periodMinutes;
     private int _ledWidth = 1920, _ledHeight = 996, _ledSignalHeight = 1080;
+    private int _bandWidth = 2304, _bandHeight = 192, _bandStrips = 4;
     private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden, _animations;
     private string _breakSound = "";
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
@@ -243,6 +259,9 @@
         _ledWidth = Hall.Devices.LedWidth;
         _ledHeight = Hall.Devices.LedHeight;
         _ledSignalHeight = Hall.Devices.LedSignalHeight;
+        _bandWidth = Hall.Devices.BandWidth;
+        _bandHeight = Hall.Devices.BandHeight;
+        _bandStrips = Hall.Devices.BandStrips;
         _clockType = Hall.Devices.ClockType;
         _clockPort = Hall.Devices.ClockPort;
         _clockSource = Hall.Devices.ClockSource;
@@ -300,6 +319,9 @@
             LedWidth = _ledWidth,
             LedHeight = _ledHeight,
             LedSignalHeight = _ledSignalHeight,
+            BandWidth = _bandWidth,
+            BandHeight = _bandHeight,
+            BandStrips = _bandStrips,
         })
         .Offer(new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players))
         .UseScreen(_screen) with

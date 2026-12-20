@@ -16,7 +16,18 @@ public sealed record HallDevices(
     int PeriodMinutes = 20,
     int LedWidth = 1920,
     int LedHeight = 996,
-    int LedSignalHeight = 1080);
+    int LedSignalHeight = 1080,
+    int BandWidth = 2304,
+    int BandHeight = 192,
+    int BandStrips = 4)
+{
+    // The band is one long strip that travels as a stack: its segments lie on top of each other
+    // and the hall's system lays them side by side again. Dreifachturnhalle: four of 2304 × 192,
+    // AXA Arena: six of 960 × 90.
+    public int BandLength => BandWidth * BandStrips;
+
+    public int BandSignalHeight => BandHeight * BandStrips;
+}
 
 public sealed record HallCapabilities(
     bool Sound = true,

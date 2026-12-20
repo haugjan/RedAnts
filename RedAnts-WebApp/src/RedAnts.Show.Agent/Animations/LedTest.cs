@@ -12,40 +12,43 @@ public sealed record LedTest(
     int Top = 0,
     bool Band = false,
     string Machine = "",
-    string Source = "")
+    string Source = "",
+    int Slices = 4)
 {
-    // The band arrives as one near square picture that the sedna cuts into this many strips
-    // and lays side by side again.
-    public const int Slices = 4;
+    // The band travels as one picture that the hall's system cuts into this many strips and lays
+    // side by side again. The Dreifachturnhalle uses four of 2304 × 192, the AXA Arena six of
+    // 960 × 90, so the count belongs to the hall, not to the code.
+    public const int MostSlices = 16;
 
     public const int Smallest = 16;
-    public const int Largest = 8192;
+    public const int Largest = 16384;
 
     public static readonly LedTest Wall = new();
 
-    public static readonly LedTest Strip = new(ContentWidth: 1024, ContentHeight: 64, Band: true);
+    public static readonly LedTest Strip = new(ContentWidth: 9216, ContentHeight: 192, Band: true);
 
     public int SentWidth => Band ? ContentWidth / Slices : SignalWidth;
 
     public int SentHeight => Band ? ContentHeight * Slices : SignalHeight;
 
     public string Describe => Band
-        ? $"Bande {ContentWidth} × {ContentHeight}, gesendet als {SentWidth} × {SentHeight}"
+        ? $"Bande {ContentWidth} × {ContentHeight} in {Slices} Streifen, gesendet als {SentWidth} × {SentHeight}"
         : $"Signal {SignalWidth} × {SignalHeight}, Inhalt {ContentWidth} × {ContentHeight} ab {Left}, {Top}";
 
     // Keeps a hand typed number from asking for a picture that cannot be drawn.
     public LedTest Sane()
     {
+        var slices = Math.Clamp(Slices, 1, MostSlices);
         var content = new LedTest(
             Math.Clamp(SignalWidth, Smallest, Largest),
             Math.Clamp(SignalHeight, Smallest, Largest),
             Math.Clamp(ContentWidth, Smallest, Largest),
             Math.Clamp(ContentHeight, Smallest, Largest),
-            Left, Top, Band, Machine.Trim(), Source.Trim());
+            Left, Top, Band, Machine.Trim(), Source.Trim(), slices);
         if (content.Band)
             return content with
             {
-                ContentWidth = Math.Max(Slices * Smallest, content.ContentWidth / Slices * Slices),
+                ContentWidth = Math.Max(slices * Smallest, content.ContentWidth / slices * slices),
                 Left = 0,
                 Top = 0,
             };

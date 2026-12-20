@@ -174,11 +174,11 @@ app.MapPost("/animation/build", (string? mode) =>
 });
 
 // The same picture the wall gets, so the page beside the hall shows what is being sent.
-app.MapGet("/kalibrierung/bild", (int? sw, int? sh, int? cw, int? ch, int? x, int? y, bool? band) =>
+app.MapGet("/kalibrierung/bild", (int? sw, int? sh, int? cw, int? ch, int? x, int? y, bool? band, int? n) =>
     Results.Bytes(LedTestPattern.Png(new LedTest(
         sw ?? LedTest.Wall.SignalWidth, sh ?? LedTest.Wall.SignalHeight,
         cw ?? LedTest.Wall.ContentWidth, ch ?? LedTest.Wall.ContentHeight,
-        x ?? 0, y ?? 0, band ?? false)), "image/png"));
+        x ?? 0, y ?? 0, band ?? false, Slices: n ?? LedTest.Wall.Slices)), "image/png"));
 
 app.MapClipPreview();
 
