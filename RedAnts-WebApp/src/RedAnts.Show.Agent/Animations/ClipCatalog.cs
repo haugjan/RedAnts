@@ -25,7 +25,18 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
                 foreach (var clip in ClipKinds.ForTeam(home))
                     jobs.Add(TeamJob(side, home, team, clip));
         }
+        jobs.AddRange(payload.Standalone.Select(clip => Standalone(clip.Id)).OfType<ClipJob>());
         return jobs;
+    }
+
+    // A clip that places no player, such as «Make some Noise»: it belongs to no side and to no
+    // person, so a sequence can show it the way it shows a medium.
+    public ClipJob? Standalone(string id)
+    {
+        if (id is not { Length: > 0 }) return null;
+        if (!payload.Standalone.Any(clip => clip.Id.Equals(id, StringComparison.OrdinalIgnoreCase))) return null;
+        var own = payload.Game.OwnSide(payload.Hall.TeamId);
+        return TeamJob(own, true, payload.Game.Side(own), id.ToLowerInvariant());
     }
 
     public ClipJob? For(string side, Player player, string occasion, string penalty)

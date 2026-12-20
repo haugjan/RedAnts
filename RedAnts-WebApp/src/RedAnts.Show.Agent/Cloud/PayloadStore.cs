@@ -27,6 +27,8 @@ public sealed class PayloadStore(ILogger<PayloadStore> log)
 
     public IReadOnlyList<LedMediumPayload> Media => Current.Media ?? [];
 
+    public IReadOnlyList<StandaloneClipPayload> Standalone => Current.Animations ?? [];
+
     public LedMediumPayload? MediumOf(string? id) =>
         id is { Length: > 0 } ? Media.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) : null;
 

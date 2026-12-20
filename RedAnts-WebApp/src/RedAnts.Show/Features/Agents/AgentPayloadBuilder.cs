@@ -37,11 +37,14 @@ public sealed class AgentPayloadBuilder(
             LedTemplates = show.Led,
             Decks = hall.DecksShown(board.Decks).Select(BoardCompiler.Waiting).ToList(),
         };
-        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(hall, board, game), await RosterAsync(), await MediaAsync(), await AnimationVersionAsync());
+        var animations = (await animationTemplates.GetAsync()).Effective(animationDefaults.All());
+        return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(hall, board, game),
+            await RosterAsync(), await MediaAsync(), AnimationTemplateVersion.Of(animations), Standalone(animations));
     }
 
-    private async Task<string> AnimationVersionAsync() =>
-        AnimationTemplateVersion.Of((await animationTemplates.GetAsync()).Effective(animationDefaults.All()));
+    // A clip that places no player stands on its own, so a sequence may show it like a medium.
+    private static IReadOnlyList<StandaloneClipPayload> Standalone(IReadOnlyList<AnimationTemplate> animations) =>
+        AnimationClips.From(animations).Where(clip => clip.Team).Select(clip => new StandaloneClipPayload(clip.Id, clip.Label)).ToList();
 
     private async Task<IReadOnlyList<LedMediumPayload>> MediaAsync()
     {

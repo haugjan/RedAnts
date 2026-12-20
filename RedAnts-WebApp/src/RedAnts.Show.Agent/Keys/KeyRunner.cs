@@ -12,7 +12,8 @@ public sealed class KeyRunner(
     VmixLink vmix,
     SednaLink led,
     ILogger<KeyRunner> log,
-    LedAnimator? animator = null)
+    LedAnimator? animator = null,
+    ClipCatalog? clips = null)
 {
     public const string TitlePrefix = "title:";
     public const string LedPrefix = "led:";
@@ -250,9 +251,41 @@ public sealed class KeyRunner(
     }
 
     // A picture or clip from the LED media: it stays on the wall until the next LED action or a reset.
+    // A clip that places no player, named directly by a step instead of by a game event.
+    async Task AnimationAsync(string id, KeyContext ctx, CancellationToken stop)
+    {
+        if (clips?.Standalone(id) is not { } job)
+        {
+            Fail($"Die Animation «{id}» gibt es nicht oder sie braucht eine Spielerin");
+            return;
+        }
+        if (animator is null)
+        {
+            Fail("Animationen brauchen die NDI-Ausgabe des Agenten");
+            return;
+        }
+        try
+        {
+            await animator.ShowAnimationAsync(job, screen => LedAsync(screen, ctx, stop), stop);
+        }
+        catch (LedSwitchException e)
+        {
+            Fail($"«{id}» läuft, aber die Wand blieb auf ihrer Playlist: {e.Message}");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"«{id}» ging nicht an die LED-Wand: {e.Message}");
+        }
+    }
+
     async Task MediumAsync(string? target, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
+        if (target is { Length: > 0 } named && named.StartsWith(KeyActions.ClipPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            await AnimationAsync(named[KeyActions.ClipPrefix.Length..], ctx, stop);
+            return;
+        }
         var id = target is { Length: > 0 } t && t.StartsWith(KeyActions.MediumPrefix, StringComparison.OrdinalIgnoreCase)
             ? t[KeyActions.MediumPrefix.Length..]
             : target ?? "";

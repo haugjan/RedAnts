@@ -130,6 +130,7 @@ public static class KeyActions
     public const string Wait = "warten";
 
     public const string MediumPrefix = "medium:";
+    public const string ClipPrefix = "vorlage:";
     public const string LoopPrefix = "schleife:";
 
     public const int LoopHoldMs = 10000;
@@ -401,7 +402,12 @@ public sealed record AgentPayload(
     TabBoardPayload? Tabs = null,
     RosterPayload? Roster = null,
     IReadOnlyList<LedMediumPayload>? Media = null,
-    string? AnimationTemplates = null);
+    string? AnimationTemplates = null,
+    IReadOnlyList<StandaloneClipPayload>? Animations = null);
+
+// A clip that places no player: it can go on the wall on its own, like a medium, and the
+// backoffice offers it wherever an LED medium can be chosen.
+public sealed record StandaloneClipPayload(string Id, string Label);
 
 public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
 {

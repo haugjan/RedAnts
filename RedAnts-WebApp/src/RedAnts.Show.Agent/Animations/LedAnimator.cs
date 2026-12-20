@@ -162,29 +162,61 @@ public sealed class LedAnimator(
     // once and keeps its last frame. Neither returns to the game screen on its own.
     public async Task ShowMediumAsync(LedMediumPayload medium, Func<string, Task> showScreen, CancellationToken stop)
     {
-        if (!Enabled || _output is not { } output)
-            throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
-        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
-            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+        var output = Ready();
         var file = medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop);
         CancelReturn();
         if (medium.IsClip || medium.IsHtml)
         {
-            await output.PrepareAsync(file, stop);
-            OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
-            var fault = await SwitchedAsync(showScreen);
-            _ = Task.Run(async () =>
-            {
-                try { await output.PlayAsync(file, CancellationToken.None); }
-                catch (Exception e) { log.LogWarning("Clip {Name} brach ab: {Message}", medium.Name, e.Message); }
-            });
-            if (fault is not null) throw new LedSwitchException(fault);
+            await PlayAndHoldAsync(output, file, medium.Name, showScreen, stop);
             return;
         }
         var devices = payload.Hall.Devices;
         output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), stop));
         OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
         if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
+    }
+
+    // A clip without a player, shown from a step the way a medium is: it plays once, keeps its
+    // last frame and waits for the next LED action instead of returning to the game screen.
+    public async Task ShowAnimationAsync(ClipJob job, Func<string, Task> showScreen, CancellationToken stop)
+    {
+        var output = Ready();
+        CancelReturn();
+        if (!library.Has(job))
+        {
+            // Not rendered yet: the end picture goes up at once and the clip is caught up after.
+            var still = await builder.QuickStillAsync(job, stop)
+                        ?? throw new InvalidOperationException($"die Animation «{job.Clip}» liess sich nicht rendern");
+            output.ShowStill(still);
+            OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
+            builder.Rush(job);
+            if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
+            return;
+        }
+        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop);
+    }
+
+    NdiOutput Ready()
+    {
+        if (!Enabled || _output is not { } output)
+            throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
+        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
+            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+        return output;
+    }
+
+    // Plays a file once and leaves its last frame standing until the next LED action.
+    async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop)
+    {
+        await output.PrepareAsync(file, stop);
+        OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
+        var fault = await SwitchedAsync(showScreen);
+        _ = Task.Run(async () =>
+        {
+            try { await output.PlayAsync(file, CancellationToken.None); }
+            catch (Exception e) { log.LogWarning("{Label} brach ab: {Message}", label, e.Message); }
+        });
+        if (fault is not null) throw new LedSwitchException(fault);
     }
 
     // Switches the wall to the agent's own source and keeps a refusal instead of throwing it:
@@ -206,10 +238,7 @@ public sealed class LedAnimator(
     // the key press, so it hangs on its own token instead of the one the key run carries.
     public async Task ShowLoopAsync(IReadOnlyList<LedMediumPayload> wanted, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
     {
-        if (!Enabled || _output is not { } output)
-            throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
-        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
-            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+        var output = Ready();
         if (wanted.Count == 0) throw new InvalidOperationException("die Abfolge enthält kein Medium");
         var items = new List<(LedMediumPayload Medium, string File)>();
         foreach (var medium in wanted)

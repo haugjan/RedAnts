@@ -39,6 +39,7 @@ public static class KeyActions
 
     // Target of LedMedium: this prefix and the medium's id.
     public const string MediumPrefix = "medium:";
+    public const string ClipPrefix = "vorlage:";
 
     // Target of LedLoop: this prefix and the ids of the media it cycles, separated by commas.
     public const string LoopPrefix = "schleife:";
