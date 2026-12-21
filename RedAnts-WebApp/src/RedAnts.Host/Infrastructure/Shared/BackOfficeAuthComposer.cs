@@ -61,6 +61,13 @@ public sealed class BackOfficeAuthComposer : IComposer
                     context.Response.Redirect(BackOfficeLoginController.PathFor(target));
                     return Task.CompletedTask;
                 };
+
+                var signingIn = options.Events.OnSigningIn;
+                options.Events.OnSigningIn = async context =>
+                {
+                    await signingIn(context);
+                    context.Properties.IsPersistent = true;
+                };
             });
 
         builder.AddBackOfficeExternalLogins(logins =>
