@@ -644,7 +644,7 @@ app.UseSession();
 app.MapBlazorHub();
 app.MapShow();
 
-app.UseUmbraco()
+app.UseBackOfficeSilentSignIn().UseUmbraco()
     .WithMiddleware(u =>
     {
         u.UseBackOffice();
