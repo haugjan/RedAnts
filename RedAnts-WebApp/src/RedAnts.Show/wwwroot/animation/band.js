@@ -15,7 +15,8 @@
    das von einer Seite zur anderen wandert, kann es nicht geben.
 
    Die Masse kommen vom Agenten als bw (Breite eines Segments), bh (Höhe) und
-   bn (Anzahl). Ohne Angabe gilt Stratos.
+   bn (Anzahl), entweder in der Adresszeile oder, wo es keine gibt, als
+   window.__band = { bw, bh, bn }. Ohne Angabe gilt Stratos.
 
    Bausteine, Zeiten in Millisekunden ab Start:
      S.len                    Länge des gedachten Streifens, also einer Seite
@@ -65,9 +66,13 @@ async function go(def) {
   const id = params.get('job') || window.__job || '';
   const job = await (await fetch('job/' + encodeURIComponent(id), { cache: 'no-store' })).json().catch(() => ({}));
 
-  const bw = Number(params.get('bw') || 2304);
-  const bh = Number(params.get('bh') || 192);
-  const bn = Number(params.get('bn') || 4);
+  // Die Masse kommen normalerweise aus der Adresszeile. Eine Seite, die über
+  // srcdoc eingesetzt ist (die Vorschau im Backoffice, die Vorschau als eine
+  // einzige Datei), hat keine; sie reicht window.__band herein.
+  const opt = window.__band || {};
+  const bw = Number(params.get('bw') || opt.bw || 2304);
+  const bh = Number(params.get('bh') || opt.bh || 192);
+  const bn = Number(params.get('bn') || opt.bn || 4);
   // Der gedachte Streifen ist immer 192 hoch; der Massstab bringt ihn auf die Bande.
   // Gestaltet wird eine Seite, nicht beide: links und rechts der Wand hängt dieselbe
   // Bande und zeigt dasselbe, darum ist der Streifen halb so lang wie alle Segmente

@@ -51,3 +51,15 @@ Die Bandenvorschau rollt die Seite ab: band.js gestaltet immer eine Seite, also 
 1. **Welche der fünf.** Danach fliegen die anderen vier raus, damit die Liste im Backoffice nicht zuwächst.
 2. **Die Schriftlage.** Die Vereinsvorlagen setzen «Tooor!» aufrecht und gemischt, die bisherige Engine kursiv und in Versalien. Die fünf Varianten folgen den Vorlagen, also aufrecht. Die bestehenden Clips (`tor.html`, `assist.html`, …) stehen noch auf kursiv und Versalien.
 3. **Mit oder ohne Spielerin.** Die fünf hier sind alle ohne: sie laufen im Moment des Treffers, bevor jemand weiss, wer getroffen hat, und werden einmal pro Halle gerendert statt einmal pro Spielerin. Der Clip mit der Spielerin ist weiterhin `tor.html` und kommt danach.
+
+## Eine Datei zum Öffnen
+
+```
+python RedAnts-WebApp/docs/animation/vorschau-bauen.py [zieldatei.html]
+```
+
+Das baut aus dem Ordner `wwwroot/animation` **eine** HTML-Datei von rund 0,5 MB, die sich per Doppelklick öffnen lässt. Sie braucht keinen Server und lädt nichts nach: Schriften stecken als data-URI darin, ebenso die gemeinsamen js- und css-Dateien, die zehn Vorlagen und ein Beispieljob mit einem freigestellten Portrait.
+
+Jede Fläche läuft in einem iframe mit `srcdoc`. Die Vorlage wird dafür unverändert übernommen, nur ihre Verweise auf `fonts.css`, `animation.css` und die Skripte werden durch deren Inhalt ersetzt, und statt des Jobs vom Server steht ein fester Job drin. Die Vorlagen bleiben damit die einzige Quelle: was in der Datei läuft, ist genau das, was der Agent rendert.
+
+Weil eine Seite in `srcdoc` keine Adresszeile hat, nimmt `band.js` die Bandenmasse auch als `window.__band = { bw, bh, bn }` entgegen. Das behebt denselben Mangel in der Backoffice-Vorschau, die ebenfalls `srcdoc` benutzt.
