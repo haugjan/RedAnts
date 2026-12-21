@@ -12,6 +12,7 @@ public sealed class LedAnimator(
     ClipBuilder builder,
     LedMediaFiles media,
     MediaClips pages,
+    LedBand band,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -90,6 +91,7 @@ public sealed class LedAnimator(
             log.LogWarning("Keine LED-Vorlage {Screen} für die NDI-Animation", LiveScreen);
             return false;
         }
+        await BandWithAsync(job.Clip, stop);
         return library.Has(job)
             ? await PlayClipAsync(output, job, showScreen, backToGame, stop)
             : await ShowStillAsync(output, job, showScreen, backToGame, stop);
@@ -165,6 +167,7 @@ public sealed class LedAnimator(
         var output = Ready();
         var file = medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop);
         CancelReturn();
+        await BandWithAsync(medium.Id, stop);
         if (medium.IsClip || medium.IsHtml)
         {
             await PlayAndHoldAsync(output, file, medium.Name, showScreen, stop);
@@ -182,6 +185,7 @@ public sealed class LedAnimator(
     {
         var output = Ready();
         CancelReturn();
+        await BandWithAsync(job.Clip, stop);
         if (!library.Has(job))
         {
             // Not rendered yet: the end picture goes up at once and the clip is caught up after.
@@ -194,6 +198,21 @@ public sealed class LedAnimator(
             return;
         }
         await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop);
+    }
+
+    // The band belongs to the wall: whatever goes up there takes its band along, and a wall
+    // content without one clears the band so the hall's own loop returns.
+    async Task BandWithAsync(string wall, CancellationToken stop)
+    {
+        try
+        {
+            if (payload.BandFor(wall) is { } companion) await band.ShowAsync(companion, stop);
+            else await band.ClearAsync();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning("Die Bande zu {Wall} kam nicht: {Message}", wall, e.Message);
+        }
     }
 
     NdiOutput Ready()

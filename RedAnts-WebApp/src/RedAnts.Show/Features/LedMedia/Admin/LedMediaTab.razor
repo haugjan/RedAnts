@@ -3,6 +3,7 @@
 @inject SaveLedMedia.Handler SaveMedia
 @inject UploadLedMedium.Handler Upload
 @inject ILogger<LedMediaTab> Log
+@inject RedAnts.Show.Features.Animations.GetAnimationTemplates.Handler AnimationQuery
 
 <section class="sa-card lm">
     <h2>LED-Medien <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
@@ -79,9 +80,52 @@
             }
         </div>
     }
+
+    <h3>Bande zur Wand</h3>
+    <p class="sa-hint">
+        Was die Bande zeigt, solange ein Inhalt auf der Wand läuft. Ohne Eintrag bleibt die Bande
+        beim eigenen Loop der Halle. Der Agent wechselt beides im selben Moment.
+    </p>
+    <table class="sa-table lm-pairs">
+        <thead><tr><th>Auf der Wand</th><th>Auf der Bande</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var pair in _pairs)
+            {
+                var row = pair;
+                <tr @key="row.Wall">
+                    <td>@WallName(row.Wall)</td>
+                    <td>@(_library.Find(row.Band)?.Name ?? row.Band)</td>
+                    <td><button class="sa-btn small danger" @onclick="() => DropPairAsync(row)">✕</button></td>
+                </tr>
+            }
+            <tr>
+                <td>
+                    <select class="sa-input" @bind="_newWall">
+                        <option value="">Inhalt wählen …</option>
+                        @foreach (var (value, label) in WallChoices)
+                        {
+                            <option value="@value">@label</option>
+                        }
+                    </select>
+                </td>
+                <td>
+                    <select class="sa-input" @bind="_newBand">
+                        <option value="">Bande wählen …</option>
+                        @foreach (var medium in _items.Where(m => m.Kind != LedMediaKinds.Html))
+                        {
+                            <option value="@medium.Id">@medium.Name</option>
+                        }
+                    </select>
+                </td>
+                <td><button class="sa-btn small" disabled="@(_newWall.Length == 0 || _newBand.Length == 0)" @onclick="AddPairAsync">Hinzufügen</button></td>
+            </tr>
+        </tbody>
+    </table>
 </section>
 
 <style>
+    .lm-pairs { width: 100%; margin-top: 8px; }
+    .lm-pairs td, .lm-pairs th { text-align: left; padding: 5px 8px; }
     .lm-add { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; flex-wrap: wrap; }
     .lm-add .sa-input { min-width: 280px; }
     .lm-add label.sa-btn { position: relative; overflow: hidden; cursor: pointer; }
@@ -98,6 +142,7 @@
 
 @code {
     private IReadOnlyList<LedMedium> _items = [];
+    private IReadOnlyList<AnimationClip> _clips = [];
     private LedMediaLibrary _library = LedMediaLibrary.Empty;
     private IReadOnlyDictionary<string, string> _urls = new Dictionary<string, string>();
     private string _newName = "";
@@ -118,7 +163,9 @@
         var result = await MediaQuery.HandleAsync(new GetLedMedia.Query());
         _library = result.Library;
         _items = _library.Items;
+        _pairs = _library.Combined;
         _urls = result.Urls;
+        _clips = (await AnimationQuery.HandleAsync(new RedAnts.Show.Features.Animations.GetAnimationTemplates.Query())).Clips;
     }
 
     private string? UrlOf(LedMedium medium) => _urls.TryGetValue(medium.File, out var url) ? url : null;
@@ -163,12 +210,45 @@
         return SaveAsync(_items.Where(m => m.Id != medium.Id).ToList(), $"«{medium.Name}» entfernt. Buttons, die es zeigen, tun nichts mehr.");
     }
 
+    private IReadOnlyList<BandPair> _pairs = [];
+    private string _newWall = "", _newBand = "";
+
+    private IReadOnlyList<(string Value, string Label)> WallChoices =>
+        _items.Where(m => m.Kind != LedMediaKinds.Html).Select(m => (m.Id, m.Name + " · Medium"))
+            .Concat(_clips.Select(c => (c.Id, c.Label + " · Animation")))
+            .Where(choice => !_pairs.Any(p => p.Wall.Equals(choice.Item1, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(choice => choice.Item2, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    private string WallName(string wall) =>
+        _library.Find(wall)?.Name ?? _clips.FirstOrDefault(c => c.Id.Equals(wall, StringComparison.OrdinalIgnoreCase))?.Label ?? wall;
+
+    private Task AddPairAsync() =>
+        SavePairsAsync(_pairs.Append(new BandPair(_newWall, _newBand)).ToList(), $"Bande zu «{WallName(_newWall)}» gesetzt.");
+
+    private Task DropPairAsync(BandPair pair) =>
+        SavePairsAsync(_pairs.Where(p => p.Wall != pair.Wall).ToList(), $"Bande zu «{WallName(pair.Wall)}» entfernt.");
+
+    private async Task SavePairsAsync(IReadOnlyList<BandPair> pairs, string done)
+    {
+        try
+        {
+            _library = await SaveMedia.HandleAsync(new SaveLedMedia.Command(_library with { Pairs = pairs }));
+            _items = _library.Items;
+            _pairs = _library.Combined;
+            _newWall = _newBand = "";
+            Notify(done);
+        }
+        catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }
+    }
+
     private async Task SaveAsync(IReadOnlyList<LedMedium> items, string done)
     {
         try
         {
             _library = await SaveMedia.HandleAsync(new SaveLedMedia.Command(_library with { Items = items }));
             _items = _library.Items;
+            _pairs = _library.Combined;
             Notify(done);
         }
         catch (Exception ex) when (ex is DomainException or ConcurrencyException) { Fail(ex.Message); }

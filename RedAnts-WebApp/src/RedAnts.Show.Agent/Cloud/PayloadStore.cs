@@ -29,6 +29,14 @@ public sealed class PayloadStore(ILogger<PayloadStore> log)
 
     public IReadOnlyList<StandaloneClipPayload> Standalone => Current.Animations ?? [];
 
+    public IReadOnlyList<BandPairPayload> Bands => Current.Bands ?? [];
+
+    // The band that belongs to a wall content, as a medium ready to show.
+    public LedMediumPayload? BandFor(string? wall) =>
+        wall is { Length: > 0 }
+            ? MediumOf(Bands.FirstOrDefault(pair => pair.Wall.Equals(wall, StringComparison.OrdinalIgnoreCase))?.Band)
+            : null;
+
     public LedMediumPayload? MediumOf(string? id) =>
         id is { Length: > 0 } ? Media.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) : null;
 

@@ -39,8 +39,11 @@ public sealed class AgentPayloadBuilder(
         };
         var animations = (await animationTemplates.GetAsync()).Effective(animationDefaults.All());
         return new AgentPayload(configured, game, SwissTime.Timestamp, await music.AllAsync(), Tabs(hall, board, game),
-            await RosterAsync(), await MediaAsync(), AnimationTemplateVersion.Of(animations), Standalone(animations));
+            await RosterAsync(), await MediaAsync(), AnimationTemplateVersion.Of(animations), Standalone(animations), await BandsAsync());
     }
+
+    private async Task<IReadOnlyList<BandPairPayload>> BandsAsync() =>
+        (await ledMedia.GetAsync()).Combined.Select(pair => new BandPairPayload(pair.Wall, pair.Band)).ToList();
 
     // A clip that places no player stands on its own, so a sequence may show it like a medium.
     private static IReadOnlyList<StandaloneClipPayload> Standalone(IReadOnlyList<AnimationTemplate> animations) =>

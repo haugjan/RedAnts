@@ -12,7 +12,12 @@ public sealed record AgentPayload(
     RosterPayload? Roster = null,
     IReadOnlyList<LedMediumPayload>? Media = null,
     string? AnimationTemplates = null,
-    IReadOnlyList<StandaloneClipPayload>? Animations = null);
+    IReadOnlyList<StandaloneClipPayload>? Animations = null,
+    IReadOnlyList<BandPairPayload>? Bands = null);
+
+// What the band carries while a given content is on the wall. Wall is a medium's id or an
+// animation's name, Band is the id of the medium the band shows meanwhile.
+public sealed record BandPairPayload(string Wall, string Band);
 
 // A clip that places no player: it can go on the wall on its own, like a medium, and the
 // backoffice offers it wherever an LED medium can be chosen.

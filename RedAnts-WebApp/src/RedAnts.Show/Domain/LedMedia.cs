@@ -63,12 +63,26 @@ public sealed record LedMedium(string Id, string Name, string Kind, string File)
     }
 }
 
-public sealed record LedMediaLibrary(IReadOnlyList<LedMedium> Items, [property: JsonIgnore] int Version = 0)
+// What the band shows while a given content is on the wall. Wall is a medium's id or an
+// animation's name, Band is the id of the medium the band carries meanwhile.
+public sealed record BandPair(string Wall, string Band);
+
+public sealed record LedMediaLibrary(
+    IReadOnlyList<LedMedium> Items,
+    IReadOnlyList<BandPair>? Pairs = null,
+    [property: JsonIgnore] int Version = 0)
 {
     public static readonly LedMediaLibrary Empty = new([]);
 
+    public IReadOnlyList<BandPair> Combined => Pairs ?? [];
+
     public LedMedium? Find(string? id) =>
         id is { Length: > 0 } ? Items.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) : null;
+
+    public string? BandFor(string? wall) =>
+        wall is { Length: > 0 }
+            ? Combined.FirstOrDefault(p => p.Wall.Equals(wall, StringComparison.OrdinalIgnoreCase))?.Band
+            : null;
 
     public string NewId(string name) => ButtonIds.Next(name, Items.Select(m => m.Id));
 
@@ -78,6 +92,11 @@ public sealed record LedMediaLibrary(IReadOnlyList<LedMedium> Items, [property: 
         var twice = Items.GroupBy(m => m.Id, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
         if (twice is not null)
             throw new ValidationException(nameof(Items), $"Medium: die Kennung „{twice.Key}“ gibt es zweimal.");
-        return this;
+        var paired = Combined.GroupBy(p => p.Wall, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+        if (paired is not null)
+            throw new ValidationException(nameof(Pairs), $"Für „{paired.Key}“ sind zwei Banden hinterlegt.");
+        foreach (var pair in Combined.Where(p => Find(p.Band) is null))
+            throw new ValidationException(nameof(Pairs), $"Die Bande „{pair.Band}“ für „{pair.Wall}“ gibt es nicht.");
+        return this with { Pairs = Combined.Count == 0 ? null : Combined };
     }
 }
