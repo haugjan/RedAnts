@@ -47,15 +47,26 @@ Das Vereinszeichen steht auf **Weiss**, nie auf dem Rot. Es ist für Weiss gezei
 
 Eine Falle beim Auftauchen, zweimal hineingetappt: die Beschleunigung muss **an jedem Punkt einzeln** sitzen. Liegt sie über der ganzen Bewegung, verschiebt sie die Zwischenpunkte, und das Wachsen ist nach zwei Einzelbildern vorbei statt nach zehn. Es sieht dann aus wie ein Plopp, nicht wie ein Auftritt. Nachgemessen am gerenderten Bild, nicht nach Augenmass.
 
+## Was vom Vorbild dazugekommen ist
+
+Das Gerüst von Variante 1 bleibt: Takt 460 ms, harte Schnitte mit Blitz, alles taucht von klein auf und zieht auf jedem Takt wieder an. Dazu kommt, was den Clip des Partnervereins füllt, alles flach und ohne Effekt auf der Schrift:
+
+| Baustein | Was er tut |
+|---|---|
+| `fahrt` | Das Wort wandert langsam quer durchs Bild. Sie liegt auf einer eigenen Hülle, weil der Puls dieselbe Eigenschaft schreibt. |
+| `splitter` | Das Bild zerspringt in diagonale Scherben, die sich gegeneinander schieben und wieder zusammensetzen. Das ist der eine Effekt, der den Clip des Partnervereins ausmacht. |
+| `kacheln` | Dasselbe Wort als Muster, jede Kachel mit einem versetzten Umriss dahinter, und sie springen im Takt an. |
+| `streifen` | Dicke Streifen fahren schräg über jeden Schnitt. 280 ms, nicht länger: ein Wischer ist ein Übergang und kein Bild. |
+
 ## Die drei Spielarten
 
-Alle drei haben denselben Aufbau: vier Takte das Wort, vier Takte das Zeichen, viermal. Unterschiedlich ist nur, wie weit her ein Bild kommt und ob es danach weiterwächst.
+Alle drei auf demselben Gerüst, unterschiedlich dicht.
 
-| | Wand | Bande | Auftritt |
+| | Wand | Bande | Was dazukommt |
 |---|---|---|---|
-| **1 Schlag** | `tor-schlag.html` | `tor-schlag-bande.html` | Von 0.58 auf 1.05 und zurück auf 1.00, über 460 ms. Der Grundtakt. |
-| **2 Sog** | `tor-sog.html` | `tor-sog-bande.html` | Von 0.22, also von weit her, und mit einem deutlicheren Schuss auf 1.12. |
-| **3 Zug** | `tor-zug.html` | `tor-zug-bande.html` | Wie Schlag, dazu wächst jedes Bild über die ganze Szene langsam auf 1.10 weiter. Der Schub liegt auf einer eigenen Hülle, sonst würde er den Puls überschreiben. |
+| **1 Schlag** | `tor-schlag.html` | `tor-schlag-bande.html` | Vier Bilder: Wort, Zeichen, Wort, Zeichen. Das Wort wandert und zerspringt einmal je Auftritt. |
+| **2 Voll** | `tor-voll.html` | `tor-voll-bande.html` | Sechs Bilder: dazwischen das Kachelbild. Die Dichte des Vorbilds. |
+| **3 Bruch** | `tor-bruch.html` | `tor-bruch-bande.html` | Das Zerspringen trägt den Clip: zweimal je Wortauftritt, jedes Mal aus der anderen Schräge, dazu eine weitere Fahrt. |
 
 ## Eine Datei zum Öffnen
 

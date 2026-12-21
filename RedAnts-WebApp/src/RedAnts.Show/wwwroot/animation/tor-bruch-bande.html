@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Bruch»: dieselben Zeitpunkte wie dort.
+     Gehoert zur Wandvorlage tor-bruch.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 3 · Bruch (Bande)</title>
+<meta name="description" content="Dieselben Schnitte, dieselbe Fahrt.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S, job) {
+    const deck = schnitt(bild(S, {}), 0);
+
+    const szene = (von, bis, hell) => {
+      const s = schnitt(bild(S, { background: hell ? '#FFFFFF' : 'var(--strip)' }),
+        von * TAKT, bis == null ? null : bis * TAKT);
+      blitz(S, deck, von * TAKT);
+      return s;
+    };
+    const wortbild = (s, von, halt, size) => {
+      const k = kette(S, s, S.word, { size: size || 118 });
+      auf(k, von * TAKT, { von: .58, ueber: 1.05, dur: 460 });
+      puls(k, (von + 1) * TAKT, halt * TAKT);
+      return k;
+    };
+    const markenbild = (s, von, halt) => {
+      const m = marken(S, s, job.logo, { hoch: 166 });
+      if (m) { auf(m, von * TAKT, { von: .58, ueber: 1.05, dur: 460 }); puls(m, (von + 1) * TAKT, halt * TAKT); }
+      return m;
+    };
+
+    wortbild(szene(0, 5, false), 0, 5, 120);
+    markenbild(szene(5, 9, true), 5, 9);
+    wortbild(szene(9, 14, false), 9, 14, 130);
+    markenbild(szene(14, null, true), 14, 16);
+  },
+});
+</script>
+</body>
+</html>

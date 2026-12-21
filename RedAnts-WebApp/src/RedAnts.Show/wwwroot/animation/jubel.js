@@ -33,6 +33,10 @@
    sog(el, von, bis, o)  weiterwachsen ueber die ganze Szene
    puls(el, von, bis)    auf jedem Takt wieder anziehen
    wort(p, text, o)      die grosse Zeile, sofort da
+   fahrt(p, von, bis, at, dur)  langsame Fahrt quer durchs Bild
+   splitter(el, at, dur, o)     zerspringt in diagonale Scherben und zurueck
+   kacheln(p, text, at, dur, o) dasselbe Wort als Muster mit versetztem Umriss
+   streifen(p, at, dur, o)      dicke Streifen fahren schraeg durchs Bild
    marke(p, src, o)      das Vereinszeichen, sofort da
    ========================================================================== */
 
@@ -123,4 +127,101 @@ function marke(parent, src, o) {
   o = o || {};
   return div(parent, { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' },
     '<img src="' + src + '" style="position:relative;display:block;height:' + (o.hoch || 440) + 'px;width:auto">');
+}
+
+/* --------------------------------------------------------------------------
+   Was der Clip des Partnervereins zusätzlich füllt. Alles flach: keine
+   Extrusion, kein Schlagschatten, kein Leuchten. Die Wucht kommt aus Grösse,
+   Bewegung und Schnitt, nicht aus Effekten auf der Schrift.
+   -------------------------------------------------------------------------- */
+
+// Langsame Fahrt quer durchs Bild. Sie liegt auf einer eigenen Hülle, weil der
+// Puls dieselbe Eigenschaft schreibt und die beiden sich sonst überschreiben.
+function fahrt(parent, von, bis, at, dur) {
+  const el = div(parent, { inset: '0', transform: 'translateX(' + von + 'px)' });
+  A(el, [{ transform: 'translateX(' + von + 'px)' }, { transform: 'translateX(' + bis + 'px)' }],
+    dur, at, { e: 'linear', fill: 'both' });
+  return el;
+}
+
+// Zerspringen: das Bild wird in diagonale Scherben kopiert, die sich
+// gegeneinander schieben und wieder zusammensetzen. Das ist der eine Effekt,
+// der den Clip des Partnervereins ausmacht.
+function splitter(el, at, dur, o) {
+  o = o || {};
+  const n = o.n || 7, weite = o.weite || 170, schraege = o.schraege || 180, W = 1024, H = 576;
+  const rahmen = div(el.parentElement, { inset: '0', opacity: '0' });
+  for (let i = 0; i < n; i++) {
+    const x0 = i * W / n, x1 = (i + 1) * W / n;
+    const fenster = div(rahmen, {
+      inset: '0',
+      clipPath: 'polygon(' + x0 + 'px 0, ' + x1 + 'px 0, ' + (x1 - schraege) + 'px ' + H + 'px, ' + (x0 - schraege) + 'px ' + H + 'px)',
+    });
+    fenster.appendChild(el.cloneNode(true));
+    const r = (i % 2 ? 1 : -1) * (weite * (0.45 + (i % 3) * 0.32));
+    A(fenster, [
+      { transform: 'translate(0,0)' },
+      { transform: 'translate(' + r + 'px,' + (r * 0.34) + 'px)', offset: .4 },
+      { transform: 'translate(' + (r * 0.18) + 'px,' + (r * 0.06) + 'px)', offset: .72 },
+      { transform: 'translate(0,0)' },
+    ], dur, at, { e: 'cubic-bezier(.3,.9,.3,1)', fill: 'none' });
+  }
+  // Umschalten: Original weg, Scherben da, danach zurück.
+  A(rahmen, [{ opacity: 1 }, { opacity: 1 }], dur, at, { fill: 'none', e: 'linear' });
+  A(el, [{ opacity: 0 }, { opacity: 0 }], dur, at, { fill: 'none', e: 'linear' });
+  return rahmen;
+}
+
+// Das Kachelbild: dasselbe Wort in Reihen, jede mit einem versetzten Umriss
+// dahinter. Die Kacheln springen im Takt an, die Reihen laufen auseinander.
+function kacheln(parent, text, at, dur, o) {
+  o = o || {};
+  const reihen = o.reihen || 4, spalten = o.spalten || 3, size = o.size || 104;
+  const schrift = {
+    fontFamily: 'var(--font)', fontWeight: 800, fontSize: size + 'px',
+    lineHeight: 1, letterSpacing: '-.03em', whiteSpace: 'nowrap',
+  };
+  const alle = [];
+  for (let r = 0; r < reihen; r++) {
+    const row = div(parent, {
+      left: '-22%', top: (10 + r * (576 / reihen)) + 'px', width: '144%',
+      display: 'flex', justifyContent: 'space-around',
+    });
+    for (let c = 0; c < spalten; c++) {
+      const zelle = div(row, { position: 'relative', opacity: '0' });
+      div(zelle, Object.assign({ left: (size * .16) + 'px', top: (size * .5) + 'px' }, schrift, {
+        color: 'transparent', WebkitTextStroke: '2px #E3D8B255',
+      }), text);
+      div(zelle, Object.assign({ position: 'relative' }, schrift, { color: T_BEIGE }), text);
+      alle.push(zelle);
+    }
+    A(row, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (r % 2 ? 140 : -140) + 'px)' }],
+      dur, at, { e: 'linear', fill: 'forwards' });
+  }
+  // Immer dieselbe Reihenfolge, sonst flackert der Clip beim Rendern.
+  const R = rng(9);
+  alle.map(z => [z, R()]).sort((a, b) => a[1] - b[1])
+    .forEach(([z], i) => A(z, [{ opacity: 0 }, { opacity: 1 }], 1, at + 40 + i * 28, { e: 'linear', fill: 'forwards' }));
+  return parent;
+}
+
+// Dicke Streifen fahren schräg über das ganze Bild. Ihre Ruhelage liegt
+// ausserhalb, denn mit fill none stehen sie vor und nach dem Lauf dort, wo das
+// Element selbst steht.
+function streifen(parent, at, dur, o) {
+  o = o || {};
+  const weg = 1700;
+  const wrap = div(parent, {
+    inset: '-200px', overflow: 'hidden', background: o.grund || 'var(--base)',
+    transform: 'translateX(' + -weg + 'px)',
+  });
+  const breit = o.breit || 150;
+  for (let i = 0; i < 16; i++)
+    div(wrap, {
+      left: (i * breit * 2 - 400) + 'px', top: '-300px', width: breit + 'px', height: '1500px',
+      background: o.farbe || T_BEIGE, transform: 'rotate(-38deg)',
+    });
+  A(wrap, [{ transform: 'translateX(' + -weg + 'px)' }, { transform: 'translateX(' + weg + 'px)' }],
+    dur || 420, at, { e: 'cubic-bezier(.5,.02,.4,1)', fill: 'none' });
+  return wrap;
 }
