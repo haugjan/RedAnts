@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tor C · Kinetik</title>
+<meta name="description" content="Umschläge, laufendes Wort und Kachelmuster vor der Spielerin.">
+<meta name="side" content="home">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <push dur="7400"></push>
+  <banner anim="none">Tooor!</banner>
+  <number anim="zoom" at="2600" dur="4600"></number>
+  <photo anim="rise" at="2700" dur="640"></photo>
+  <name anim="slide" at="3040"></name>
+  <sponsors anim="slide" at="3200" dur="520"></sponsors>
+
+  <confetti at="2640"></confetti>
+  <confetti at="4600"></confetti>
+  <stripes at="4200" times="2" every="2000"></stripes>
+  <pulse at="2800" times="4" every="1250"></pulse>
+  <jubel at="4060" repeat times="3" every="1150"></jubel>
+  <reveal as="kinetik"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="kinetik.js"></script>
+<script>
+function kinetik(E) {
+  const W = E.head.textContent || 'Tooor!';
+  const fx = E.fx;
+
+  // 1. Bordeaux füllt das Bild, das Wort fährt von rechts nach links durch.
+  const one = flood(fx, STR.bord, 0, 260);
+  marquee(one, W, 120, 1180, { color: STR.cream, fontSize: '210px' }, -780);
+  kick(E, 220, .7);
+
+  // 2. Schräge Streifen wischen auf Beige um, darauf das Kachelmuster.
+  const two = flood(fx, STR.paper, 980, 280);
+  wipeBars(fx, [STR.sand, '#ffffff', STR.red], 900, 520);
+  tiles(two, W, 1060, 1100, { color: STR.bord });
+
+  // 3. Zurück auf Rot, das Wort schlägt mittig ein.
+  const three = flood(fx, STR.red, 1980, 260, true);
+  const big = txt(three, W, { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '230px', color: STR.cream, transform: 'rotate(-4deg)' });
+  A(big, [{ opacity: 0, transform: 'rotate(-4deg) scale(1.9)' }, { opacity: 1, transform: 'rotate(-4deg) scale(.95)', offset: .66 }, { opacity: 1, transform: 'rotate(-4deg) scale(1)' }], 320, 2080);
+  kick(E, 2180, 1);
+
+  // 4. Die Kinetik räumt ab, das Bild der Spielerin steht schon dahinter bereit.
+  [one, two, three].forEach(layer => A(layer, [{ opacity: 1 }, { opacity: 0 }], 260, 2520, { fill: 'forwards', e: 'linear' }));
+  A(E.panel, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)' }], 520, 2480);
+  fadeIn(E.glow, 2480, 800);
+  A(E.band, [{ opacity: 0 }, { opacity: 1 }], 160, 2500, { e: 'linear' });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

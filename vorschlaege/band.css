@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Bühne der LED-Bande
+   --------------------------------------------------------------------------
+   Die Bande ist ein langer Streifen, den die Halle als gestapelte Segmente
+   haben will: Stratos 4 × 2304 × 192, die AXA Arena 6 × 960 × 90. Die Seite
+   legt die Segmente selbst übereinander, darum wird hier nichts zerschnitten.
+
+   Gezeichnet wird immer in einem gedachten Streifen der Höhe 192, unabhängig
+   von der Halle; band.js skaliert ihn am Schluss auf die echte Bandenhöhe.
+   Eine Schriftgrösse steht damit immer im selben Verhältnis zur Bande.
+
+   Die Naht zur Wand: die Bande ist das untere Drittel der Wand, und beide
+   Unterkanten liegen auf gleicher Höhe. .seam ist deshalb genau der Ausschnitt
+   des Wandschimmers (.glow in animation.css) von Zeile 384 bis 576.
+   ========================================================================== */
+
+:root {
+  --paper: #ECEAE5;
+  --sand: #E6DAB0;
+  --bord: #7A0B0F;
+  --red: #D7262F;
+  --cream: #E8DEBB;
+  --ink: #1d1818;
+  --font: 'Poppins', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { margin: 0; background: #000; font-family: var(--font); }
+
+body.solo { overflow: hidden; }
+body.solo > :not(#solo) { display: none !important; }
+
+#solo { position: relative; overflow: hidden; background: #000; }
+
+/* Ein Segment: ein Fenster auf den langen Streifen. */
+.row { position: absolute; left: 0; overflow: hidden; }
+
+/* Der lange Streifen selbst, immer 192 hoch. */
+.strip { position: absolute; left: 0; top: 0; height: 192px; transform-origin: 0 0; background: var(--paper); }
+.strip * { position: absolute; }
+
+/* Die Naht zur Wand. */
+.strip .seam { left: 0; top: 0; height: 192px; background: linear-gradient(0deg, #D7262F40 0%, #D7262F25 100%); }
+
+/* Das laufende Wort. */
+.strip .run { left: 0; top: 0; height: 192px; display: flex; align-items: center; white-space: nowrap; }
+.strip .run span {
+  position: relative;
+  padding: 0 48px 0 0;
+  color: var(--bord);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 124px;
+  line-height: 1;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+.strip .run i {
+  position: relative;
+  flex: none;
+  width: 34px; height: 34px;
+  margin: 0 56px 0 0;
+  background: var(--red);
+  transform: rotate(45deg);
+}
+
+/* Die Fläche, die die Bande umschlägt. */
+.strip .flip { left: 0; top: 0; height: 192px; background: var(--bord); }
+
+/* Fahnenstreifen, die der Bande entlanglaufen. */
+.strip .flag { top: 0; height: 192px; transform: skewX(-18deg); }

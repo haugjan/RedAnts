@@ -302,7 +302,7 @@ section({id:'strafe-gast',side:'away',title:'Strafe Gegner',mood:'neutral bis gu
    A(E.pp,[{transform:'translateX(115%) rotate(-4deg)'},{transform:'translateX(-10px) rotate(-4deg)',offset:.75},{transform:'rotate(-4deg)'}],560,T+900);
    A(E.cam,[{transform:'none'},{transform:'translate(-4px,2px)',offset:.2},{transform:'translate(3px,-2px)',offset:.45},{transform:'none'}],360,T+1300,{fill:'none',e:'linear'}); }},
  ]});
-const STR={bord:'#7A0B0F',red:'#D7262F',sand:'#E6DAB0',paper:'#ECEAE5',ink:'#1d1818',g1:'#55524E',g2:'#7A7671',g3:'#3A3835',lt:'#DAD8D4'};
+const STR={bord:'#7A0B0F',red:'#D7262F',sand:'#E6DAB0',paper:'#ECEAE5',cream:'#E8DEBB',ink:'#1d1818',g1:'#55524E',g2:'#7A7671',g3:'#3A3835',lt:'#DAD8D4'};
 (function(){ if(document.getElementById('str-css')) return; const s=document.createElement('style'); s.id='str-css'; s.textContent=`
 .stage .str-c{display:flex;align-items:center;justify-content:center}
 .stage .str-c > *{position:relative}
