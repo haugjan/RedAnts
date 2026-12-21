@@ -30,3 +30,15 @@
 .bt-category { flex-basis: 100%; margin: 10px 0 0; color: #c7cdd3 !important; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #8a929c; }
 .bt-category:first-child { margin-top: 0; }
 .bt-category-grid { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.bt-icon { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.bt-icon-preview { width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sa-border); border-radius: 3px; background: #fff; }
+.bt-icon-preview img { max-width: 44px; max-height: 44px; object-fit: contain; }
+.bt-icon-glyph { font-size: 1.6rem; line-height: 1; color: #1d2026; }
+.bt-icon-none { font-size: 1.3rem; line-height: 1; color: var(--sa-muted); }
+
+.ic-card { width: min(96vw, 860px); }
+.ic-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; }
+.ic-head .sa-input { flex: 1; margin: 0; }
+.ic-head .sa-icon { flex: none; }
+.ic-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 0.3rem; }

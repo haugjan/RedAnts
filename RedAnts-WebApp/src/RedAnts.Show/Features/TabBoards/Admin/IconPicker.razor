@@ -1,0 +1,77 @@
+@using RedAnts.Show.Domain
+
+<div class="se-editwrap" @onmousedown="() => _downOnBackdrop = true" @onclick="OnWrapClick">
+    <div class="se-editcard ic-card" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true">
+        <button class="se-editclose" title="Schliessen" @onclick="OnCancel">✕</button>
+        <h3 class="se-edith">Symbol wählen</h3>
+
+        <div class="ic-head">
+            <input class="sa-input" type="search" placeholder="Suchen nach Name oder Gruppe"
+                   value="@_search" @oninput="e => _search = e.Value?.ToString() ?? string.Empty" />
+            <button class="sa-icon @(Selected is null ? "on" : "")" title="kein Symbol" @onclick="() => Pick(null)">∅</button>
+        </div>
+
+        <div class="ic-body">
+            @if (Graphics.Count > 0)
+            {
+                <div class="sa-iconrow">
+                    <span class="sa-iconrow-lbl">Grafiken</span>
+                    <div class="sa-icons">
+                        @foreach (var icon in Graphics)
+                        {
+                            var name = icon;
+                            <button class="sa-icon @(Selected == name ? "on" : "")" title="@name" @onclick="() => Pick(name)">
+                                <img src="@DeckIcons.FileOf(name)" alt="@name" />
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            @foreach (var band in Glyphs.GroupBy(s => s.Group))
+            {
+                <div class="sa-iconrow">
+                    <span class="sa-iconrow-lbl">@band.Key</span>
+                    <div class="sa-icons">
+                        @foreach (var entry in band)
+                        {
+                            var glyph = entry.Glyph;
+                            <button class="sa-icon glyph @(Selected == glyph ? "on" : "")" title="@entry.Label" @onclick="() => Pick(glyph)">@glyph</button>
+                        }
+                    </div>
+                </div>
+            }
+            @if (Graphics.Count == 0 && Glyphs.Count == 0)
+            {
+                <p class="sa-hint">Kein Symbol passt zur Suche.</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _search = "";
+    private bool _downOnBackdrop;
+
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private IReadOnlyList<string> Graphics => DeckIcons.All.Where(Matches).ToList();
+
+    private IReadOnlyList<DeckSymbol> Glyphs =>
+        DeckIcons.Symbols.Where(symbol => Matches(symbol.Label) || Matches(symbol.Group)).ToList();
+
+    private bool Matches(string text)
+    {
+        var term = _search.Trim();
+        return term.Length == 0 || text.Contains(term, StringComparison.CurrentCultureIgnoreCase);
+    }
+
+    private Task Pick(string? icon) => OnPick.InvokeAsync(icon);
+
+    private async Task OnWrapClick()
+    {
+        if (_downOnBackdrop) await OnCancel.InvokeAsync();
+        _downOnBackdrop = false;
+    }
+}

@@ -87,32 +87,27 @@
                 </div>
 
                 <h4>Symbol</h4>
-                <div class="sa-iconrow">
-                    <span class="sa-iconrow-lbl">Grafiken</span>
-                    <div class="sa-icons">
-                        <button class="sa-icon @(current.Icon is null ? "on" : "")" title="kein Icon" @onclick="() => Change(b => b with { Icon = null })">∅</button>
-                        @foreach (var icon in DeckIcons.All)
+                <div class="bt-icon">
+                    <span class="bt-icon-preview">
+                        @if (current.Icon is { Length: > 0 } symbol)
                         {
-                            var name = icon;
-                            <button class="sa-icon @(current.Icon == name ? "on" : "")" title="@name" @onclick="() => Change(b => b with { Icon = name })">
-                                <img src="@DeckIcons.FileOf(name)" alt="@name" />
-                            </button>
-                        }
-                    </div>
-                </div>
-                @foreach (var band in DeckIcons.Symbols.GroupBy(s => s.Group))
-                {
-                    <div class="sa-iconrow">
-                        <span class="sa-iconrow-lbl">@band.Key</span>
-                        <div class="sa-icons">
-                            @foreach (var entry in band)
+                            @if (DeckIcons.Known(symbol))
                             {
-                                var glyph = entry.Glyph;
-                                <button class="sa-icon glyph @(current.Icon == glyph ? "on" : "")" title="@entry.Label" @onclick="() => Change(b => b with { Icon = glyph })">@glyph</button>
+                                <img src="@DeckIcons.FileOf(symbol)" alt="@symbol" />
                             }
-                        </div>
-                    </div>
-                }
+                            else
+                            {
+                                <span class="bt-icon-glyph">@symbol</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="bt-icon-none">∅</span>
+                        }
+                    </span>
+                    <button class="sa-btn small" @onclick="() => _pickingIcon = true">Symbol wählen</button>
+                    <span class="sa-hint">@IconName(current.Icon)</span>
+                </div>
 
                 <h4>Aktion</h4>
                 <ButtonActionFields Action="current.Action" ActionChanged="a => Change(b => b with { Action = a })"
@@ -222,6 +217,11 @@
     </div>
 </section>
 
+@if (_pickingIcon && Selected is { } picking)
+{
+    <IconPicker Selected="@picking.Icon" OnPick="PickIcon" OnCancel="() => _pickingIcon = false" />
+}
+
 @code {
     private IReadOnlyList<MusicItem> _music = [];
     private IReadOnlyList<OverlayTitle> _titles = [];
@@ -232,6 +232,7 @@
     private string? _selectedId;
     private string _search = "";
     private bool _confirmDelete;
+    private bool _pickingIcon;
 
     private BoardButton? Selected => _buttons.FirstOrDefault(b => b.Id == _selectedId);
 
@@ -255,6 +256,7 @@
         _buttons = Board.Buttons.ToList();
         if (Selected is null) _selectedId = null;
         _confirmDelete = false;
+        _pickingIcon = false;
         return Task.CompletedTask;
     }
 
@@ -262,6 +264,20 @@
     {
         _selectedId = id;
         _confirmDelete = false;
+        _pickingIcon = false;
+    }
+
+    private void PickIcon(string? icon)
+    {
+        Change(b => b with { Icon = icon });
+        _pickingIcon = false;
+    }
+
+    private static string IconName(string? icon)
+    {
+        if (icon is not { Length: > 0 }) return "kein Symbol";
+        if (DeckIcons.Known(icon)) return icon;
+        return DeckIcons.Symbols.FirstOrDefault(symbol => symbol.Glyph == icon)?.Label ?? icon;
     }
 
     private void Add()
