@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Schnitt»: die Schnitte sitzen auf denselben Millisekunden wie dort.
+     Gehoert zur Wandvorlage tor-schnitt.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 2 · Schnitt (Bande)</title>
+<meta name="description" content="Dieselben harten Schnitte wie auf der Wand: Wort, Muster, Streifen, Wort.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    const bahn = (parent, o) => {
+      const b = div(parent, { left: '0', top: '0', width: S.len + 'px', height: '192px',
+        transform: 'translateX(' + o.von + 'px)' });
+      A(b, [{ transform: 'translateX(' + o.von + 'px)' }, { transform: 'translateX(' + o.bis + 'px)' }],
+        o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+      b.wort = gross(S, b, S.word, { size: o.size, geist: o.geist });
+      return b;
+    };
+
+    const deck = szene(ebene(S, {}), 0);
+
+    // 0,00 bis 1,30
+    const a = szene(ebene(S, { background: 'var(--strip)' }), 0, 1300);
+    const b1 = bahn(a, { at: 0, dur: 1400, von: 70, bis: -40, size: 155, geist: 16 });
+    splitter(S, b1.wort, 880, 420, { n: 14, weite: 80 });
+
+    // 1,30 bis 2,55  zwei kleine Reihen als Muster
+    const b = szene(ebene(S, { background: STR.base, overflow: 'hidden' }), 1300, 2550);
+    [[-44, -1], [44, 1]].forEach(([dy, weg]) => {
+      const r = gross(S, b, S.word, { size: 70, geist: 10 });
+      r.style.top = 'calc(50% + ' + dy + 'px)';
+      A(r, [{ transform: 'translateY(-50%) translateX(0)' },
+            { transform: 'translateY(-50%) translateX(' + (weg * r.kachel) + 'px)' }],
+        1250, 1300, { e: 'linear', fill: 'forwards' });
+    });
+
+    // 2,55 bis 4,10
+    const c = szene(ebene(S, { background: 'var(--strip)' }), 2550, 4100);
+    const b2 = bahn(c, { at: 2550, dur: 1550, von: -120, bis: 80, size: 170, geist: -16 });
+    splitter(S, b2.wort, 3300, 520, { n: 18, weite: 100, schraege: -64 });
+
+    // 4,10 bis 5,50  ruhig, nur die Kette
+    const d = szene(ebene(S, { background: 'var(--strip)' }), 4100, 5500);
+    bahn(d, { at: 4100, dur: 1400, von: 40, bis: -40, size: 128, geist: 14 });
+
+    // 5,50 bis Schluss
+    const e = szene(ebene(S, { background: 'var(--strip)' }), 5500);
+    const b3 = bahn(e, { at: 5500, dur: 2200, von: 50, bis: -30, size: 155, geist: 16 });
+    splitter(S, b3.wort, 6500, 620, { n: 11, weite: 85 });
+
+    [1180, 2440, 3990, 5390].forEach(t => flags(S, t, [STR.beige]));
+  },
+});
+</script>
+</body>
+</html>

@@ -23,34 +23,27 @@ Nachgemessen an `RA_26-27_WIN4_LED-Banden_2304x768_Toor_rot.mp4`: rollt man die 
 
 Daraus folgt eine Regel für jeden Entwurf: etwas, das von der linken Seite durch die Wand zur rechten wandert, kann es nicht geben. Es erschiene zweimal. Was auf der Bande passiert, passiert spiegelbildlich um die Wand herum.
 
-## Die fünf Spielarten
+## Was den Clip des Partnervereins trägt
+
+Beim zweiten, genaueren Durchsehen (Bildausschnitt nur die Wand, sechs Bilder je Sekunde) sind vier Dinge aufgefallen, die vorher fehlten. Sie und nicht die Farbe sind der Unterschied:
+
+1. **Die Schrift ist riesig und angeschnitten.** Sie steht nicht mit Luft in der Mitte, sondern läuft links und rechts aus dem Bild. Lesbar wird sie, weil sie wandert. Bei HCR ist die Versalhöhe gut 60 Prozent der Wandhöhe, das Wort breiter als die Wand.
+2. **Sie hat Tiefe.** Hinter jedem Buchstaben liegt eine Extrusion nach rechts unten, am Schluss eine harte Kante. Dazu ein versetzter Umriss als Geist.
+3. **Sie zerspringt.** Diagonale Scherben schieben sich gegeneinander und wieder zusammen. Das ist der eine Effekt, der den Clip ausmacht, und er kostet nichts ausser `clip-path`.
+4. **Es wird geschnitten, nicht geblendet,** ungefähr jede Sekunde: Wort, Kachelmuster, Streifen, Vereinszeichen, Wort.
+
+Alles vier steckt jetzt in `jubel.js` als Bausteine (`riese`, `splitter`, `muster`, `schraeg`, `marke`, `szene`) und in `band.js` als deren Gegenstück auf 192 Zeilen.
+
+## Die vier Spielarten
 
 | | Wand | Bande | Was sie macht |
 |---|---|---|---|
-| **1 Welle** | `tor-welle.html` | `tor-welle-bande.html` | Die Fläche flutet schräg herein, das Wort setzt sich von links, der Fuss glüht dreimal nach. Die ruhigste. |
-| **2 Stampf** | `tor-stampf.html` | `tor-stampf-bande.html` | Jeder Buchstabe fällt einzeln von oben ein, jeder mit einem Kameraruck, der letzte am härtesten. Danach wippt das Wort im Takt, dazu drei Fahnenläufe. Die lauteste. |
-| **3 Puls** | `tor-puls.html` | `tor-puls-bande.html` | Kein Schnitt, nur Takt: alle 1150 ms ein heller Schub von unten, das Wort zieht zweimal an wie ein Herzschlag. Wand und Bande schlagen auf denselben Takt. |
-| **4 Aufriss** | `tor-aufriss.html` | `tor-aufriss-bande.html` | Der Grund ist tief, und das helle Rot reisst in drei Wellen von unten herauf und trägt das Wort mit sich. Danach atmet das Bild. |
-| **5 Kachel** | `tor-kachel.html` | `tor-kachel-bande.html` | Das Wort füllt die Fläche als laufendes Muster, Streifen wischen durch, dann schlägt das grosse Wort darüber ein. Die Idee aus dem Clip des Partnervereins, in unseren Farben. |
+| **1 Splitter** | `tor-splitter.html` | `tor-splitter-bande.html` | Ein Bild, ein Effekt: das Wort steht riesig und zerspringt dreimal, jedes Mal weiter und aus der anderen Schräge. |
+| **2 Schnitt** | `tor-schnitt.html` | `tor-schnitt-bande.html` | Der Takt des Vorbilds. Alle gut eine Sekunde ein anderes Bild, die Streifen wischen über den Schnitt. |
+| **3 Durchzug** | `tor-durchzug.html` | `tor-durchzug-bande.html` | Bewegung statt Schnitt: das Wort fährt dreimal quer durch, jedes Mal grösser und schneller, der letzte bleibt stehen und zerspringt zweimal. |
+| **4 Muster** | `tor-muster.html` | `tor-muster-bande.html` | Viele kleine statt eines grossen. Das Wort kachelt das Bild, zweimal fährt ein Riese auf eigener Fläche darüber hinweg. |
 
-Dauer zwischen 6,4 und 7,7 Sekunden. Die Wand hält ihr Endbild bis zur neunten Sekunde, der Clip plus eine Sekunde Standbild muss darunter bleiben.
-
-## Anschauen
-
-Alle zehn liegen in `RedAnts-WebApp/src/RedAnts.Show/wwwroot/animation` und sind damit dort, wo der Agent sie holt und das Backoffice sie zeigt.
-
-Zum Vergleichen gibt es zwei Seiten im Prüfstand:
-
-- **Hallenbild**: Bande links, Wand, Bande rechts, Unterkanten auf gleicher Höhe. Drei Ausschnitte (eng, mittel, ganze Halle) und eine Schaltfläche, die alle fünf noch einmal startet. Es läuft von selbst in der Schleife, man muss nichts vergrössern.
-- **Übersicht**: jede einzelne Vorlage als spielende Kachel, Wand in 16:9 und Bande in 3:1.
-
-Die Bandenvorschau rollt die Seite ab: band.js gestaltet immer eine Seite, also die Hälfte aller Segmente, und zwei Segmente zu je 4608 ergeben genau einen Streifen von 4608 Länge.
-
-## Was noch zu entscheiden ist
-
-1. **Welche der fünf.** Danach fliegen die anderen vier raus, damit die Liste im Backoffice nicht zuwächst.
-2. **Die Schriftlage.** Die Vereinsvorlagen setzen «Tooor!» aufrecht und gemischt, die bisherige Engine kursiv und in Versalien. Die fünf Varianten folgen den Vorlagen, also aufrecht. Die bestehenden Clips (`tor.html`, `assist.html`, …) stehen noch auf kursiv und Versalien.
-3. **Mit oder ohne Spielerin.** Die fünf hier sind alle ohne: sie laufen im Moment des Treffers, bevor jemand weiss, wer getroffen hat, und werden einmal pro Halle gerendert statt einmal pro Spielerin. Der Clip mit der Spielerin ist weiterhin `tor.html` und kommt danach.
+Wand und Bande schneiden auf denselben Millisekunden. Dauer zwischen 6,9 und 7,7 Sekunden; die Wand hält ihr Endbild bis zur neunten Sekunde.
 
 ## Eine Datei zum Öffnen
 

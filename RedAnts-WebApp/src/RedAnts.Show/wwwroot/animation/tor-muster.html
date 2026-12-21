@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 4 «Muster»: viele kleine statt eines grossen. Der Aufbau ist der Effekt.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 4 · Muster</title>
+<meta name="description" content="Das Wort kachelt das ganze Bild, zweimal faehrt ein Riese darueber hinweg.">
+<meta name="side" content="home">
+<meta name="band" content="tor-muster-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="musterClip"></reveal>
+  <confetti at="1500"></confetti>
+  <confetti at="3400"></confetti>
+  <confetti at="4300"></confetti>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+
+// Eine Bahn, die quer durchs Bild faehrt, mit der grossen Schrift darin.
+function bahn(deck, text, o) {
+  const b = div(deck, { inset: '0', transform: 'translateX(' + o.von + 'px)' });
+  A(b, [{ transform: 'translateX(' + o.von + 'px)' },
+        { transform: 'translateX(' + o.bis + 'px)' }],
+    o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+  b.wort = riese(b, text, { size: o.size, geist: o.geist, tiefe: o.tiefe });
+  return b;
+}
+
+function musterClip(E) {
+  const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
+
+  // Das Muster baut sich Kachel fuer Kachel auf und laeuft dann weiter.
+  szene(muster(deck, 'Tooor!', 100, 6400, { reihen: 4, spalten: 3, size: 96, grund: 'var(--base)' }), 60);
+  kick(E, 220, .5);
+
+  // Zweimal faehrt ein Riese quer darueber hinweg, auf einer eigenen Flaeche.
+  [[1400, 1500, -1500, 'var(--mid)'], [4000, -1500, 1500, 'var(--top)']].forEach(([at, von, bis, grund], i) => {
+    const bahnflaeche = div(deck, { inset: '0', background: grund, clipPath: 'inset(0 0 100% 0)' });
+    A(bahnflaeche, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 200, at, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+    A(bahnflaeche, [{ clipPath: 'inset(0 0 0% 0)' }, { clipPath: 'inset(100% 0 0 0)' }], 200, at + 1500, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+    const b = bahn(bahnflaeche, 'Tooor!', { at, dur: 1700, von, bis, size: 390, geist: i ? -26 : 26, e: 'cubic-bezier(.26,.72,.3,1)' });
+    splitter(b.wort, at + 700, 420, { n: 7, weite: 150 });
+    kick(E, at + 90, .85);
+  });
+
+  schraeg(deck, 3000, 420, { breit: 140 });
+  schraeg(deck, 5800, 420, { breit: 140 });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

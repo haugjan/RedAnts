@@ -20,11 +20,10 @@ ZIEL = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, "RedAnts-Torjube
 BILDER = os.path.join(HIER, "beispiel")
 
 PAARE = [
-    ("tor-welle", "Welle", "Die Fl\u00e4che flutet schr\u00e4g herein, das Wort setzt sich von links, der Fuss gl\u00fcht dreimal nach. Die ruhigste."),
-    ("tor-stampf", "Stampf", "Jeder Buchstabe f\u00e4llt einzeln von oben ein, jeder mit einem Kameraruck, der letzte am h\u00e4rtesten. Die lauteste."),
-    ("tor-puls", "Puls", "Kein Schnitt, nur Takt: alle 1150 ms ein heller Schub von unten, das Wort zieht zweimal an wie ein Herzschlag."),
-    ("tor-aufriss", "Aufriss", "Der Grund ist tief, das helle Rot reisst in drei Wellen von unten herauf und tr\u00e4gt das Wort mit sich."),
-    ("tor-kachel", "Kachel", "Das Wort f\u00fcllt die Fl\u00e4che als laufendes Muster, Streifen wischen durch, dann schl\u00e4gt das grosse Wort dar\u00fcber ein."),
+    ("tor-splitter", "Splitter", "Das Wort steht riesig im Bild und zerspringt dreimal in diagonale Scherben."),
+    ("tor-schnitt", "Schnitt", "Harte Vollbildschnitte im Sekundentakt: Wort, Muster, Streifen, Zeichen, Wort."),
+    ("tor-durchzug", "Durchzug", "Das Wort fährt dreimal quer durchs Bild, jedes Mal grösser und schneller."),
+    ("tor-muster", "Muster", "Das Wort kachelt das ganze Bild, zweimal fährt ein Riese darüber hinweg."),
 ]
 
 

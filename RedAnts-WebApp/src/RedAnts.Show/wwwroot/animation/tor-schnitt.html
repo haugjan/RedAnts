@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 2 «Schnitt»: der Takt des Vorbilds, alle gut eine Sekunde ein anderes Bild.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 2 · Schnitt</title>
+<meta name="description" content="Harte Vollbildschnitte im Sekundentakt: Wort, Muster, Streifen, Zeichen, Wort.">
+<meta name="side" content="home">
+<meta name="band" content="tor-schnitt-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="schnittClip"></reveal>
+  <confetti at="300"></confetti>
+  <confetti at="2600"></confetti>
+  <confetti at="4500"></confetti>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+
+// Eine Bahn, die quer durchs Bild faehrt, mit der grossen Schrift darin.
+function bahn(deck, text, o) {
+  const b = div(deck, { inset: '0', transform: 'translateX(' + o.von + 'px)' });
+  A(b, [{ transform: 'translateX(' + o.von + 'px)' },
+        { transform: 'translateX(' + o.bis + 'px)' }],
+    o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+  b.wort = riese(b, text, { size: o.size, geist: o.geist, tiefe: o.tiefe });
+  return b;
+}
+
+function schnittClip(E) {
+  const deck = szene(flaeche(E.fx, {}), 0);
+
+  // 0,00 bis 1,30  das grosse Wort faehrt herein und zerspringt einmal
+  const a = szene(flaeche(deck, { background: 'var(--wall)' }), 0, 1300);
+  const b1 = bahn(a, 'Tooor!', { at: 0, dur: 1400, von: 120, bis: -60, size: 350, geist: 26 });
+  A(b1.wort, [
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(2.3)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(.93)', offset: .58 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' },
+  ], 320, 80);
+  splitter(b1.wort, 880, 420, { n: 7, weite: 170 });
+  kick(E, 180, 1);
+
+  // 1,30 bis 2,55  das Kachelmuster baut sich auf
+  szene(muster(deck, 'Tooor!', 1300, 1250, { reihen: 4, spalten: 3, size: 100 }), 1300, 2550);
+
+  // 2,55 bis 4,10  das Wort aus der anderen Richtung, groesser
+  const c = szene(flaeche(deck, { background: 'var(--wall)' }), 2550, 4100);
+  const b2 = bahn(c, 'Tooor!', { at: 2550, dur: 1550, von: -200, bis: 140, size: 400, geist: -28 });
+  splitter(b2.wort, 3300, 520, { n: 9, weite: 220, schraege: -180 });
+  kick(E, 2620, .8);
+
+  // 4,10 bis 5,50  das Vereinszeichen
+  const d = szene(flaeche(deck, { background: 'var(--wall)' }), 4100, 5500);
+  marke(d, TEAM.logo, 4160, 1340);
+
+  // 5,50 bis Schluss  das Wort bleibt stehen und zerspringt noch einmal
+  const e = szene(flaeche(deck, { background: 'var(--wall)' }), 5500);
+  const b3 = bahn(e, 'Tooor!', { at: 5500, dur: 2200, von: 80, bis: -40, size: 350, geist: 26 });
+  A(b3.wort, [
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(1.9)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(.95)', offset: .58 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' },
+  ], 300, 5540);
+  kick(E, 5600, 1);
+  splitter(b3.wort, 6500, 620, { n: 6, weite: 170 });
+
+  // Die Streifen wischen ueber die Schnitte hinweg, nicht in eine Luecke hinein.
+  [1180, 2440, 3990, 5390].forEach(t => schraeg(deck, t, 420, { breit: 130 }));
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

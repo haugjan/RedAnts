@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Muster»: das Muster der Wand auf 192 Zeilen als zwei Reihen.
+     Gehoert zur Wandvorlage tor-muster.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 4 · Muster (Bande)</title>
+<meta name="description" content="Zwei Reihen laufen gegeneinander, zweimal faehrt eine grosse Kette darueber.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    const bahn = (parent, o) => {
+      const b = div(parent, { left: '0', top: '0', width: S.len + 'px', height: '192px',
+        transform: 'translateX(' + o.von + 'px)' });
+      A(b, [{ transform: 'translateX(' + o.von + 'px)' }, { transform: 'translateX(' + o.bis + 'px)' }],
+        o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+      b.wort = gross(S, b, S.word, { size: o.size, geist: o.geist });
+      return b;
+    };
+
+    const deck = szene(ebene(S, { background: STR.base }), 0);
+
+    // Zwei kleine Reihen, die gegeneinander laufen.
+    [[-46, -1], [46, 1]].forEach(([dy, weg]) => {
+      const r = gross(S, deck, S.word, { size: 72, geist: 10 });
+      r.style.top = 'calc(50% + ' + dy + 'px)';
+      A(r, [{ transform: 'translateY(-50%) translateX(0)' },
+            { transform: 'translateY(-50%) translateX(' + (weg * r.kachel * 2) + 'px)' }],
+        6400, 60, { e: 'linear', fill: 'forwards' });
+    });
+
+    // Zweimal faehrt eine grosse Kette auf eigener Flaeche darueber hinweg.
+    [[1400, 800, -800, 'var(--seam)'], [4000, -800, 800, 'var(--top)']].forEach(([at, von, bis, grund], i) => {
+      const f = ebene(S, { background: grund, clipPath: 'inset(0 0 100% 0)' });
+      A(f, [{ opacity: 0 }, { opacity: 1 }], 1, at, { fill: 'forwards', e: 'linear' });
+      A(f, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 200, at, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+      A(f, [{ clipPath: 'inset(0 0 0% 0)' }, { clipPath: 'inset(100% 0 0 0)' }], 200, at + 1500, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+      const b = bahn(f, { at, dur: 1700, von, bis, size: 168, geist: i ? -16 : 16, e: 'cubic-bezier(.26,.72,.3,1)' });
+      splitter(S, b.wort, at + 700, 420, { n: 14, weite: 80 });
+    });
+
+    flags(S, 3000, [STR.beige]);
+    flags(S, 5800, [STR.beige]);
+  },
+});
+</script>
+</body>
+</html>

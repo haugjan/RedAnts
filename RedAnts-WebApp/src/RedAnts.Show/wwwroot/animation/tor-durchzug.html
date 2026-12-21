@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 3 «Durchzug»: Bewegung statt Schnitt. Das Wort kommt und kommt.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 3 · Durchzug</title>
+<meta name="description" content="Das Wort faehrt dreimal quer durchs Bild, jedes Mal groesser und schneller.">
+<meta name="side" content="home">
+<meta name="band" content="tor-durchzug-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="durchzugClip"></reveal>
+  <confetti at="500"></confetti>
+  <confetti at="2400"></confetti>
+  <confetti at="4300"></confetti>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+
+// Eine Bahn, die quer durchs Bild faehrt, mit der grossen Schrift darin.
+function bahn(deck, text, o) {
+  const b = div(deck, { inset: '0', transform: 'translateX(' + o.von + 'px)' });
+  A(b, [{ transform: 'translateX(' + o.von + 'px)' },
+        { transform: 'translateX(' + o.bis + 'px)' }],
+    o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+  b.wort = riese(b, text, { size: o.size, geist: o.geist, tiefe: o.tiefe });
+  return b;
+}
+
+function durchzugClip(E) {
+  const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
+
+  const zuege = [
+    { at: 40, dur: 1900, von: 1300, bis: -1300, size: 240, geist: 20 },
+    { at: 1800, dur: 1700, von: -1500, bis: 1500, size: 320, geist: -24 },
+    { at: 3400, dur: 1500, von: 1500, bis: -300, size: 420, geist: 28 },
+  ];
+  let letzte = null;
+  zuege.forEach((z, i) => {
+    const b = bahn(deck, 'Tooor!', Object.assign({ e: 'cubic-bezier(.24,.72,.3,1)' }, z));
+    szene(b, z.at, i === 2 ? null : z.at + z.dur);
+    kick(E, z.at + 110, .55);
+    letzte = b;
+  });
+
+  // Der letzte bleibt stehen und zerspringt zweimal.
+  splitter(letzte.wort, 5000, 660, { n: 8, weite: 240 });
+  splitter(letzte.wort, 6200, 720, { n: 5, weite: 300, schraege: -190 });
+  kick(E, 5060, .9);
+  kick(E, 6260, .9);
+
+  schraeg(deck, 1700, 400, { breit: 120 });
+  schraeg(deck, 3300, 400, { breit: 120 });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

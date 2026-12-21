@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Durchzug»: dieselben drei Fahrten, dieselbe Richtung wie dort.
+     Gehoert zur Wandvorlage tor-durchzug.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 3 · Durchzug (Bande)</title>
+<meta name="description" content="Die Kette faehrt dreimal durch, jedes Mal groesser und schneller.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    const bahn = (parent, o) => {
+      const b = div(parent, { left: '0', top: '0', width: S.len + 'px', height: '192px',
+        transform: 'translateX(' + o.von + 'px)' });
+      A(b, [{ transform: 'translateX(' + o.von + 'px)' }, { transform: 'translateX(' + o.bis + 'px)' }],
+        o.dur, o.at, { e: o.e || 'linear', fill: 'both' });
+      b.wort = gross(S, b, S.word, { size: o.size, geist: o.geist });
+      return b;
+    };
+
+    const deck = szene(ebene(S, { background: 'var(--strip)' }), 0);
+
+    const zuege = [
+      { at: 40, dur: 1900, von: 700, bis: -700, size: 105, geist: 12 },
+      { at: 1800, dur: 1700, von: -800, bis: 800, size: 135, geist: -14 },
+      { at: 3400, dur: 1500, von: 800, bis: -160, size: 175, geist: 18 },
+    ];
+    let letzte = null;
+    zuege.forEach((z, i) => {
+      const b = bahn(deck, Object.assign({ e: 'cubic-bezier(.24,.72,.3,1)' }, z));
+      szene(b, z.at, i === 2 ? null : z.at + z.dur);
+      letzte = b;
+    });
+
+    splitter(S, letzte.wort, 5000, 660, { n: 16, weite: 110 });
+    splitter(S, letzte.wort, 6200, 720, { n: 10, weite: 140, schraege: -70 });
+
+    flags(S, 1700, [STR.beige]);
+    flags(S, 3300, [STR.beige]);
+  },
+});
+</script>
+</body>
+</html>

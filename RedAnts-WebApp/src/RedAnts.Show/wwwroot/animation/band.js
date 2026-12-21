@@ -41,6 +41,94 @@ function A(el, kf, d, t, o = {}) {
   return el ? el.animate(kf, { duration: d, delay: t, easing: o.e || EO, fill: o.fill || 'both' }) : null;
 }
 
+// Dieselben Bausteine wie auf der Wand, nur auf 192 Zeilen. Es gilt dieselbe
+// Regel: was erst später kommen soll, ist am Element selbst unsichtbar, denn
+// fill forwards füllt nur nach vorne.
+
+// Ein neues Kästchen. Dasselbe wie in engine.js, aber die Bandenseiten laden
+// engine.js nicht: sie bringen ihre Bühne selbst mit.
+function div(parent, css, html, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  if (typeof css === 'string') d.style.cssText = css; else Object.assign(d.style, css || {});
+  if (html != null) d.innerHTML = html;
+  parent.appendChild(d);
+  return d;
+}
+
+// Die Extrusion, die der Schrift Tiefe gibt.
+function tiefe(px, farbe) {
+  const teile = [];
+  for (let i = 1; i <= px; i++) teile.push(`${i}px ${i}px 0 ${farbe || STR.base}`);
+  teile.push(`${px + 2}px ${px + 2}px 0 ${STR.stroke}`);
+  return teile.join(',');
+}
+
+// Eine Ebene über dem ganzen Streifen, zunächst unsichtbar.
+function ebene(S, css) {
+  return S.add(Object.assign({ left: '0', top: '0', width: S.len + 'px', height: '192px', opacity: '0' }, css || {}));
+}
+
+function szene(el, von, bis) {
+  A(el, [{ opacity: 0 }, { opacity: 1 }], 1, von, { fill: 'forwards', e: 'linear' });
+  if (bis != null) A(el, [{ opacity: 1 }, { opacity: 0 }], 1, bis, { fill: 'forwards', e: 'linear' });
+  return el;
+}
+
+// Das grosse Wort als Kette über den ganzen Streifen, mit Extrusion und Geist.
+function gross(S, parent, text, o) {
+  o = o || {};
+  const size = o.size || 150;
+  const schrift = {
+    whiteSpace: 'nowrap', fontFamily: 'var(--font)', fontWeight: 800,
+    fontSize: size + 'px', lineHeight: 1, letterSpacing: '-.03em',
+  };
+  const probe = div(parent, Object.assign({ visibility: 'hidden', left: '0', top: '0' }, schrift), text + '&nbsp;&nbsp;');
+  const kachel = probe.scrollWidth;
+  probe.remove();
+  const n = Math.ceil(S.len / kachel) + 2;
+  const inhalt = (text + '&nbsp;&nbsp;').repeat(n);
+  const huelle = div(parent, { left: '0', top: '50%', transform: 'translateY(-50%)' });
+  if (o.geist !== 0) {
+    const d = o.geist || 16;
+    div(huelle, Object.assign({ left: d + 'px', top: d + 'px' }, schrift, {
+      color: 'transparent', WebkitTextStroke: '2px #E3D8B240',
+    }), inhalt);
+  }
+  div(huelle, Object.assign({ position: 'relative' }, schrift, {
+    color: o.color || STR.beige, textShadow: tiefe(o.tiefe || 10, o.schatten),
+  }), inhalt);
+  huelle.kachel = kachel;
+  return huelle;
+}
+
+// Zerspringen: Scherben mit diagonalem Ausschnitt, die sich gegeneinander
+// schieben. Auf 192 Zeilen sind die Schnitte enger als auf der Wand.
+function splitter(S, el, at, dur, o) {
+  o = o || {};
+  const n = o.n || 14, weite = o.weite || 70, schraege = o.schraege || 60, H = 192;
+  const breite = S.len / n;
+  const rahmen = div(el.parentElement, { left: '0', top: '0', width: S.len + 'px', height: '192px', opacity: '0' });
+  for (let i = 0; i < n; i++) {
+    const x0 = i * breite, x1 = (i + 1) * breite;
+    const fenster = div(rahmen, {
+      left: '0', top: '0', width: S.len + 'px', height: '192px',
+      clipPath: `polygon(${x0}px 0, ${x1}px 0, ${x1 - schraege}px ${H}px, ${x0 - schraege}px ${H}px)`,
+    });
+    fenster.appendChild(el.cloneNode(true));
+    const r = (i % 2 ? 1 : -1) * (weite * (0.4 + (i % 3) * 0.3));
+    A(fenster, [
+      { transform: 'translate(0,0)' },
+      { transform: `translate(${r}px, ${r * 0.3}px)`, offset: .4 },
+      { transform: `translate(${r * 0.16}px, ${r * 0.05}px)`, offset: .72 },
+      { transform: 'translate(0,0)' },
+    ], dur, at, { e: 'cubic-bezier(.3,.9,.3,1)', fill: 'none' });
+  }
+  A(rahmen, [{ opacity: 1 }, { opacity: 1 }], dur, at, { fill: 'none', e: 'linear' });
+  A(el, [{ opacity: 0 }, { opacity: 0 }], dur, at, { fill: 'none', e: 'linear' });
+  return rahmen;
+}
+
 // Fahnen, die der Bande entlanglaufen. Ihre Ruhelage liegt links ausserhalb des
 // Streifens, denn mit fill none stehen sie vor und nach dem Lauf genau dort, wo
 // das Element selbst steht.
