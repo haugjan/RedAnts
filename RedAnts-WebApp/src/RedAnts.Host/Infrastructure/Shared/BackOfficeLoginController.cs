@@ -50,7 +50,7 @@ public sealed class BackOfficeLoginController(
 
         var result = await signInManager.ExternalLoginSignInAsync(
             info,
-            isPersistent: false,
+            isPersistent: true,
             securitySettings.Value.UserBypassTwoFactorForExternalLogins);
 
         if (!result.Succeeded)
