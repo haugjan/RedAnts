@@ -5,9 +5,21 @@ namespace RedAnts.Show.Agent.Web;
 
 public static class ClockListener
 {
-    public static bool IsFree(string host, int port)
+    public static string[] FreeUrls(string host, int port)
     {
-        var address = host is "localhost" ? IPAddress.Loopback : IPAddress.TryParse(host, out var parsed) ? parsed : IPAddress.Any;
+        if (host is not "localhost")
+            return IsFree(Address(host), port) ? [$"http://{host}:{port}"] : [];
+        return (string[])[.. Candidates().Where(c => IsFree(c.Address, port)).Select(c => $"http://{c.Name}:{port}")];
+    }
+
+    static IEnumerable<(IPAddress Address, string Name)> Candidates() =>
+        [(IPAddress.Loopback, "127.0.0.1"), (IPAddress.IPv6Loopback, "[::1]")];
+
+    static IPAddress Address(string host) => IPAddress.TryParse(host, out var parsed) ? parsed : IPAddress.Any;
+
+    public static bool IsFree(IPAddress address, int port)
+    {
+        if (address.AddressFamily is AddressFamily.InterNetworkV6 && !Socket.OSSupportsIPv6) return false;
         try
         {
             var listener = new TcpListener(address, port);

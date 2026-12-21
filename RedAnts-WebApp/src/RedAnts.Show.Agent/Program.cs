@@ -24,10 +24,9 @@ if (hallChosen)
 }
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = hostArgs, ContentRootPath = AppContext.BaseDirectory });
-var clockOnOwnPort = config.WantsClockPort && ClockListener.IsFree(config.Host, config.ClockPort);
-builder.WebHost.UseUrls(clockOnOwnPort
-    ? [$"http://{config.Host}:{config.DeckPort}", $"http://{config.Host}:{config.ClockPort}"]
-    : [$"http://{config.Host}:{config.DeckPort}"]);
+var clockUrls = config.WantsClockPort ? ClockListener.FreeUrls(config.Host, config.ClockPort) : [];
+var clockOnOwnPort = clockUrls.Length > 0;
+builder.WebHost.UseUrls([$"http://{config.Host}:{config.DeckPort}", .. clockUrls]);
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(o =>
 {
