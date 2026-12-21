@@ -6,7 +6,7 @@
      Gehoert zur Wandvorlage tor-puls.html. Gestaltet wird eine Bandenseite; links und
      rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
 <title>Tor D · Puls (Bande)</title>
-<meta name="description" content="Die Bande schlaegt im selben Takt: ein heller Streifen zieht bei jedem Puls durch.">
+<meta name="description" content="Die Bande traegt denselben Vereinsnamen als Kette und schlaegt im selben Takt.">
 <meta name="surface" content="bande">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="band.css">
@@ -23,7 +23,7 @@ band({
 
     strich(grund, { at: 160, dur: 620, css: { left: '0', top: '30px', width: S.len + 'px' } });
     strich(grund, { at: 240, dur: 620, von: 'rechts', css: { left: '0', bottom: '30px', width: S.len + 'px' } });
-    kette(S, grund, DACH, { at: 560, size: 38, top: 76 });
+    kette(S, grund, DACH, { at: 560, size: 52, top: 68 });
 
     // Bei jedem Schlag der Wand zieht ein helles Feld ueber die Bande.
     for (let i = 0; i < 5; i++) {

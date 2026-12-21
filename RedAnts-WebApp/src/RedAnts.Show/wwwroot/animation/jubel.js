@@ -28,10 +28,11 @@
    flaeche(p, css)      eine Ebene über der ganzen Bühne, unsichtbar
    platte(p, o)         flache Fläche, wischt hart herein
    strich(p, o)         Regel, die aus einer Richtung aufzieht
-   dachzeile(p, t, o)   klein, versal, weit gesperrt
+   dachzeile(p, t, o)   versal, weit gesperrt, mit kette ueber die Breite
    schlagzeile(p, t, o) die grosse Zeile, linksbündig am Rand
    maske(el, at, o)     holt Schrift hinter einer harten Kante hervor
    achse(p, o)          das schräge Band, auf dem alles hereinkommt
+   marke(p, src, at, dur, o)  das Vereinszeichen gross auf dem Grund
    ========================================================================== */
 
 const RAND = 56;          // Rand der Bühne, auf den alles ausgerichtet ist
@@ -78,14 +79,20 @@ function strich(parent, o) {
   return el;
 }
 
-// Die Dachzeile: klein, versal, weit gesperrt. Sie trägt die Hierarchie.
+// Die Dachzeile: versal und weit gesperrt, aber nicht klein. Auf einer Wand,
+// die aus dreissig Metern gelesen wird, trägt eine Zeile unter dreissig Pixeln
+// nichts mehr. Mit kette wiederholt sie sich über die ganze Breite, so wie der
+// Vereinsname im Clip des Partnervereins unter dem Zeichen durchläuft.
 function dachzeile(parent, text, o) {
   o = o || {};
+  const inhalt = o.kette
+    ? (text + '&nbsp;&nbsp;&#8226;&nbsp;&nbsp;').repeat(o.kette === true ? 3 : o.kette)
+    : text;
   const el = div(parent, Object.assign({
-    fontFamily: 'var(--font)', fontWeight: 600, fontSize: (o.size || 21) + 'px',
-    letterSpacing: '.26em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+    fontFamily: 'var(--font)', fontWeight: 600, fontSize: (o.size || 32) + 'px',
+    letterSpacing: '.24em', textTransform: 'uppercase', whiteSpace: 'nowrap',
     color: o.farbe || T_BEIGE, opacity: '0',
-  }, o.css || {}), text);
+  }, o.css || {}), inhalt);
   A(el, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: o.deckung || 1, transform: 'none' }],
     o.dur || 340, o.at || 0, { e: EIN, fill: 'forwards' });
   return el;
@@ -137,5 +144,32 @@ function achse(parent, o) {
       { transform: `rotate(${o.winkel == null ? -7 : o.winkel}deg) translateX(0)` },
       { transform: `rotate(${o.winkel == null ? -7 : o.winkel}deg) translateX(118%)` },
     ], o.dur || 520, o.bis, { e: WISCH, fill: 'forwards' });
+  return el;
+}
+
+// Das Vereinszeichen gross auf dem Grund, nicht auf einer Fläche. Eine helle
+// Scheibe darunter sieht aus wie ein Aufkleber. Die Marke trägt sich über ihre
+// eigenen weissen Konturen, ein harter versetzter Schatten gibt ihr Stand, und
+// sie wächst danach langsam weiter, statt einmal aufzuploppen. Genau so steht
+// das Zeichen im Clip des Partnervereins im Bild.
+function marke(parent, src, at, dur, o) {
+  if (!src) return null;
+  o = o || {};
+  const hoch = o.hoch || 430, versatz = o.versatz || 16;
+  const el = div(parent, {
+    left: '50%', top: (o.top == null ? 50 : o.top) + '%', width: 'max-content',
+    transform: 'translate(-50%,-50%)', opacity: '0',
+  }, '<img src="' + src + '" style="position:relative;display:block;height:' + hoch
+    + 'px;width:auto;filter:drop-shadow(' + versatz + 'px ' + versatz + 'px 0 var(--stroke))">');
+
+  A(el, [
+    { opacity: 0, transform: 'translate(-50%,-50%) scale(.82) rotate(-5deg)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1.02) rotate(1.5deg)', offset: .62 },
+    { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' },
+  ], 520, at, { e: EIN, fill: 'forwards' });
+  A(el, [
+    { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' },
+    { transform: 'translate(-50%,-50%) scale(' + (o.wachs || 1.1) + ') rotate(-1.6deg)' },
+  ], Math.max(400, dur - 520), at + 520, { e: 'linear', fill: 'forwards' });
   return el;
 }

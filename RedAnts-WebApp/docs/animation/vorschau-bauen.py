@@ -23,7 +23,7 @@ PAARE = [
     ("tor-raster", "Raster", "Linksbündige Satzfahne auf flacher Platte: Dachzeile, Strich, Schlagzeile hinter harter Kante."),
     ("tor-achse", "Achse", "Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf."),
     ("tor-rahmen", "Rahmen", "Ein Rahmen zieht sich auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile."),
-    ("tor-puls", "Puls", "Die Marke auf eigener heller Scheibe, Ringe laufen im Takt nach aussen."),
+    ("tor-puls", "Puls", "Die Marke gross auf dem Grund, mit hartem Schatten, und der Vereinsname laeuft als Kette darunter durch."),
 ]
 
 

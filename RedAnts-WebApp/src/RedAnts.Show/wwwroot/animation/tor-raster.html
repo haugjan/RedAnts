@@ -26,26 +26,29 @@ const WORT = 'Tooor';
 function raster(E) {
   const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
 
-  // Erster Takt: die Platte wischt von links herein und traegt die Satzfahne.
-  const links = platte(deck, { at: 0, dur: 460, von: 'links', bis: 4100, raus: 'links',
-    css: { left: '0', top: '0', width: '648px', bottom: '0' } });
-  strich(links, { at: 560, dur: 420, css: { left: RAND + 'px', top: '172px', width: '232px' } });
-  dachzeile(links, DACH, { at: 420, css: { left: RAND + 'px', top: '128px' } });
-  maske(schlagzeile(links, WORT, { size: 208, css: { left: RAND + 'px', top: '242px' } }), 600, { dur: 560 });
-  // Die Kante der Platte als eigener Strich: sie markiert das Raster.
+  // Jeder Takt in seiner eigenen Szene, sonst stehen die Dachzeilen beider
+  // Takte uebereinander. Dachzeile und Strich sitzen auf der Buehne und nicht
+  // in der Platte, denn deren Kante wuerde sie abschneiden.
+  const eins = szene(flaeche(deck, {}), 0, 4100);
+  const links = platte(eins, { at: 0, dur: 460, von: 'links',
+    css: { left: '0', top: '0', width: '700px', bottom: '0' } });
+  dachzeile(eins, DACH, { at: 420, css: { left: RAND + 'px', top: '122px' } });
+  strich(eins, { at: 560, dur: 420, css: { left: RAND + 'px', top: '176px', width: '232px' } });
+  maske(schlagzeile(eins, WORT, { size: 208, css: { left: RAND + 'px', top: '242px' } }), 600, { dur: 560 });
   const kante = div(links, { right: '0', top: '0', width: '6px', bottom: '0', background: 'var(--beige)', transformOrigin: '50% 0', transform: 'scaleY(0)' });
   A(kante, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 520, 520, { e: EIN, fill: 'forwards' });
 
   // Zweiter Takt: gespiegelt, rechtsbuendig, groesser.
-  const rechts = platte(deck, { at: 4100, dur: 460, von: 'rechts',
+  const zwei = szene(flaeche(deck, {}), 4100);
+  const rechts = platte(zwei, { at: 4100, dur: 460, von: 'rechts',
     css: { left: '300px', top: '0', right: '0', bottom: '0' } });
-  strich(rechts, { at: 4580, dur: 420, von: 'rechts', css: { right: RAND + 'px', top: '172px', width: '232px' } });
-  dachzeile(rechts, DACH, { at: 4440, css: { right: RAND + 'px', top: '128px', textAlign: 'right' } });
-  maske(schlagzeile(rechts, WORT, { size: 252, css: { right: RAND + 'px', top: '226px', textAlign: 'right' } }),
+  dachzeile(zwei, DACH, { at: 4440, css: { right: RAND + 'px', top: '122px', textAlign: 'right' } });
+  strich(zwei, { at: 4580, dur: 420, von: 'rechts', css: { right: RAND + 'px', top: '176px', width: '232px' } });
+  maske(schlagzeile(zwei, WORT, { size: 252, css: { right: RAND + 'px', top: '226px', textAlign: 'right' } }),
     4620, { dur: 560, von: 'rechts' });
   const kante2 = div(rechts, { left: '0', top: '0', width: '6px', bottom: '0', background: 'var(--beige)', transformOrigin: '50% 100%', transform: 'scaleY(0)' });
   A(kante2, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 520, 4540, { e: EIN, fill: 'forwards' });
-  strich(rechts, { at: 6050, dur: 520, von: 'rechts', css: { right: RAND + 'px', bottom: '96px', width: '420px' } });
+  strich(zwei, { at: 6050, dur: 520, von: 'rechts', css: { right: RAND + 'px', bottom: '96px', width: '420px' } });
 }
 </script>
 <script src="elements.js"></script>

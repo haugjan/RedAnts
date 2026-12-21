@@ -50,11 +50,21 @@ Kein Konfetti, keine Scherben, keine Extrusion, kein Partikel. Zwei Beschleunigu
 | **A Raster** | `tor-raster.html` | `tor-raster-bande.html` | Eine redaktionelle Seite. Flache Platte, Dachzeile, Strich, Schlagzeile linksbündig hinter harter Kante. Zweiter Takt gespiegelt und grösser. Die Bande trägt die Dachzeile, solange die Wand die Schlagzeile trägt, und im zweiten Takt tauschen sie. |
 | **B Achse** | `tor-achse.html` | `tor-achse-bande.html` | Eine Richtung, eine Schräge. Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf, ein dünner Strich läuft voraus. Zweiter Takt in der Gegenschräge. Die Bande führt denselben Winkel fort. |
 | **C Rahmen** | `tor-rahmen.html` | `tor-rahmen-bande.html` | Der ruhigste. Vier Striche ziehen einen Rahmen auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile. Zweiter Takt: der Rahmen schliesst sich auf eine Platte. Die Bande führt die beiden waagrechten Striche weiter. |
-| **D Puls** | `tor-puls.html` | `tor-puls-bande.html` | Die Marke trägt das Bild. Sie steht auf einer eigenen hellen Scheibe, weil ein Zeichen Luft braucht und auf dem tiefen Rot sonst untergeht, und pulsiert im Takt von 1180 ms; Ringe laufen nach aussen. Die Bande schlägt im selben Takt. |
+| **D Puls** | `tor-puls.html` | `tor-puls-bande.html` | Die Marke trägt das Bild. Sie steht gross auf dem Grund und zieht im Takt von 1180 ms an; der Vereinsname läuft als Kette darunter durch und auf beiden Banden weiter. |
 
 Dauer rund 6,6 Sekunden, Wand und Bande schneiden auf denselben Millisekunden.
 
-Für D kommt das Zeichen aus dem Job (`TEAM.logo`), also aus dem Kader im Backoffice. Ist dort ein kleines Logo hinterlegt, wird es auf der Wand weich. Die Scheibe hat deshalb 212 Pixel und nicht mehr.
+### Wie das Zeichen steht
+
+Eine helle Scheibe unter der Marke sieht aus wie ein Aufkleber. Der Clip des Partnervereins zeigt, wie es geht: das Zeichen steht **gross und direkt auf dem Grund**, mit einem harten versetzten Schatten, und wächst langsam weiter, statt einmal aufzuploppen. Darunter läuft der Vereinsname als Kette durch.
+
+Nachgeprüft, ob unsere Marke das auf dem tiefen Rot trägt: ja. Sie trägt sich über ihre eigenen weissen Konturen und über den weissen Ball. `logo-redants-white.png` ist dafür unbrauchbar, das ist eine flache Silhouette, in der Ameise und Wortmarke verschwinden.
+
+Das Zeichen kommt aus dem Job (`TEAM.logo`), also aus dem Kader im Backoffice. Liegt dort ein kleines Logo, wird es bei 392 Pixeln Höhe weich.
+
+### Die Dachzeile
+
+Sie stand bei 21 Pixeln und war auf einer Wand, die aus dreissig Metern gelesen wird, zu klein. Sie steht jetzt bei 30 bis 32 Pixeln, und wo sie Präsenz braucht, läuft sie wie beim Vorbild als Kette über die ganze Breite statt einmal in einer Ecke.
 
 ## Eine Datei zum Öffnen
 
