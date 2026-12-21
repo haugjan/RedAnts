@@ -46,12 +46,17 @@ internal static unsafe class NdiLibrary
     // The runtime lands in a different folder depending on what was installed: the bare runtime
     // puts it under «NDI 6 Runtime\v6», the Tools package under «NDI 6 Tools\Runtime». Looking in
     // one place only meant a machine with the Tools installed reported no NDI at all.
-    internal static IEnumerable<string> RuntimeDirectories()
+    internal static readonly string[] Layouts =
+        [@"NDI 6 Runtime\v6", @"NDI 6 Tools\Runtime", @"NDI 5 Runtime\v5", @"NDI 5 Tools\Runtime"];
+
+    internal static IEnumerable<string> RuntimeDirectories() => RuntimeDirectories(Roots());
+
+    internal static IEnumerable<string> RuntimeDirectories(IEnumerable<string> roots)
     {
         foreach (var variable in (string[])["NDI_RUNTIME_DIR_V6", "NDI_RUNTIME_DIR_V5"])
             if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set) yield return set;
-        foreach (var root in Roots())
-            foreach (var folder in (string[])[@"NDI 6 Runtime\v6", @"NDI 6 Tools\Runtime", @"NDI 5 Runtime\v5", @"NDI 5 Tools\Runtime"])
+        foreach (var root in roots)
+            foreach (var folder in Layouts)
                 yield return Path.Combine(root, "NDI", folder);
     }
 

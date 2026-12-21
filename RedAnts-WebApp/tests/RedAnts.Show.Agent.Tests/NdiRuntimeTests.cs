@@ -5,17 +5,19 @@ namespace RedAnts.Show.Agent.Tests;
 // The NDI runtime lands in a different folder depending on which package was installed. Looking
 // in one place only left the regie notebook, which carries the Tools package, without any NDI
 // sender at all: the wall and the band stayed empty and the agent only said the runtime was
-// missing. Both layouts have to be found.
+// missing. The tests name their own root, so they hold on the Linux runner too.
 public class NdiRuntimeTests
 {
-    static string[] Searched() => NdiLibrary.RuntimeDirectories().ToArray();
+    const string Root = "/eine/installation";
+
+    static string[] Searched() => NdiLibrary.RuntimeDirectories([Root]).ToArray();
 
     [Theory]
     [InlineData(@"NDI 6 Runtime\v6")]
     [InlineData(@"NDI 6 Tools\Runtime")]
     public void Both_layouts_of_the_installation_are_searched(string folder)
     {
-        Assert.Contains(Searched(), path => path.EndsWith(folder, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(Path.Combine(Root, "NDI", folder), Searched());
     }
 
     [Fact]
@@ -41,5 +43,13 @@ public class NdiRuntimeTests
         var searched = Searched();
 
         Assert.Equal(searched.Length, searched.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void The_machine_it_runs_on_is_searched_without_being_told()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        Assert.Contains(NdiLibrary.RuntimeDirectories(), path => path.Contains("NDI", StringComparison.OrdinalIgnoreCase));
     }
 }
