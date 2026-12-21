@@ -38,6 +38,7 @@ public sealed class ShowExampleSeeder(
             await TopUpClockPortAsync();
             await TopUpOverlayAsync();
             await SeedFirstHallAsync(library);
+            await TopUpHallsAsync();
         }
         catch (Exception e)
         {
@@ -55,6 +56,26 @@ public sealed class ShowExampleSeeder(
             log.LogInformation("Beispielhalle {Hall} angelegt", hall.Name);
         }
         await documents.WriteAsync(HallSeedKey, DateTimeOffset.UtcNow.ToString("O"));
+    }
+
+    // The four halls exist and keep the measurements of their profile. A hall that is missing is
+    // created with its own key; one that is there keeps its key, its decks and its devices.
+    private async Task TopUpHallsAsync()
+    {
+        foreach (var profile in HallProfiles.All)
+        {
+            var stored = await halls.GetByIdAsync(profile.Id);
+            if (stored is null)
+            {
+                await halls.SaveAsync(profile.Created());
+                log.LogInformation("Halle {Hall} angelegt", profile.Name);
+                continue;
+            }
+            var wanted = profile.Applied(stored);
+            if (wanted == stored) continue;
+            await halls.SaveAsync(wanted);
+            log.LogInformation("Halle {Hall}: Name und Masse nachgeführt", profile.Name);
+        }
     }
 
     private async Task FlattenLibraryAsync()

@@ -6,9 +6,7 @@
 @inject GetTabBoard.Handler BoardQuery
 @inject GetShowSetup.Handler SetupQuery
 @inject GetHalls.Handler HallsQuery
-@inject CreateHall.Handler HallCreation
 @inject RenewAgentKey.Handler KeyRenewal
-@inject DeleteHall.Handler HallDeletion
 
 <section class="sa-card">
     <h2>Hallen <StatusLine Text="@Status" IsError="@StatusIsError" /></h2>
@@ -22,10 +20,7 @@
                     </li>
                 }
             </ul>
-            <h3>Neue Halle</h3>
-            <input class="sa-input" placeholder="Kennung, z.B. win4" @bind="_newId" />
-            <input class="sa-input" placeholder="Name" @bind="_newName" />
-            <button class="sa-btn" @onclick="CreateAsync">Anlegen</button>
+            <p class="sa-hint">Die vier Hallen stehen fest. Welche LED-Masse sie haben, steht im Code.</p>
         </aside>
 
         <div>
@@ -36,7 +31,6 @@
             else
             {
                 <div class="sa-form">
-                    <label>Name <input class="sa-input" @bind="_name" @bind:after="Touch" /></label>
                     <label>Team-ID swissunihockey <input class="sa-input" type="number" @bind="_teamId" @bind:after="Touch" /></label>
                     <label>Saison (Startjahr) <input class="sa-input" type="number" @bind="_season" @bind:after="Touch" /></label>
                 </div>
@@ -157,9 +151,7 @@
                     <div class="sa-form">
                         <label>sedna Host <input class="sa-input" @bind="_sednaHost" @bind:after="Touch" /></label>
                         <label>sedna Port <input class="sa-input" type="number" @bind="_sednaPort" @bind:after="Touch" /></label>
-                        <label>Breite der Animationen (Pixel) <input class="sa-input" type="number" @bind="_ledWidth" @bind:after="Touch" /></label>
-                        <label>Höhe der Animationen (Pixel) <input class="sa-input" type="number" @bind="_ledHeight" @bind:after="Touch" /></label>
-                        <label>Signalhöhe für NDI (Pixel) <input class="sa-input" type="number" @bind="_ledSignalHeight" @bind:after="Touch" /></label>
+                        <label>Wand <span class="sa-input sa-fixed">@Hall.Devices.LedWidth × @Hall.Devices.LedHeight, Signal @Hall.Devices.LedSignalHeight</span></label>
                         <label>Standardbild
                             <select class="sa-input" @bind="_screen" @bind:after="Touch">
                                 <option value="">@Hall.FallbackScreen (Vorgabe)</option>
@@ -175,24 +167,20 @@
                         oder <code>spiel-u21</code> für U21.
                     </p>
                     <p class="sa-hint">
-                        Jede Halle kann eine andere Auflösung haben. Breite × Höhe ist das Bild, das der Agent für die
-                        Animationen rendert; die Signalhöhe ist die Gesamthöhe, auf die er es für NDI auffüllt, falls
-                        die Wand selbst mehr Zeilen erwartet, als sie vom Inhalt zeigt. Ausgemessen wird das mit dem
-                        Testbild des Agenten unter <code>/kalibrierung</code>.
+                        Die Masse stehen im Code, weil sie zur Halle gehören und nicht zur Einrichtung. Stimmen sie
+                        nicht, misst du sie mit dem Testbild des Agenten unter <code>/kalibrierung</code> nach und
+                        meldest sie; die Korrektur kommt mit dem nächsten Deploy.
                     </p>
 
                     <h3>LED-Bande</h3>
                     <div class="sa-form">
-                        <label>Breite eines Segments (Pixel) <input class="sa-input" type="number" @bind="_bandWidth" @bind:after="Touch" /></label>
-                        <label>Höhe eines Segments (Pixel) <input class="sa-input" type="number" @bind="_bandHeight" @bind:after="Touch" /></label>
-                        <label>Anzahl Segmente <input class="sa-input" type="number" @bind="_bandStrips" @bind:after="Touch" /></label>
+                        <label>Segment <span class="sa-input sa-fixed">@Hall.Devices.BandWidth × @Hall.Devices.BandHeight, @Hall.Devices.BandStrips Segmente</span></label>
                     </div>
                     <p class="sa-hint">
                         Die Bande ist ein langer Streifen, der in Segmenten übereinandergestapelt gesendet wird; die
-                        Hallenanlage legt sie wieder nebeneinander. Ausgerollt ist sie
-                        <strong>@(_bandWidth * _bandStrips) × @_bandHeight</strong>, gesendet wird
-                        <strong>@_bandWidth × @(_bandHeight * _bandStrips)</strong>.
-                        Dreifachturnhalle: 2304 × 192, vier Segmente. AXA Arena: 960 × 90, sechs Segmente.
+                        Hallenanlage legt sie wieder nebeneinander. Material lieferst du als
+                        <strong>@Hall.Devices.BandWidth × @Hall.Devices.BandSignalHeight</strong>; ein Bild in
+                        <strong>@Hall.Devices.BandLength × @Hall.Devices.BandHeight</strong> schneidet der Agent selbst.
                     </p>
                 }
                 @if (_light)
@@ -208,7 +196,6 @@
 
                 <div class="sa-actions">
                     <button class="sa-btn primary" @onclick="SaveFormAsync" disabled="@(!Dirty)">💾 Halle speichern</button>
-                    <button class="sa-btn danger" @onclick="DeleteAsync">Halle löschen</button>
                 </div>
             }
         </div>
@@ -220,11 +207,8 @@
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private IReadOnlyList<HallRow> _halls = [];
-    private string _newId = "", _newName = "";
-    private string _name = "", _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
+    private string _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
     private int _teamId, _season, _vmixPort, _sednaPort, _clockPort, _periodMinutes;
-    private int _ledWidth = 1920, _ledHeight = 996, _ledSignalHeight = 1080;
-    private int _bandWidth = 2304, _bandHeight = 192, _bandStrips = 4;
     private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden, _animations;
     private string _breakSound = "";
     private string _sponsorHome = "", _sponsorAway = "", _sponsorBorder = PersonalSponsors.DefaultBorder, _sponsorCounts = "";
@@ -249,19 +233,12 @@
     protected override Task OnHallLoadedAsync()
     {
         if (Hall is null) return Task.CompletedTask;
-        _name = Hall.Name;
         _teamId = Hall.TeamId;
         _season = Hall.Season;
         _vmixHost = Hall.Devices.VmixHost;
         _vmixPort = Hall.Devices.VmixPort;
         _sednaHost = Hall.Devices.SednaHost;
         _sednaPort = Hall.Devices.SednaPort;
-        _ledWidth = Hall.Devices.LedWidth;
-        _ledHeight = Hall.Devices.LedHeight;
-        _ledSignalHeight = Hall.Devices.LedSignalHeight;
-        _bandWidth = Hall.Devices.BandWidth;
-        _bandHeight = Hall.Devices.BandHeight;
-        _bandStrips = Hall.Devices.BandStrips;
         _clockType = Hall.Devices.ClockType;
         _clockPort = Hall.Devices.ClockPort;
         _clockSource = Hall.Devices.ClockSource;
@@ -316,17 +293,10 @@
             ClockSource = _clockSource,
             PeriodMinutes = _periodMinutes,
             ImageFolder = _imageFolder,
-            LedWidth = _ledWidth,
-            LedHeight = _ledHeight,
-            LedSignalHeight = _ledSignalHeight,
-            BandWidth = _bandWidth,
-            BandHeight = _bandHeight,
-            BandStrips = _bandStrips,
         })
         .Offer(new HallCapabilities(_sound, _clock, _vmix, _led, _light, _players))
         .UseScreen(_screen) with
     {
-        Name = _name,
         TeamId = _teamId,
         Season = _season,
         Hidden = _hidden,
@@ -345,30 +315,11 @@
         },
     }).ShowDecks(_shownDecks, _decks));
 
-    private async Task CreateAsync() => await Guarded(async () =>
-    {
-        var created = await HallCreation.HandleAsync(new CreateHall.Command(_newId, _newName));
-        _newId = ""; _newName = "";
-        await ReloadListAsync();
-        if (State.SelectedHallId == created.Id) await LoadAsync();
-        else State.SelectedHallId = created.Id;
-        Notify($"Halle {created.Name} angelegt.");
-    });
-
     private async Task RenewKeyAsync() => await Guarded(async () =>
     {
         if (Hall is null) return;
         await KeyRenewal.HandleAsync(new RenewAgentKey.Command(Hall.Id));
         await LoadAsync();
         Notify("Neuer Schlüssel erzeugt; den Agenten mit dem neuen Schlüssel starten.");
-    });
-
-    private async Task DeleteAsync() => await Guarded(async () =>
-    {
-        if (Hall is null) return;
-        await HallDeletion.HandleAsync(new DeleteHall.Command(Hall.Id));
-        State.SelectedHallId = null;
-        await ReloadListAsync();
-        Notify("Halle gelöscht.");
     });
 }
