@@ -14,6 +14,27 @@ Alle dreizehn Clips wurden lokal Bild für Bild gerendert und durchgesehen. Zwei
 
 Dazu ein dritter Befund, der nichts mit der Gestaltung zu tun hat, aber jetzt wichtig wird (siehe «Die Unterkante», Phase 4).
 
+## Dunkler Grund, helle Schrift
+
+Auf der LED trägt ein dunkler Grund mit heller Schrift weiter als umgekehrt: eine grosse helle Fläche blendet und frisst die Buchstaben auf. Das Heim-Bild stand bisher auf hellem Beige mit dunkler Schrift. Es steht jetzt auf tiefem Bordeaux, und alles Geschriebene ist beige.
+
+| Marke | Wert | Wofür |
+|---|---|---|
+| `--field` | `#4E0609` | Grund des Heim-Bilds |
+| `--bord` | `#7A0B0F` | die Ebene darüber: Banderole, Namensschild |
+| `--red` | `#D7262F` | Akzent, Schimmer von unten, Streifen |
+| `--sand` | `#E6DAB0` | Streifen und Best Player |
+| `--cream` | `#E8DEBB` | jede Schrift auf dunklem Grund |
+| `--paper` | `#ECEAE5` | Sponsorenkacheln und alles, was hell sein muss |
+
+Was daran hängt:
+
+- Der **Schimmer von unten** muss kräftiger sein als vorher, sonst sieht man ihn auf dem dunklen Grund nicht (`#D7262F99` statt `#D7262F40` an der Unterkante).
+- Das **Panel** hinter der Spielerin läuft nach rechts aus. Auf hellem Grund war seine Kante unsichtbar, auf dunklem stünde sie als harte Naht im Bild.
+- Die **Rückennummer** ist beige mit 13 % Deckung statt bordeaux mit 14 %.
+- Das **Gast-Bild** wird aus demselben Grund dunkel, aber in Graphit statt Rot: ein Gegentor soll nicht aussehen wie ein eigener Treffer.
+- Die **Portraits müssen freigestellt sein.** Ein Bild mit weissem Hintergrund fiel auf dem hellen Beige nicht auf; auf dem dunklen Grund steht es als leuchtender Kasten um die Spielerin.
+
 ## Die zwei Flächen teilen sich die Arbeit
 
 Eine Halle hat zwei LED-Flächen: die Wand und die Bande links und rechts davon. Die Unterkanten liegen auf gleicher Höhe. Bisher trägt die Wand alles und die Bande nichts.
@@ -29,12 +50,12 @@ Damit darf die Banderole von der Wand verschwinden, und die Wand bekommt Platz. 
 
 Das Tor fällt, bevor jemand weiss, wer getroffen hat. Darum zwei Schritte statt einem:
 
-1. **Tor sofort** (`tor-sofort.html` plus `tor-sofort-bande.html`): im Moment des Tores gedrückt. Kein Foto, kein Name, keine Nummer. Nur Jubel, auf Wand und Bande zugleich. Weil kein Bezug zu einer Spielerin besteht, wird dieser Clip einmal pro Halle gerendert statt einmal pro Spielerin und ist deshalb immer da, auch wenn der Kader gerade gewechselt hat.
-2. **Tor mit Spielerin** (`tor.html` plus `tor-bande.html`): wenn die Torschützin feststeht. Wand zeigt die Spielerin, Bande trägt «Tooor!».
+1. **Tor sofort** (`tor-sofort-*.html` plus `tor-bande-umschlag.html`): im Moment des Tores gedrückt. Kein Foto, kein Name, keine Nummer. Nur Jubel, auf Wand und Bande zugleich. Weil kein Bezug zu einer Spielerin besteht, wird dieser Clip einmal pro Halle gerendert statt einmal pro Spielerin und ist deshalb immer da, auch wenn der Kader gerade gewechselt hat.
+2. **Tor mit Spielerin** (`tor.html` oder `tor-uebergabe.html` plus `tor-bande-wort.html`): wenn die Torschützin feststeht. Wand zeigt die Spielerin, Bande trägt «Tooor!».
 
 Dasselbe Paar gilt sinngemäss für Assist und Big Save, dort aber ohne den Sofort-Schritt: die laufen ohnehin erst, wenn die Spielerin bekannt ist.
 
-Technisch braucht «Tor sofort» keine neue Tastenart. Eine Taste mit `led.medium` und dem Ziel `vorlage:tor-sofort` zeigt sie, denselben Weg nimmt heute schon das Eigentor.
+Technisch braucht «Tor sofort» keine neue Tastenart. Eine Taste mit `led.medium` und dem Ziel `vorlage:tor-sofort-umschlaege` zeigt sie, denselben Weg nimmt heute schon das Eigentor.
 
 ## Mehr Energie: die Werkzeuge
 
@@ -89,12 +110,12 @@ Gezeichnet wird in einem gedachten Streifen der Höhe **192**, unabhängig von d
 
 ### Nahtlos an die Wand
 
-Die Wand ist beige (`--paper #ECEAE5`) mit einem roten Schimmer von unten (`.glow`, `linear-gradient(0deg, #D7262F40 0%, #D7262F1c 45%, #D7262F00 85%)`). An der Unterkante ergibt das rund `#E7B9B8`.
+Die Wand steht auf tiefem Bordeaux (`--field #4E0609`) mit einem roten Schimmer von unten (`.glow`, `linear-gradient(0deg, #D7262F99 0%, #D7262F3d 45%, #D7262F00 85%)`).
 
 Die Bande ist 192 von 576 Zeilen hoch, also das untere Drittel der Wand, und die Unterkanten liegen auf gleicher Höhe. Ihr Verlauf ist deshalb genau der Ausschnitt der Wand von Zeile 384 bis 576:
 
 ```
-linear-gradient(0deg, #D7262F40 0%, #D7262F25 100%)   über --paper
+linear-gradient(0deg, #D7262F99 0%, #D7262F55 100%)   über --field
 ```
 
 Unten stimmt der Wert damit exakt mit der Wand überein, oben trifft er den Wert, den die Wand auf Höhe der Bandenoberkante hat. Das ist die Naht, auf die es ankommt. Weil der Verlauf senkrecht verläuft und auf jedem Streifen gleich aussieht, spielt es keine Rolle, in welcher Reihenfolge die Halle die Streifen auf links und rechts verteilt, und ein abweichender Pixelabstand der Bande fällt auf 192 Zeilen nicht auf.
@@ -118,7 +139,7 @@ Das Ergebnis ist der dunkle Verlauf über die ganze Hallenbreite, Bande links, W
 
 ## Was im Backoffice dazukommt
 
-Die Seite «Animationen» listet jede HTML-Datei des Ordners. Eine Banden-Vorlage trägt `<meta name="surface" content="bande">` und wird dort als eigene Gruppe geführt, mit einer Vorschau in Bandenform statt in Wandform. Sonst ändert sich nichts: bearbeiten, hochladen, herunterladen, zurücksetzen bleiben, wie sie sind.
+Die Seite «Animationen» listet jede HTML-Datei des Ordners. Eine Banden-Vorlage trägt `<meta name="surface" content="bande">`; die Cloud liest das als `AnimationClip.Band` und bietet sie nicht mehr als Medium für die Wand an. Offen bleibt die Vorschau in Bandenform statt in Wandform (Phase 6). Sonst ändert sich nichts: bearbeiten, hochladen, herunterladen, zurücksetzen bleiben, wie sie sind.
 
 ## Die Unterkante
 
@@ -131,11 +152,12 @@ Solange die Wand die Unterkante nicht zeigt, kann die Bande nicht nahtlos daran 
 ## Phasen
 
 - [x] **Phase 1: Energie in der Wand.** Neue Bausteine `push`, `pulse`, wiederholbare `stripes` und `confetti`, Jubel als geplante Bewegung, `.zoom` und `.beat` auf der Bühne, `tor.html` neu getaktet.
-- [ ] **Phase 2: Der Rest der Wand.** Assist, Big Save, Best Player und Starting Six bekommen denselben Takt. Die negativ besetzten Clips bekommen nur die Annäherung. Banderole raus, wo die Bande das Ereignis trägt.
-- [ ] **Phase 3: Tor sofort.** `tor-sofort.html` als Clip ohne Spielerin, mit dem vollen Umschlag-Repertoire.
-- [ ] **Phase 4: Die Bandenbühne.** `band.css` und `band.js`, die ersten Vorlagen `tor-bande`, `tor-sofort-bande`, `assist-bande`, `strafe-heim-bande`, `gegentor-bande`.
+- [x] **Phase 1b: Dunkler Grund.** Die ganze Bühne auf tiefes Bordeaux mit beiger Schrift, das Gast-Bild auf Graphit, Bande passend dazu.
+- [x] **Phase 3: Tor sofort.** Drei Varianten ohne Spielerin (`tor-sofort-umschlaege`, `-welle`, `-herzschlag`).
+- [x] **Phase 4: Die Bandenbühne.** `band.css` und `band.js` liegen im Ordner, dazu drei Bandenvorlagen (`tor-bande-wort`, `-umschlag`, `-streifen`). Eine Vorlage sagt mit `<meta name="surface" content="bande">`, dass sie auf die Bande gehört, und mit `<meta name="band" content="…">`, welche Bandenvorlage zu ihr gehört.
+- [ ] **Phase 2: Der Rest der Wand.** Assist, Big Save, Best Player und Starting Six bekommen denselben Takt wie das Tor. Die negativ besetzten Clips bekommen nur die Annäherung.
 - [ ] **Phase 5: Der Agent.** Rendern in Bandengrösse, Hintergrunddienst, Abspielen, gleichzeitiger Start.
-- [ ] **Phase 6: Das Backoffice.** Banden-Vorlagen als eigene Gruppe mit Vorschau in Bandenform.
+- [ ] **Phase 6: Das Backoffice.** Banden-Vorlagen als eigene Gruppe mit Vorschau in Bandenform (3:1 statt 16:9).
 - [ ] **Phase 7: Die Unterkante.** Sichtbare Höhe statt fester 576, damit die AXA Arena nichts mehr abschneidet.
 
 ## Wie geprüft wird

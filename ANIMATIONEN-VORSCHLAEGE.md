@@ -1,24 +1,41 @@
 # Vorschläge zur Auswahl
 
-Zehn gebaute Varianten, keine Skizzen: jede läuft, jede ist Bild für Bild gerendert, so wie der Agent es tut. Zu entscheiden ist in drei Teilen. Das Konzept dahinter steht in [ANIMATIONEN.md](ANIMATIONEN.md).
+Zehn gebaute Vorlagen, keine Skizzen: jede läuft, jede ist Bild für Bild gerendert, so wie der Agent es tut. Zu entscheiden ist in drei Teilen. Das Konzept dahinter steht in [ANIMATIONEN.md](ANIMATIONEN.md).
 
-Die Vorlagen liegen im Ordner `vorschlaege/` und noch nicht in `wwwroot/animation`. Was ausgewählt wird, zieht dorthin um, der Rest wird gelöscht. Variante A ist die Ausnahme: sie ist bereits das heutige `tor.html`.
+Alle stehen auf dem neuen Grund: tiefes Bordeaux mit beiger Schrift, weil das auf der LED weiter trägt als eine helle Fläche mit dunkler Schrift.
+
+Alle Vorlagen liegen als HTML in `RedAnts-WebApp/src/RedAnts.Show/wwwroot/animation`, also dort, wo der Agent sie holt und wo die Backoffice-Seite «Animationen» sie zeigt. Es sind echte Vorlagen, keine Entwürfe daneben: jede erfüllt den Vertrag mit dem Agenten (`window.clip = { ready: true, duration }`, jede Bewegung über die Web-Animations-API) und lässt sich auf eine Taste legen oder im Backoffice von Hand ändern.
+
+| Datei | Vorschlag |
+|---|---|
+| `tor.html` | A · Puls |
+| `tor-uebergabe.html` | B · Bande übernimmt |
+| `tor-kinetik.html` | C · Kinetik |
+| `tor-licht.html` | D · Licht |
+| `tor-sofort-umschlaege.html` | S1 · Umschläge |
+| `tor-sofort-welle.html` | S2 · Dreifache Welle |
+| `tor-sofort-herzschlag.html` | S3 · Herzschlag |
+| `tor-bande-wort.html` | B1 · Laufendes Wort |
+| `tor-bande-umschlag.html` | B2 · Umschlag |
+| `tor-bande-streifen.html` | B3 · Streifen und Wort |
+
+Dazu drei gemeinsame Dateien: `band.js` und `band.css` (die Bandenbühne) und `kinetik.js` (die Umschläge für die Wand).
+
+Was ausgewählt ist, bleibt. Der Rest wird gelöscht, damit die Liste im Backoffice nicht zuwächst.
 
 ## Zum Anschauen
 
-Die Filme liegen in `Downloads\RedAnts-Animationen` und sind alle so lang wie der echte Clip:
+Die Vorlagen sind HTML und spielen im Browser. Der Prüfstand im Scratchpad serviert den Ordner samt Beispieljob:
 
-| Datei | Inhalt |
-|---|---|
-| `RedAnts-Tor-bisher-vs-neu.mp4` | Oben das heutige Tor, unten Variante A |
-| `RedAnts-Wand-A-B-C-D.mp4` | Die vier Wand-Varianten mit Spielerin, als Viererbild |
-| `RedAnts-Sofort-S1-S2-S3.mp4` | Die drei Varianten für «Tor sofort», untereinander |
-| `RedAnts-Bande-B1-B2-B3.mp4` | Die drei Banden-Varianten, untereinander, abgerollt |
-| `RedAnts-Halle-Sofort-S1-B2.mp4` | Hallenbild der Empfehlung für «Tor sofort» |
-| `RedAnts-Halle-Tor-B-B1.mp4` | Hallenbild der Empfehlung für «Tor mit Spielerin» |
-| `RedAnts-Halle-Tor-D-B3.mp4` | Hallenbild der ruhigen Mischung |
+```
+node harness/serve.js <pfad-zu>/wwwroot/animation <pfad-zu>/assets 8787
+```
 
-Das Hallenbild ist das, worauf es ankommt. Es zeigt links und rechts je 2200 Pixel der abgerollten Bande neben der Wand, auf der Höhe, auf der sie in der Halle hängt.
+Danach zeigt **`http://localhost:8787/`** alle Vorlagen als Kacheln, Wand in 16:9 und Bande in 3:1, jede spielend. Ein Klick öffnet eine einzeln und gross.
+
+Im Backoffice gehen sie denselben Weg wie bisher: «Show» → «Animationen», Vorschau je Clip, Bearbeiten im Textfeld, Zurücksetzen auf den Standard.
+
+Eine Banden-Vorlage trägt `<meta name="surface" content="bande">`. Daran erkennt die Cloud, dass sie nicht auf die Wand gehört, und bietet sie nicht mehr als Medium für die Wand an. Eine Wandvorlage sagt mit `<meta name="band" content="tor-bande-wort">`, welche Bandenvorlage zu ihr gehört.
 
 ---
 
@@ -92,14 +109,14 @@ Der Clip im Moment des Treffers, bevor jemand weiss, wer getroffen hat. Keine Da
 
 ### S1 · Umschläge
 
-Vier Flächen schlagen nacheinander um, jedes Mal mit Wischern dazwischen: Bordeaux mit laufendem Wort, Beige mit Kachelmuster, Rot mit zurücklaufendem Wort, dann Bordeaux, auf dem das Wort einschlägt und atmen bleibt. Darüber Konfetti und zwei Fahnenläufe.
+Vier Flächen schlagen nacheinander um, jedes Mal mit Wischern dazwischen: Bordeaux mit laufendem Wort, Rot mit Kachelmuster, der tiefe Grund mit zurücklaufendem Wort, dann Bordeaux, auf dem das Wort einschlägt und atmen bleibt. Die Schrift ist durchgehend beige, die Helligkeit kommt aus den Wischern in Sand und Creme. Darüber Konfetti und zwei Fahnenläufe.
 
 **Dafür:** Das Lauteste, und am nächsten am Vorbild. Genau die Stelle, an der diese Energie hingehört.
 **Dagegen:** Vier Umschläge in zweieinhalb Sekunden sind viel. Auf einer Wand dieser Grösse ist das eine Entscheidung, kein Detail.
 
 ### S2 · Dreifache Welle
 
-Dieselbe Welle wie heute beim Tor, dreimal: rot, sandfarben, bordeaux. Jede kommt aus der anderen Richtung, jede trägt das Wort grösser, jede schlägt härter ein. Die letzte bleibt stehen und atmet.
+Dieselbe Welle wie heute beim Tor, dreimal: rot, bordeaux, tiefer Grund. Jede kommt aus der anderen Richtung, jede trägt das Wort grösser, jede schlägt härter ein. Die letzte bleibt stehen und atmet.
 
 **Dafür:** Baut auf dem auf, was es schon gibt. Die Steigerung ist sofort lesbar.
 **Dagegen:** Weniger überraschend als S1.
@@ -115,17 +132,17 @@ Eine Fläche, ein Wort, fünf Schläge. Kein Farbwechsel, dafür ein roter Schub
 
 ## Teil 3: Die Bande
 
-Alle drei tragen denselben Verlauf und schliessen damit nahtlos an die Wand an. Nachgemessen: Bandenoberkante `(232, 205, 202)`, Wand auf Zeile 384 `(232, 205, 202)`; Bandenunterkante `(231, 185, 183)`, Wandunterkante `(231, 185, 183)`.
+Alle drei tragen denselben Verlauf und schliessen damit nahtlos an die Wand an. Nachgemessen am gerenderten Bild: Bandenoberkante `(123, 16, 21)`, Wand auf Zeile 384 `(123, 16, 21)`; Bandenunterkante `(160, 25, 32)`, Wandunterkante `(160, 25, 31)`.
 
 ### B1 · Laufendes Wort
 
-Das Wort als endlose Kette mit roten Rauten dazwischen, ruhig nach links laufend. Einmal wandert ein heller Glanz durch.
+Das Wort in Beige als endlose Kette mit sandfarbenen Rauten dazwischen, ruhig nach links laufend. Einmal wandert ein heller Glanz durch.
 
 **Dafür:** Läuft immer, stört nie, bleibt auch bei einem Versatz zur Wand richtig. Die sichere Wahl für den Clip mit der Spielerin, wo die Wand die Geschichte erzählt.
 
 ### B2 · Umschlag
 
-Dieselbe Kette, aber sie steht. Dafür schlägt die Bande sieben Mal um, von Bordeaux auf Beige und zurück, und das Wort kehrt sich mit um. Bei jedem Umschlag ein kurzer Stoss.
+Dieselbe Kette, aber sie steht. Dafür schlägt die Bande achtmal um: der tiefe Grund ist die Ruhelage, eine hellrote Fläche der Schlag, und das Wort kehrt sich dabei von Beige auf Dunkel um. Die Rotfläche bleibt jeweils kürzer stehen, als sie weg ist.
 
 **Dafür:** Zusammen mit S1 auf der Wand schlägt die ganze Halle gleichzeitig um. Das ist der Moment, für den sich der ganze Aufwand lohnt.
 **Dagegen:** Will den gleichzeitigen Start (Phase 5). Ohne ihn schlagen Wand und Bande versetzt um, und das sieht man.

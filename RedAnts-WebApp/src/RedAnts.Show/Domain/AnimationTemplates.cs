@@ -11,10 +11,13 @@ public static partial class AnimationTemplateNames
     public const string Engine = "engine.js";
     public const string Runtime = "runtime.js";
     public const string Elements = "elements.js";
+    public const string Kinetik = "kinetik.js";
     public const string Styles = "animation.css";
+    public const string BandRuntime = "band.js";
+    public const string BandStyles = "band.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Styles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Kinetik, Styles, BandRuntime, BandStyles, Fonts];
 
     public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
 
@@ -31,7 +34,10 @@ public static partial class AnimationTemplateNames
         Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Welle, Konfetti, Tafel) sowie der Katalog der Entwürfe.",
         Runtime => "Start eines Clips: Job laden, Bühne bauen, Dauer melden. Oben drin die Übersicht der Bausteine für die Animationen.",
         Elements => "Liest das <animation>-Markup eines Clips (<reveal>/<confetti>/<jubel>) und übersetzt es in den Aufruf von animation({ … }).",
+        Kinetik => "Umschläge für die Wand: Flächen, die schräg hereinwischen, das Wort als Laufband und als Kachelmuster.",
         Styles => "Masse, Farben und Schriften der Bühne, nach Heim- und Gast-Bild gegliedert.",
+        BandRuntime => "Start einer Banden-Animation: Masse der Halle lesen, Segmente stapeln, Dauer melden. Oben drin die Übersicht der Bausteine.",
+        BandStyles => "Masse, Farben und Schriften der Bande, dazu die Naht, mit der sie an den Wandfuss anschliesst.",
         Fonts => "Die Schriftschnitte von Poppins; die Schriftdateien selbst liegen beim Agenten.",
         _ => "",
     };
@@ -113,7 +119,10 @@ public static class AnimationTemplateVersion
     }
 }
 
-public sealed partial record AnimationClip(string Id, string Label, string Description, bool Home, bool Penalty, bool Team)
+// Band = die Vorlage gehört auf die Bande und nicht auf die Wand. Die beiden Flächen
+// haben verschiedene Masse und verschiedene Laufzeiten, und eine Bandenvorlage bringt
+// weder Spielerin noch Banderole mit: sie würde auf der Wand als leerer Streifen stehen.
+public sealed partial record AnimationClip(string Id, string Label, string Description, bool Home, bool Penalty, bool Team, bool Band = false)
 {
     public string File => AnimationTemplateNames.ClipFile(Id);
 
@@ -131,7 +140,8 @@ public sealed partial record AnimationClip(string Id, string Label, string Descr
             Meta("description"),
             !Meta("side").Equals("away", StringComparison.OrdinalIgnoreCase),
             Yes(Meta("penalty")),
-            NamesNoPlayer(template.Content));
+            NamesNoPlayer(template.Content),
+            Meta("surface").StartsWith("band", StringComparison.OrdinalIgnoreCase));
     }
 
     static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");

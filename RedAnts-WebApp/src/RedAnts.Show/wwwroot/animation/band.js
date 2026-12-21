@@ -26,7 +26,7 @@
    und spult jedes Einzelbild einzeln vor.
    ========================================================================== */
 
-const STR = { bord: '#7A0B0F', red: '#D7262F', sand: '#E6DAB0', paper: '#ECEAE5', cream: '#E8DEBB', ink: '#1d1818' };
+const STR = { field: '#4E0609', bord: '#7A0B0F', red: '#D7262F', sand: '#E6DAB0', cream: '#E8DEBB', paper: '#ECEAE5' };
 const EO = 'cubic-bezier(.16,.84,.24,1)';
 const CALM = 'cubic-bezier(.35,0,.25,1)';
 

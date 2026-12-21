@@ -38,12 +38,12 @@ function kinetik(E) {
   kick(E, 220, .7);
 
   // 2. Schräge Streifen wischen auf Beige um, darauf das Kachelmuster.
-  const two = flood(fx, STR.paper, 980, 280);
-  wipeBars(fx, [STR.sand, '#ffffff', STR.red], 900, 520);
-  tiles(two, W, 1060, 1100, { color: STR.bord });
+  const two = flood(fx, STR.red, 980, 280);
+  wipeBars(fx, [STR.sand, STR.cream, STR.red], 900, 520);
+  tiles(two, W, 1060, 1100, { color: STR.cream });
 
   // 3. Zurück auf Rot, das Wort schlägt mittig ein.
-  const three = flood(fx, STR.red, 1980, 260, true);
+  const three = flood(fx, STR.bord, 1980, 260, true);
   const big = txt(three, W, { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '230px', color: STR.cream, transform: 'rotate(-4deg)' });
   A(big, [{ opacity: 0, transform: 'rotate(-4deg) scale(1.9)' }, { opacity: 1, transform: 'rotate(-4deg) scale(.95)', offset: .66 }, { opacity: 1, transform: 'rotate(-4deg) scale(1)' }], 320, 2080);
   kick(E, 2180, 1);

@@ -5,6 +5,7 @@
 <title>Tor sofort S1 · Umschläge</title>
 <meta name="description" content="Umschläge, laufendes Wort und Kachelmuster, ohne Spielerin.">
 <meta name="side" content="home">
+<meta name="band" content="tor-bande-umschlag">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="animation.css">
 </head>
@@ -29,14 +30,14 @@ function umschlaege(E) {
   kick(E, 200, .7);
 
   // 2. Umschlag auf Beige, Kachelmuster läuft auseinander.
-  const two = flood(fx, STR.paper, 880, 260);
-  wipeBars(fx, [STR.sand, '#ffffff', STR.red], 800, 500);
-  tiles(two, W, 940, 900, { color: STR.bord });
+  const two = flood(fx, STR.red, 880, 260);
+  wipeBars(fx, [STR.sand, STR.cream, STR.red], 800, 500);
+  tiles(two, W, 940, 900, { color: STR.cream });
 
   // 3. Umschlag auf Rot, das Wort kommt von links zurück.
-  const three = flood(fx, STR.red, 1700, 240, true);
+  const three = flood(fx, STR.field, 1700, 240, true);
   marquee(three, W, 1760, 880, { color: STR.cream, fontSize: '215px' }, 760);
-  wipeBars(fx, ['#ffffff', STR.sand], 1660, 460);
+  wipeBars(fx, [STR.cream, STR.sand], 1660, 460);
   kick(E, 1820, .8);
 
   // 4. Bordeaux zum Stehen, das Wort schlägt mittig ein und bleibt.

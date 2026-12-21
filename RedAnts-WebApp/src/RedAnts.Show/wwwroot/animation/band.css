@@ -11,16 +11,18 @@
 
    Die Naht zur Wand: die Bande ist das untere Drittel der Wand, und beide
    Unterkanten liegen auf gleicher Höhe. .seam ist deshalb genau der Ausschnitt
-   des Wandschimmers (.glow in animation.css) von Zeile 384 bis 576.
+   des Wandschimmers (.glow in animation.css) von Zeile 384 bis 576, auf
+   demselben tiefen Bordeaux. Wie die Wand trägt die Bande beige Schrift auf
+   dunklem Grund, weil das auf der LED weiter trägt.
    ========================================================================== */
 
 :root {
-  --paper: #ECEAE5;
-  --sand: #E6DAB0;
+  --field: #4E0609;
   --bord: #7A0B0F;
   --red: #D7262F;
+  --sand: #E6DAB0;
   --cream: #E8DEBB;
-  --ink: #1d1818;
+  --paper: #ECEAE5;
   --font: 'Poppins', system-ui, sans-serif;
 }
 
@@ -37,18 +39,18 @@ body.solo > :not(#solo) { display: none !important; }
 .row { position: absolute; left: 0; overflow: hidden; }
 
 /* Der lange Streifen selbst, immer 192 hoch. */
-.strip { position: absolute; left: 0; top: 0; height: 192px; transform-origin: 0 0; background: var(--paper); }
+.strip { position: absolute; left: 0; top: 0; height: 192px; transform-origin: 0 0; background: var(--field); }
 .strip * { position: absolute; }
 
 /* Die Naht zur Wand. */
-.strip .seam { left: 0; top: 0; height: 192px; background: linear-gradient(0deg, #D7262F40 0%, #D7262F25 100%); }
+.strip .seam { left: 0; top: 0; height: 192px; background: linear-gradient(0deg, #D7262F99 0%, #D7262F55 100%); }
 
 /* Das laufende Wort. */
 .strip .run { left: 0; top: 0; height: 192px; display: flex; align-items: center; white-space: nowrap; }
 .strip .run span {
   position: relative;
   padding: 0 48px 0 0;
-  color: var(--bord);
+  color: var(--cream);
   font-style: italic;
   font-weight: 900;
   font-size: 124px;
@@ -61,12 +63,12 @@ body.solo > :not(#solo) { display: none !important; }
   flex: none;
   width: 34px; height: 34px;
   margin: 0 56px 0 0;
-  background: var(--red);
+  background: var(--sand);
   transform: rotate(45deg);
 }
 
 /* Die Fläche, die die Bande umschlägt. */
-.strip .flip { left: 0; top: 0; height: 192px; background: var(--bord); }
+.strip .flip { left: 0; top: 0; height: 192px; background: var(--red); }
 
 /* Fahnenstreifen, die der Bande entlanglaufen. */
 .strip .flag { top: 0; height: 192px; transform: skewX(-18deg); }
