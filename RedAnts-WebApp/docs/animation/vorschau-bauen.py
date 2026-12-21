@@ -90,60 +90,78 @@ SEITE = """<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Red Ants \u00b7 Torjubel</title>
+<title>Red Ants · Torjubel aussuchen</title>
 <style>
-  :root { --ink: #E3D8B2; --dim: #9A938A; }
+  :root { --ink: #E3D8B2; --dim: #9A938A; --rot: #D3595A; --tief: #5A0709; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px 24px 70px; background: #0E0C0D; color: var(--ink);
-         font: 15px/1.5 system-ui, sans-serif; }
-  h1 { font-size: 21px; margin: 0 0 2px; }
-  p.i { color: var(--dim); margin: 0 0 6px; max-width: 92ch; }
+  body { margin: 0; padding: 0 24px 80px; background: #0E0C0D; color: var(--ink);
+         font: 15px/1.55 system-ui, sans-serif; }
+
+  header { padding: 24px 0 6px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.i { color: var(--dim); margin: 0; max-width: 94ch; }
   p.i b { color: var(--ink); font-weight: 600; }
 
   .leiste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-            position: sticky; top: 0; background: #0E0C0DF2; padding: 12px 0 14px; z-index: 5;
-            border-bottom: 1px solid #241F20; margin-bottom: 6px; }
+            position: sticky; top: 0; background: #0E0C0DF5; padding: 12px 0 13px; z-index: 9;
+            border-bottom: 1px solid #241F20; margin-bottom: 4px; }
   button { font: inherit; color: var(--ink); background: #241F20; border: 1px solid #3A3133;
-           border-radius: 7px; padding: 7px 14px; cursor: pointer; }
-  button:hover { border-color: #D3595A; }
-  button.an { background: #5A0709; border-color: #D3595A; }
-  .lab { color: var(--dim); margin-right: 2px; }
-  .sp { width: 16px; }
+           border-radius: 7px; padding: 7px 13px; cursor: pointer; }
+  button:hover { border-color: var(--rot); }
+  button.an { background: var(--tief); border-color: var(--rot); }
+  .lab { color: var(--dim); }
+  .sp { flex: 1 1 10px; }
+
+  #wahl { color: var(--dim); }
+  #wahl b { color: var(--ink); }
 
   /* Der Grund ist neutral grau und nicht schwarz: das tiefe Rot der Unterkante
-     verschw\u00e4nde sonst im Hintergrund und man s\u00e4he nicht, wo eine Fl\u00e4che aufh\u00f6rt. */
-  .halle { position: relative; overflow: hidden; background: #262425; border-radius: 8px;
+     verschwände sonst im Hintergrund und man sähe nicht, wo eine Fläche aufhört. */
+  .karte { margin: 26px 0 0; padding: 14px; border-radius: 10px;
+           border: 1px solid #241F20; background: #151314; }
+  .karte.gewaehlt { border-color: var(--rot); background: #1C1516; }
+
+  .kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .kopf .nr { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+              background: var(--tief); color: var(--ink); font-size: 13px; font-weight: 700; flex: none; }
+  .kopf strong { font-size: 17px; }
+  .kopf span { color: var(--dim); font-size: 13.5px; flex: 1 1 320px; }
+
+  .halle { position: relative; overflow: hidden; background: #262425; border-radius: 6px;
            border: 1px solid #3A3133; }
   .halle .inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .halle .f { position: absolute; border: 0; display: block; outline: 2px solid #ffffff1f; }
   .halle .wand { bottom: 0; width: 1024px; height: 576px; }
   .halle .bande { bottom: 0; height: 192px; }
 
-  .kopf { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 8px; }
-  .kopf strong { font-size: 17px; }
-  .kopf span { color: var(--dim); font-size: 13px; }
-  .kopf code { color: #6F6861; font-size: 12px; margin-left: auto; white-space: nowrap; }
-  .kopf em { color: #6F6861; font-style: normal; font-size: 12px; }
+  footer { margin-top: 34px; color: var(--dim); border-top: 1px solid #241F20; padding-top: 14px; }
+  footer code { color: #7E7872; }
 </style>
 </head>
 <body>
-<h1>Red Ants \u00b7 Torjubel, f\u00fcnf Spielarten</h1>
-<p class="i">Links und rechts der Wand h\u00e4ngt <b>dieselbe</b> Bande und zeigt dasselbe, die Unterkanten liegen auf gleicher H\u00f6he. Gezeigt wird je der Teil der Bande, der an die Wand grenzt. <b>Ganze Halle</b> schaltet auf die echten Masse: eine Bandenseite ist 4608 Pixel lang, die Wand 1024.</p>
-<p class="i">Es l\u00e4uft von selbst in der Schleife. Diese Datei braucht nichts ausser einem Browser.</p>
+
+<header>
+  <h1>Welcher Torjubel soll es sein?</h1>
+  <p class="i">Fünf Spielarten desselben Moments. In jeder Zeile siehst du die Halle: links und rechts der Wand hängt <b>dieselbe</b> Bande und zeigt dasselbe, die Unterkanten liegen auf gleicher Höhe. Alles läuft von selbst in der Schleife.</p>
+  <p class="i">Klick bei deiner Lieblingsvariante auf <b>Diese nehmen</b>. Oben steht dann, welche es ist.</p>
+</header>
 
 <div class="leiste">
   <span class="lab">Ausschnitt</span>
   <button data-seg="1100">eng</button>
   <button data-seg="2300" class="an">mittel</button>
   <button data-seg="4608">ganze Halle</button>
-  <span class="sp"></span>
   <button id="wieder">&#9654; Alle noch einmal</button>
   <button id="auto" class="an">&#8635; Wiederholt</button>
   <span class="sp"></span>
-  <span class="lab" id="stand"></span>
+  <span id="wahl">Noch nichts gewählt</span>
 </div>
 
 <div id="liste"></div>
+
+<footer>
+  <p>Die Vorlagen liegen als HTML im Projekt unter <code>RedAnts-WebApp/src/RedAnts.Show/wwwroot/animation</code>. Diese Seite zeigt genau sie, nichts nachgebautes: Schrift, Farben und Ablauf sind dieselben, die der Agent auf die Wand rendert.</p>
+</footer>
 
 <script id="quellen" type="application/json">__QUELLEN__</script>
 <script id="job" type="application/json">__JOB__</script>
@@ -172,13 +190,19 @@ function baue(datei, band) {
   return html.replace('</head>', stub + '</head>');
 }
 
-let seg = 2300, auto = true;
+let seg = 2300, auto = true, gewaehlt = null;
 const karten = [];
 
-function karte([datei, name, text]) {
+function karte([datei, name, text], i) {
   const el = document.createElement('div');
-  el.innerHTML = '<div class="kopf"><strong>' + name + '</strong><span>' + text + '</span>'
-    + '<code>' + datei + '.html</code></div>'
+  el.className = 'karte';
+  el.innerHTML = '<div class="kopf">'
+    + '<span class="nr">' + (i + 1) + '</span>'
+    + '<strong>' + name + '</strong>'
+    + '<span>' + text + '</span>'
+    + '<button class="nochmal">&#9654; nochmal</button>'
+    + '<button class="nehmen">Diese nehmen</button>'
+    + '</div>'
     + '<div class="halle"><div class="inner">'
     + '<iframe class="f bande li" scrolling="no"></iframe>'
     + '<iframe class="f wand" scrolling="no"></iframe>'
@@ -186,13 +210,26 @@ function karte([datei, name, text]) {
     + '</div></div>';
   document.getElementById('liste').appendChild(el);
   const k = {
+    el, name, datei,
     halle: el.querySelector('.halle'), inner: el.querySelector('.inner'),
     li: el.querySelector('.li'), wandF: el.querySelector('.wand'), re: el.querySelector('.re'),
-    datei, bis: 0,
+    bis: 0,
   };
+  el.querySelector('.nochmal').onclick = () => spiele(k);
+  el.querySelector('.nehmen').onclick = () => waehle(k);
   karten.push(k);
   lege(k);
   spiele(k);
+}
+
+function waehle(k) {
+  gewaehlt = k;
+  karten.forEach(x => {
+    x.el.classList.toggle('gewaehlt', x === k);
+    x.el.querySelector('.nehmen').classList.toggle('an', x === k);
+    x.el.querySelector('.nehmen').textContent = x === k ? '✓ Gewählt' : 'Diese nehmen';
+  });
+  document.getElementById('wahl').innerHTML = 'Gewählt: <b>' + k.name + '</b> (' + k.datei + ')';
 }
 
 // Links sieht man das Ende der linken Bandenseite, rechts den Anfang der rechten.
@@ -233,15 +270,12 @@ function laenge(k) {
 }
 
 function schleife() {
-  let bereit = 0;
   for (const k of karten) {
     const ms = laenge(k);
-    if (ms) bereit++;
     if (!ms) continue;
     if (!k.bis) k.bis = performance.now() + ms + 1200;
     else if (auto && performance.now() > k.bis) spiele(k);
   }
-  document.getElementById('stand').textContent = bereit + ' von ' + karten.length + ' bereit';
   requestAnimationFrame(schleife);
 }
 
