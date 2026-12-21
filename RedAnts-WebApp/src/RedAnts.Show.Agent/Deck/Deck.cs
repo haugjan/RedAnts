@@ -38,6 +38,7 @@ public sealed class Deck
 
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
+    bool _musicAuto;
     long _musicOrder;
     string _control = "";
     long _controlOrder;
@@ -58,7 +59,7 @@ public sealed class Deck
         states.Changed += Bump;
         runner.Changed += Bump;
         runner.MusicRequested += NoteMusic;
-        runner.MusicStopped += () => NoteMusic(null);
+        runner.MusicStopped += () => NoteMusic(null, false);
         runner.MusicControl += NoteControl;
         runner.Failed += NoteFault;
         live.Changed += Bump;
@@ -114,7 +115,7 @@ public sealed class Deck
         if (string.Equals(_music, music.Id, StringComparison.OrdinalIgnoreCase)) _runner.Control("fade");
         else
         {
-            NoteMusic(music);
+            NoteMusic(music, false);
             _states.Set(ShowStates.Music, "läuft", "Bord");
         }
     }
@@ -130,11 +131,14 @@ public sealed class Deck
         Bump();
     }
 
-    public void NoteMusic(MusicItem? music)
+    public bool MusicAuto => _musicAuto;
+
+    public void NoteMusic(MusicItem? music, bool automatic)
     {
         lock (_gate)
         {
             _music = music?.Id ?? "";
+            _musicAuto = automatic;
             _musicOrder++;
         }
         Bump();

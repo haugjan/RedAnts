@@ -97,7 +97,7 @@ var states = app.Services.GetRequiredService<ShowStates>();
 var vmixLink = app.Services.GetRequiredService<VmixLink>();
 var live = app.Services.GetRequiredService<LiveGame>();
 live.Changed += () => states.Set(ShowStates.ClockRunning, live.ClockRunning ? "läuft" : "steht", "Matchuhr");
-runner.MusicRequested += music => reporter.ReportMusic(music);
+runner.MusicRequested += (music, _) => reporter.ReportMusic(music);
 vmixLink.InputsRead += inputs => reporter.ReportInputs(inputs);
 var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
 

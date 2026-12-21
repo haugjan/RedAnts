@@ -19,7 +19,7 @@ public sealed class KeyRunner(
     public const string TitlePrefix = "title:";
     public const string LedPrefix = "led:";
 
-    public event Action<MusicItem>? MusicRequested;
+    public event Action<MusicItem, bool>? MusicRequested;
     public event Action? MusicStopped;
     public event Action<string>? MusicControl;
     public event Action? Changed;
@@ -422,7 +422,7 @@ public sealed class KeyRunner(
         }
         states.Set(ShowStates.Music, "läuft", music.Name);
         if (!automatic) KeyMusicAt = DateTime.Now;
-        MusicRequested?.Invoke(music);
+        MusicRequested?.Invoke(music, automatic);
     }
 
     public void StopMusic()

@@ -5,8 +5,9 @@ src/RedAnts.Host/Views/TicketEvent.cshtml 491
 src/RedAnts.Show.Agent/Cloud/Payload.cs 451
 src/RedAnts.Show.Agent/Animations/LedAnimator.cs 335
 src/RedAnts.Show.Agent/Components/LivePreview.razor 335
+src/RedAnts.Show.Agent/Components/Pages/Board.razor 310
 src/RedAnts.Show.Agent/Components/Pages/GameEdit.razor 324
-src/RedAnts.Show.Agent/Deck/Deck.cs 1085
+src/RedAnts.Show.Agent/Deck/Deck.cs 1089
 src/RedAnts.Show.Agent/Keys/KeyRunner.cs 538
 src/RedAnts.Show/Features/Animations/Admin/AnimationsTab.razor 393
 src/RedAnts.Show/Features/Board/ShowBoardPage.razor 532

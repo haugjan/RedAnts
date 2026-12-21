@@ -51,16 +51,32 @@
     observer.observe(document.body, { childList: true, subtree: true });
   };
 
-  board.play = function (id, songsJson, random, label) {
+  board.play = function (id, songsJson, random, label, auto) {
     const dj = player();
     if (!dj) return;
     if (dj.currentLocalId && dj.currentLocalId() === id) { announce(label || ''); return; }
     let songs = [];
     try { songs = JSON.parse(songsJson || '[]'); } catch (e) { return; }
     if (!songs.length) return;
-    dj.playSongs(id, songs, !!random);
+    dj.playSongs(id, songs, !!random, !!auto);
     paused = false;
     announce(label || '');
+  };
+
+  board.arm = function (id, songsJson, random) {
+    const dj = player();
+    if (!dj || !dj.armBreak) return;
+    let songs = [];
+    try { songs = JSON.parse(songsJson || '[]'); } catch (e) { return; }
+    dj.armBreak(id || '', songs, !!random, function (song, played, position, left) {
+      if (!dotnet) return;
+      try { dotnet.invokeMethodAsync('BreakFaded', song, played, position, left); } catch (e) { }
+    });
+  };
+
+  board.keep = function (at, holdMs) {
+    const dj = player();
+    if (dj && dj.keepBreak) dj.keepBreak(at, holdMs);
   };
 
   board.stop = function () {

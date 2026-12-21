@@ -184,6 +184,8 @@ else
     private long _version;
     private long _musicOrder = -1;
     private long _controlOrder = -1;
+    private string _armed = "";
+    private BreakPause? _pause;
     private CancellationTokenSource? _watch;
     private DotNetObjectReference<Board>? _self;
     private bool _ready;
@@ -205,6 +207,7 @@ else
         _self = DotNetObjectReference.Create(this);
         try { await JS.InvokeVoidAsync("hallBoard.start", _self); }
         catch (JSException) { }
+        await ArmBreakMusicAsync();
         Deck.Claim(_board);
         _musicOrder = Deck.MusicOrder;
         _controlOrder = Deck.ControlOrder;
@@ -216,6 +219,14 @@ else
     {
         _playing = label.Length > 0 ? label : null;
         return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task BreakFaded(int song, double played, double position, double left)
+    {
+        _pause = BreakResume.Next(_pause, song, played, position, left);
+        try { await JS.InvokeVoidAsync("hallBoard.keep", _pause?.At ?? -1, (int)BreakResume.Hold.TotalMilliseconds); }
+        catch (JSException) { }
     }
 
     private async Task PressAsync(string deckId, DeckSlot slot)
@@ -247,7 +258,11 @@ else
         {
             await Deck.WaitAsync(_version, TimeSpan.FromSeconds(20), stop);
             _version = Deck.Version;
-            if (_ready) await FollowMusicAsync();
+            if (_ready)
+            {
+                await ArmBreakMusicAsync();
+                await FollowMusicAsync();
+            }
             await InvokeAsync(StateHasChanged);
         }
     }
@@ -267,7 +282,18 @@ else
             return;
         }
         if (Payload.MusicOf(Deck.MusicId) is not { } music) return;
-        await JS.InvokeVoidAsync("hallBoard.play", music.Id, music.SongsJson, music.Random, music.Display);
+        await JS.InvokeVoidAsync("hallBoard.play", music.Id, music.SongsJson, music.Random, music.Display, Deck.MusicAuto);
+    }
+
+    private async Task ArmBreakMusicAsync()
+    {
+        var music = Payload.MusicOf(Payload.Hall.BreakMusicId);
+        var mark = music is null ? "" : music.Id + "|" + music.SongsJson;
+        if (mark == _armed) return;
+        _armed = mark;
+        _pause = null;
+        try { await JS.InvokeVoidAsync("hallBoard.arm", music?.Id ?? "", music?.SongsJson ?? "[]", music?.Random ?? false); }
+        catch (JSException) { }
     }
 
     private static string Hex(int color) => "#" + color.ToString("X6");

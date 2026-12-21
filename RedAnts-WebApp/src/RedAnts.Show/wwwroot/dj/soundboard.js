@@ -37,8 +37,9 @@
       if (p && p.then) p.then(function () {
         if (el.src === silentSrc && !activeId) { try { el.pause(); el.currentTime = 0; } catch (e) {} }
         el.muted = false;
-      }).catch(function () { el.muted = false; });
-    } catch (e) { el.muted = false; }
+        armBreak();
+      }).catch(function () { el.muted = false; armBreak(); });
+    } catch (e) { el.muted = false; armBreak(); }
   }
 
   function getMediaEl() {
@@ -121,6 +122,12 @@
     catch (e) { return el.src === src; }
   }
 
+  function whenReady(el, then) {
+    const handler = function () { pendingReady = null; then(); };
+    pendingReady = { el: el, handler: handler };
+    el.addEventListener('loadedmetadata', handler, { once: true });
+  }
+
   function playAt(el, src, startSec, afterStart, onFail) {
     cancelPendingReady();
     const token = ++playToken;
@@ -129,16 +136,16 @@
       el.muted = false;
       resumeAudio();
       const target = startSec > 0 ? startSec : 0;
-      try { el.currentTime = target; }
-      catch (e) { if (onFail) { onFail(); return; } }
+      if (Math.abs(el.currentTime - target) > 0.3) {
+        try { el.currentTime = target; }
+        catch (e) { if (onFail) { onFail(); return; } }
+      }
       const p = el.play();
       if (p && p.catch) p.catch(function () { if (onFail) onFail(); });
       if (afterStart) afterStart();
     };
     if (isLoaded(el, src) && el.readyState >= 1) { begin(); return; }
-    const handler = function () { pendingReady = null; begin(); };
-    pendingReady = { el: el, handler: handler };
-    el.addEventListener('loadedmetadata', handler, { once: true });
+    whenReady(el, begin);
     if (isLoaded(el, src)) el.load(); else el.src = src;
   }
 
@@ -236,6 +243,16 @@
   let spotifyContext = false;
   const RESTART_WINDOW_SEC = 3;
   const HISTORY_LIMIT = 200;
+  let playedFrom = 0;
+  let breakKey = '';
+  let breakSongs = [];
+  let breakRandom = false;
+  let breakRun = false;
+  let breakArmed = null;
+  let breakHold = null;
+  let breakHoldMs = 600000;
+  let breakFaded = null;
+  let breakReport = null;
   board.stopSequence = function () { seqToken++; seq = null; };
 
   function stopSequenceOnError() {
@@ -246,20 +263,24 @@
     if (dotnet) { try { dotnet.invokeMethodAsync('OnSpotifyStopped'); } catch (e) {} }
   }
 
-  function playOneSong(song, token) {
+  function cutAfter(song, startSec) {
+    return Math.max(0, (song.s || 0) + song.d - startSec);
+  }
+
+  function playOneSong(song, token, startSec) {
     return new Promise(function (resolve) {
       if (token !== seqToken) { resolve(); return; }
       if (song.t === 'spotify') {
         if (!board.isLoggedIn()) { if (dotnet) dotnet.invokeMethodAsync('OnSpotifyStatus', 'not-logged-in'); stopSequenceOnError(); resolve(); return; }
         board.activateSpotify();
-        board.playSpotify(song.r, (song.s || 0) * 1000, !!song.sh).then(function (status) {
+        board.playSpotify(song.r, startSec * 1000, !!song.sh).then(function (status) {
           if (token !== seqToken) { resolve(); return; }
           if (status !== 'ok') {
             if (dotnet) dotnet.invokeMethodAsync('OnSpotifyStatus', status);
             resolve(false);
             return;
           }
-          if (song.d) { setTimeout(function () { resolve(true); }, song.d * 1000); }
+          if (song.d) { setTimeout(function () { resolve(true); }, cutAfter(song, startSec) * 1000); }
           else {
             const poll = setInterval(async function () {
               if (token !== seqToken) { clearInterval(poll); resolve(true); return; }
@@ -277,15 +298,30 @@
         const onEnd = function () { finish(); };
         el.addEventListener('ended', onEnd, { once: true });
         reportSong(song.ti || fileLabel(song.r), song.ar || '');
-        playAt(el, resolveSrc(song.r), song.s, function () {
-          if (song.d) cut = setTimeout(function () { try { el.pause(); } catch (e) {} finish(); }, song.d * 1000);
+        playAt(el, resolveSrc(song.r), startSec, function () {
+          if (song.d) cut = setTimeout(function () { try { el.pause(); } catch (e) {} finish(); }, cutAfter(song, startSec) * 1000);
         }, finish);
       }
     });
   }
 
   function newSequence(id, songs, random) {
-    return { id: id, songs: songs, random: !!random, bag: [], history: [], at: -1, current: null, fails: 0 };
+    return { id: id, songs: songs, random: !!random, history: [], at: -1, current: null, fails: 0 };
+  }
+
+  const rotations = {};
+
+  function rotationOf(id, count) {
+    const known = rotations[id];
+    if (known && known.count === count) return known;
+    return (rotations[id] = { bag: [], last: -1, count: count });
+  }
+
+  function drawFrom(id, songs, random) {
+    const rotation = rotationOf(id, songs.length);
+    if (!random) return (rotation.last + 1) % songs.length;
+    if (!rotation.bag.length) rotation.bag = shuffledIndices(songs.length, rotation.last);
+    return rotation.bag.pop();
   }
 
   function shuffledIndices(count, avoidFirst) {
@@ -300,10 +336,7 @@
   }
 
   function drawIndex(s) {
-    const last = s.at >= 0 ? s.history[s.at] : -1;
-    if (!s.random) return (last + 1) % s.songs.length;
-    if (!s.bag.length) s.bag = shuffledIndices(s.songs.length, last);
-    return s.bag.pop();
+    return drawFrom(s.id, s.songs, s.random);
   }
 
   function advance(s) {
@@ -319,12 +352,16 @@
     return s.history[s.at];
   }
 
-  function playIndex(index) {
+  function playIndex(index, from) {
     const s = seq;
     if (!s) return;
     const my = ++seqToken;
+    const song = s.songs[index];
+    const start = from != null ? from : (song && song.s ? song.s : 0);
     s.current = index;
-    playOneSong(s.songs[index], my).then(function (played) {
+    rotationOf(s.id, s.songs.length).last = index;
+    playedFrom = start;
+    playOneSong(song, my, start).then(function (played) {
       if (my !== seqToken || seq !== s) return;
       if (played === false) {
         s.fails++;
@@ -338,7 +375,7 @@
     });
   }
 
-  board.playSongs = function (id, songs, random) {
+  board.playSongs = function (id, songs, random, auto) {
     if (!songs || !songs.length) return;
     board.stopSequence();
     pauseMedia();
@@ -348,9 +385,87 @@
     activeId = id;
     emitActive();
     armSongInfo(true);
+    breakRun = !!auto && id === breakKey;
     seq = newSequence(id, songs, random);
-    playIndex(advance(seq));
+    const pick = breakRun ? takeBreakStart(songs) : null;
+    if (pick) {
+      seq.history.push(pick.song);
+      seq.at = 0;
+      playIndex(pick.song, pick.at);
+    } else playIndex(advance(seq));
   };
+
+  board.armBreak = function (id, songs, random, onFade) {
+    breakKey = id || '';
+    breakSongs = songs || [];
+    breakRandom = !!random;
+    if (onFade) breakReport = onFade;
+    breakArmed = null;
+    armBreak();
+  };
+
+  board.keepBreak = function (at, holdMs) {
+    if (holdMs > 0) breakHoldMs = holdMs;
+    breakHold = at >= 0 && breakFaded !== null ? { song: breakFaded, at: at, noted: Date.now() } : null;
+    breakArmed = null;
+    armBreak();
+  };
+
+  function heldBreak() {
+    if (!breakHold) return null;
+    if (breakHold.song >= breakSongs.length) return null;
+    if (Date.now() - breakHold.noted > breakHoldMs) return null;
+    return { song: breakHold.song, at: breakHold.at };
+  }
+
+  function nextBreak() {
+    const held = heldBreak();
+    if (held) return held;
+    const song = drawFrom(breakKey, breakSongs, breakRandom);
+    const entry = breakSongs[song];
+    return { song: song, at: entry && entry.s ? entry.s : 0 };
+  }
+
+  function armBreak() {
+    if (!breakKey || !breakSongs.length || activeId || fading) return;
+    if (!breakArmed) breakArmed = nextBreak();
+    const song = breakSongs[breakArmed.song];
+    if (!song || song.t === 'spotify' || !song.r) return;
+    preload(resolveSrc(song.r), breakArmed.at);
+  }
+
+  function takeBreakStart(songs) {
+    const pick = breakArmed || nextBreak();
+    breakArmed = null;
+    breakHold = null;
+    return pick && pick.song < songs.length ? pick : null;
+  }
+
+  function preload(src, at) {
+    const el = getMediaEl();
+    if (activeId) return;
+    cancelPendingReady();
+    playToken++;
+    const seek = function () { try { el.currentTime = at > 0 ? at : 0; } catch (e) {} };
+    if (isLoaded(el, src)) {
+      if (el.readyState >= 1) seek(); else whenReady(el, seek);
+      return;
+    }
+    whenReady(el, seek);
+    el.src = src;
+  }
+
+  function noteBreakFade() {
+    breakFaded = null;
+    if (!breakRun || !seq || seq.current === null || !breakReport || !mediaEl) return;
+    const song = seq.songs[seq.current];
+    if (!song || song.t === 'spotify') return;
+    const pos = mediaEl.currentTime;
+    const ends = song.d ? (song.s || 0) + song.d : (isFinite(mediaEl.duration) ? mediaEl.duration : 0);
+    breakFaded = seq.current;
+    try { breakReport(seq.current, Math.max(0, pos - playedFrom), pos, ends > 0 ? Math.max(0, ends - pos) : 0); }
+    catch (e) {}
+  }
 
   // Kachel-Klick: Songs direkt im Klick-Event abspielen (iOS-Nutzergeste).
   document.addEventListener('click', function (e) {
@@ -731,7 +846,13 @@
     if (dotnet) dotnet.invokeMethodAsync('OnToast', msg);
   }
 
-  board.stopAll = function () { board.stopLocal(); void board.stopSpotify(false); };
+  board.stopAll = function () {
+    breakHold = null;
+    breakArmed = null;
+    board.stopLocal();
+    void board.stopSpotify(false);
+    armBreak();
+  };
 
   board.pause = function () {
     if (mediaEl && activeId) { try { mediaEl.pause(); } catch {} if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; } }
@@ -748,6 +869,7 @@
     fading = true;
     try {
       if (mediaEl && activeId) {
+        noteBreakFade();
         const steps = 12;
         for (let i = steps - 1; i >= 0; i--) {
           setLocalLevel(volume * (i / steps));
@@ -758,6 +880,7 @@
       }
       if (player) { await board.stopSpotify(true); }
     } finally { fading = false; }
+    armBreak();
   };
 
   board.getState = async function () {
