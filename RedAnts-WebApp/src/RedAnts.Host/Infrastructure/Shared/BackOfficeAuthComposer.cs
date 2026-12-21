@@ -20,6 +20,16 @@ public sealed class BackOfficeAuthComposer : IComposer
 {
     internal const string Scheme = "Umbraco.MicrosoftEntra";
     private const string EmailDomain = "@redants.ch";
+    private const string PickAccountCookie = "umb_pick_account";
+
+    private static readonly CookieOptions PickAccountOptions = new()
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Lax,
+        Path = "/",
+        MaxAge = TimeSpan.FromMinutes(30),
+    };
 
     public void Compose(IUmbracoBuilder builder)
     {
@@ -62,7 +72,6 @@ public sealed class BackOfficeAuthComposer : IComposer
                     options.ClientSecret = clientSecret;
                     options.ResponseType = "code";
                     options.UsePkce = true;
-                    options.Prompt = "select_account";
                     options.CallbackPath = "/umbraco-entra-signin";
                     options.SignedOutCallbackPath = "/umbraco-entra-signout";
                     options.Scope.Add("openid");
@@ -75,22 +84,25 @@ public sealed class BackOfficeAuthComposer : IComposer
                     {
                         OnRedirectToIdentityProvider = context =>
                         {
-                            context.ProtocolMessage.Prompt = "select_account";
                             context.ProtocolMessage.DomainHint = "redants.ch";
+                            if (context.Request.Cookies.ContainsKey(PickAccountCookie))
+                            {
+                                context.ProtocolMessage.Prompt = "select_account";
+                                context.Response.Cookies.Delete(PickAccountCookie, PickAccountOptions);
+                            }
                             return Task.CompletedTask;
                         },
                         OnTokenValidated = context =>
                         {
+                            var address = AddressOf(context.Principal);
                             if (context.Principal?.Identity is ClaimsIdentity identity
-                                && identity.FindFirst(ClaimTypes.Email) is null)
+                                && identity.FindFirst(ClaimTypes.Email) is null
+                                && address is { Length: > 0 } && address.Contains('@'))
                             {
-                                var email = context.Principal.FindFirstValue("email")
-                                            ?? context.Principal.FindFirstValue("preferred_username")
-                                            ?? context.Principal.FindFirstValue(ClaimTypes.Upn)
-                                            ?? context.Principal.FindFirstValue("upn");
-                                if (!string.IsNullOrWhiteSpace(email) && email.Contains('@'))
-                                    identity.AddClaim(new Claim(ClaimTypes.Email, email));
+                                identity.AddClaim(new Claim(ClaimTypes.Email, address));
                             }
+                            if (!IsRedAntsAddress(address))
+                                context.Response.Cookies.Append(PickAccountCookie, "1", PickAccountOptions);
                             return Task.CompletedTask;
                         }
                     };
@@ -123,14 +135,17 @@ public sealed class BackOfficeAuthComposer : IComposer
         && !request.Cookies.ContainsKey(BackOfficeLoginController.JustSignedInCookie)
         && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsRedAntsAddress(ExternalLoginInfo loginInfo)
-    {
-        var identifier = loginInfo.Principal.FindFirstValue(ClaimTypes.Email)
-                         ?? loginInfo.Principal.FindFirstValue("preferred_username")
-                         ?? loginInfo.Principal.FindFirstValue("upn");
-        return identifier is not null
-               && identifier.Trim().EndsWith(EmailDomain, StringComparison.OrdinalIgnoreCase);
-    }
+    private static string? AddressOf(ClaimsPrincipal? principal) =>
+        principal?.FindFirstValue(ClaimTypes.Email)
+        ?? principal?.FindFirstValue("email")
+        ?? principal?.FindFirstValue("preferred_username")
+        ?? principal?.FindFirstValue(ClaimTypes.Upn)
+        ?? principal?.FindFirstValue("upn");
+
+    private static bool IsRedAntsAddress(ExternalLoginInfo loginInfo) => IsRedAntsAddress(AddressOf(loginInfo.Principal));
+
+    private static bool IsRedAntsAddress(string? address) =>
+        address is not null && address.Trim().EndsWith(EmailDomain, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class MicrosoftEntraAuthProviderManifestReader : IPackageManifestReader
