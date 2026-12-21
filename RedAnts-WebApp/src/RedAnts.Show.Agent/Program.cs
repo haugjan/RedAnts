@@ -69,6 +69,8 @@ builder.Services.AddSingleton<MediaClips>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MediaClips>());
 builder.Services.AddSingleton<LedAnimator>();
 builder.Services.AddSingleton<LedCalibration>();
+builder.Services.AddSingleton<BandClips>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BandClips>());
 builder.Services.AddSingleton<LedBand>();
 builder.Services.AddSingleton<ClipBuilder>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ClipBuilder>());

@@ -9,6 +9,7 @@ public sealed class LedBand(
     AgentConfig config,
     PayloadStore payload,
     LedMediaFiles media,
+    BandClips cuts,
     ILogger<LedBand> log) : IAsyncDisposable
 {
     NdiOutput? _output;
@@ -21,9 +22,9 @@ public sealed class LedBand(
 
     public string? Showing { get; private set; }
 
-    // A picture may come either way: unrolled as the long strip the hall sees, which is cut into
-    // segments here, or already cut, which goes out untouched. Which one it is follows from the
-    // file's own measurements. A clip has to be delivered cut, because rearranging every frame
+    // Material may come either way: unrolled as the long strip the hall sees, or already cut into
+    // the stacked segments. Which one it is follows from the file's own measurements. A picture
+    // is cut here and now; a clip was cut once when it arrived, because rearranging every frame
     // belongs before the match, not into the moment it plays.
     public async Task ShowAsync(LedMediumPayload medium, CancellationToken stop)
     {
@@ -36,10 +37,7 @@ public sealed class LedBand(
         var unrolled = medium.Measures(devices.BandLength, devices.BandHeight);
         if (medium.IsClip)
         {
-            if (unrolled)
-                throw new InvalidOperationException(
-                    $"«{medium.Name}» ist die ausgerollte Bande ({devices.BandLength} × {devices.BandHeight}). " +
-                    $"Als Clip braucht die Bande das geschnittene Format {devices.BandWidth} × {devices.BandSignalHeight}.");
+            if (unrolled) file = await cuts.CutAsync(medium, stop);
             await output.PrepareAsync(file, stop);
             Showing = medium.Name;
             _ = Task.Run(async () =>
