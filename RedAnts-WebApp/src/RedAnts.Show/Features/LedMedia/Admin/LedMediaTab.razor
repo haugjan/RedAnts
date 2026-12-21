@@ -10,9 +10,10 @@
     <p class="sa-hint">
         Bilder und Clips für die LED-Wand. Ein Button zeigt sie mit dem Befehl <strong>LED: Bild oder Clip zeigen</strong>.
         Das Medium bleibt stehen, bis ein anderer LED-Button oder <strong>LED zurücksetzen</strong> kommt; ein Clip läuft einmal und hält das letzte Bild.
-        Am besten genau <strong>@LedFormat.Label</strong> (die Wand zeigt nur diese Zeilen, der Agent ergänzt unten Schwarz).
-        <strong>@LedFormat.WideLabel</strong> geht auch, etwa ein Spot in 1920×1080 oder 1024×576: der Agent zieht ihn auf die
-        Breite der Wand, sichtbar bleibt der obere Teil und unten fehlen die letzten Zeilen.
+        Jede Halle hat ihre eigenen Masse, und die Bande ist nochmals anders, darum wird hier nichts
+        abgewiesen: Die Masse jeder Datei stehen bei ihr, prüfen musst du sie selbst. Die Masse der
+        Halle stehen unter <strong>Hallen</strong>, ausmessen lassen sie sich mit dem Testbild des
+        Agenten. Material, das nicht passt, zieht der Agent auf die Breite der Fläche.
         Bilder als PNG oder JPG, Clips als MP4 (H.264).
     </p>
     <p class="sa-hint">
@@ -65,7 +66,7 @@
                     </div>
                     <div class="lm-meta">
                         <input class="sa-input" value="@row.Name" @onchange="e => Rename(row, e.Value?.ToString())" />
-                        <span class="lm-kind">@LedMediaKinds.Label(row.Kind)</span>
+                        <span class="lm-kind">@LedMediaKinds.Label(row.Kind)@(row.Size is { } size ? " · " + size : "")</span>
                         @if (_confirm == row.Id)
                         {
                             <button class="sa-btn small danger" @onclick="() => RemoveAsync(row)">Wirklich entfernen</button>

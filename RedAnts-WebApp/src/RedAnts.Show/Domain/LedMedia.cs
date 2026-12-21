@@ -31,27 +31,13 @@ public static class LedMediaKinds
     }
 }
 
-public static class LedFormat
+// Width and height are what the file actually is; 0 means nobody measured it. The wall of one
+// hall is not the wall of the other and the band is a third shape, so the size is shown rather
+// than enforced: which surface a medium belongs on is a decision, not a rule.
+public sealed record LedMedium(string Id, string Name, string Kind, string File, int Width = 0, int Height = 0)
 {
-    // The wall shows the first 996 rows of the 1080p signal; the agent sends the rest black.
-    public const int Width = 1920;
-    public const int Height = 996;
+    public string? Size => Width > 0 && Height > 0 ? $"{Width} × {Height}" : null;
 
-    public static string Label => $"{Width}×{Height}";
-
-    public static string WideLabel => "16:9";
-
-    // The wall's own format needs no work; 16:9 material the agent scales to the wall's width
-    // and the wall shows its upper part. Anything else would have to be stretched, so it is refused.
-    public static bool Fits(int width, int height) =>
-        (width == Width && height == Height) || IsWide(width, height);
-
-    static bool IsWide(int width, int height) =>
-        width > 0 && height > 0 && Math.Abs((double)width / height - 16.0 / 9.0) < 0.02;
-}
-
-public sealed record LedMedium(string Id, string Name, string Kind, string File)
-{
     public LedMedium Validated()
     {
         ValidationException.ThrowIfBlank(Id, nameof(Id), "Medium: Kennung");

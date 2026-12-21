@@ -31,21 +31,21 @@ public static class UploadLedMedium
             await using var spool = Spool(command.FileName);
             await command.Content.CopyToAsync(spool);
 
-            // A page carries no pixels to measure; the agent renders it at the wall's own size.
+            // A page carries no pixels to measure; the agent renders it at the surface's own size.
+            // Everything else is measured and the size kept, so the list says what a file is.
+            (int Width, int Height)? measured = null;
             if (kind != LedMediaKinds.Html)
             {
                 spool.Position = 0;
-                var size = files.SizeOf(spool)
+                measured = files.SizeOf(spool)
                     ?? throw new DomainException($"Bei «{command.FileName}» lässt sich die Grösse nicht lesen. Ist es ein {(kind == LedMediaKinds.Clip ? "MP4-Clip" : "PNG oder JPG")}?");
-                if (!LedFormat.Fits(size.Width, size.Height))
-                    throw new DomainException($"«{command.FileName}» ist {size.Width}×{size.Height}. Die Wand nimmt {LedFormat.Label} oder {LedFormat.WideLabel}; alles andere müsste sie verzerren.");
             }
 
             spool.Position = 0;
             var key = await files.ImportAsync(Path.GetFileName(command.FileName), spool);
             var library = await media.GetAsync();
             var name = string.IsNullOrWhiteSpace(command.Name) ? Path.GetFileNameWithoutExtension(command.FileName) : command.Name.Trim();
-            var medium = new LedMedium(library.NewId(name), name, kind, key).Validated();
+            var medium = new LedMedium(library.NewId(name), name, kind, key, measured?.Width ?? 0, measured?.Height ?? 0).Validated();
             await media.SaveAsync(library with { Items = library.Items.Append(medium).ToList() });
             await push.AllAsync();
             return medium;

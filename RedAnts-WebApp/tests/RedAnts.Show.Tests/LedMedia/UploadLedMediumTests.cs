@@ -69,23 +69,30 @@ public class UploadLedMediumTests
     [InlineData(1920, 1080)]
     [InlineData(1024, 576)]
     [InlineData(1280, 720)]
-    public async Task The_wall_format_and_sixteen_to_nine_are_taken(int width, int height)
+    // Die Dreifachturnhalle, die AXA Arena und beide Banden haben verschiedene Masse, darum
+    // wird keines mehr abgewiesen; was zu welcher Fläche passt, entscheidet die Zuordnung.
+    [InlineData(1280, 628)]
+    [InlineData(2304, 768)]
+    [InlineData(960, 540)]
+    public async Task Every_surface_has_its_own_shape_and_all_of_them_are_taken(int width, int height)
     {
         var (handler, media, _) = Build((width, height));
 
         await handler.HandleAsync(Upload("cup.png"));
 
-        Assert.Single(media.Stored.Items);
+        var stored = Assert.Single(media.Stored.Items);
+        Assert.Equal((width, height), (stored.Width, stored.Height));
+        Assert.Equal($"{width} × {height}", stored.Size);
     }
 
-    [Theory]
-    [InlineData(4608, 192)]
-    [InlineData(1024, 768)]
-    public async Task A_picture_the_wall_would_have_to_stretch_is_refused(int width, int height)
+    [Fact]
+    public async Task A_page_carries_no_pixels_and_keeps_no_size()
     {
-        var (handler, _, _) = Build((width, height));
+        var (handler, media, _) = Build(null);
 
-        await Assert.ThrowsAsync<DomainException>(() => handler.HandleAsync(Upload("cup.png")));
+        await handler.HandleAsync(Upload("gastro.html"));
+
+        Assert.Null(Assert.Single(media.Stored.Items).Size);
     }
 
     [Fact]
