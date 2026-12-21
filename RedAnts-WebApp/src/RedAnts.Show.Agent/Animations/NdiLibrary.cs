@@ -28,8 +28,9 @@ internal static unsafe class NdiLibrary
                 if (loadedMachine != machine) log.LogWarning("NDI: Rechnername bleibt {Loaded}, {Machine} wirkt erst nach einem Neustart", loadedMachine, machine);
                 return null;
             }
-            var path = Path.Combine(RuntimeDirectory(), FileName);
-            if (!File.Exists(path)) return $"NDI-Runtime fehlt ({path})";
+            var searched = RuntimeDirectories().ToArray();
+            if (searched.Select(d => Path.Combine(d, FileName)).FirstOrDefault(File.Exists) is not { } path)
+                return $"NDI-Runtime fehlt, gesucht in: {string.Join(" | ", searched)}";
             OverrideMachine(machine);
             if (!NativeLibrary.TryLoad(path, out var handle)) return $"NDI-Runtime lässt sich nicht laden ({path})";
             var initialize = (delegate* unmanaged[Cdecl]<byte>)NativeLibrary.GetExport(handle, "NDIlib_initialize");
@@ -42,10 +43,23 @@ internal static unsafe class NdiLibrary
         }
     }
 
-    static string RuntimeDirectory() =>
-        Environment.GetEnvironmentVariable("NDI_RUNTIME_DIR_V6")
-        ?? Environment.GetEnvironmentVariable("NDI_RUNTIME_DIR_V5")
-        ?? @"C:\Program Files\NDI\NDI 6 Runtime\v6";
+    // The runtime lands in a different folder depending on what was installed: the bare runtime
+    // puts it under «NDI 6 Runtime\v6», the Tools package under «NDI 6 Tools\Runtime». Looking in
+    // one place only meant a machine with the Tools installed reported no NDI at all.
+    internal static IEnumerable<string> RuntimeDirectories()
+    {
+        foreach (var variable in (string[])["NDI_RUNTIME_DIR_V6", "NDI_RUNTIME_DIR_V5"])
+            if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set) yield return set;
+        foreach (var root in Roots())
+            foreach (var folder in (string[])[@"NDI 6 Runtime\v6", @"NDI 6 Tools\Runtime", @"NDI 5 Runtime\v5", @"NDI 5 Tools\Runtime"])
+                yield return Path.Combine(root, "NDI", folder);
+    }
+
+    static IEnumerable<string> Roots() =>
+        new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+            .Select(Environment.GetFolderPath)
+            .Where(path => path.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
     static void OverrideMachine(string machine)
     {
