@@ -31,8 +31,11 @@ public class ClockPortTests
         if (Socket.OSSupportsIPv6) Assert.Contains($"http://[::1]:{port}", urls);
     }
 
+    // The one that matters: whatever is handed to Kestrel has to bind, or the host dies on start.
+    // Which family a taken port blocks differs per system, so the test asks the addresses instead
+    // of assuming them.
     [Fact]
-    public void A_port_taken_on_one_family_keeps_the_other_one()
+    public void Nothing_is_offered_that_could_not_be_bound()
     {
         if (!Socket.OSSupportsIPv6) return;
         var taken = Hold(IPAddress.IPv6Loopback, out var port);
@@ -40,7 +43,12 @@ public class ClockPortTests
         {
             var urls = ClockListener.FreeUrls("localhost", port);
 
-            Assert.Equal([$"http://127.0.0.1:{port}"], urls);
+            Assert.DoesNotContain($"http://[::1]:{port}", urls);
+            foreach (var url in urls)
+            {
+                var address = url.Contains("[::1]") ? IPAddress.IPv6Loopback : IPAddress.Loopback;
+                Assert.True(ClockListener.IsFree(address, port), $"{url} liess sich doch nicht binden");
+            }
         }
         finally { taken.Stop(); }
     }
