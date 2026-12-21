@@ -38,7 +38,6 @@ public sealed class Deck
 
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
-    bool _musicAuto;
     long _musicOrder;
     string _control = "";
     long _controlOrder;
@@ -131,14 +130,11 @@ public sealed class Deck
         Bump();
     }
 
-    public bool MusicAuto => _musicAuto;
-
     public void NoteMusic(MusicItem? music, bool automatic)
     {
         lock (_gate)
         {
             _music = music?.Id ?? "";
-            _musicAuto = automatic;
             _musicOrder++;
         }
         Bump();

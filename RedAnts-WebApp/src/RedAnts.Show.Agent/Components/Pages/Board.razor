@@ -282,7 +282,7 @@ else
             return;
         }
         if (Payload.MusicOf(Deck.MusicId) is not { } music) return;
-        await JS.InvokeVoidAsync("hallBoard.play", music.Id, music.SongsJson, music.Random, music.Display, Deck.MusicAuto);
+        await JS.InvokeVoidAsync("hallBoard.play", music.Id, music.SongsJson, music.Random, music.Display);
     }
 
     private async Task ArmBreakMusicAsync()

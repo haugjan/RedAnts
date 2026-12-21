@@ -375,7 +375,7 @@
     });
   }
 
-  board.playSongs = function (id, songs, random, auto) {
+  board.playSongs = function (id, songs, random) {
     if (!songs || !songs.length) return;
     board.stopSequence();
     pauseMedia();
@@ -385,7 +385,7 @@
     activeId = id;
     emitActive();
     armSongInfo(true);
-    breakRun = !!auto && id === breakKey;
+    breakRun = id === breakKey;
     seq = newSequence(id, songs, random);
     const pick = breakRun ? takeBreakStart(songs) : null;
     if (pick) {

@@ -51,14 +51,14 @@
     observer.observe(document.body, { childList: true, subtree: true });
   };
 
-  board.play = function (id, songsJson, random, label, auto) {
+  board.play = function (id, songsJson, random, label) {
     const dj = player();
     if (!dj) return;
     if (dj.currentLocalId && dj.currentLocalId() === id) { announce(label || ''); return; }
     let songs = [];
     try { songs = JSON.parse(songsJson || '[]'); } catch (e) { return; }
     if (!songs.length) return;
-    dj.playSongs(id, songs, !!random, !!auto);
+    dj.playSongs(id, songs, !!random);
     paused = false;
     announce(label || '');
   };
