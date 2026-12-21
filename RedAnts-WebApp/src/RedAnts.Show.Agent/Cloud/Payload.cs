@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace RedAnts.Show.Agent.Cloud;
@@ -29,7 +29,10 @@ public sealed record HallDevices(
     int LedSignalHeight = 1080,
     int BandWidth = 2304,
     int BandHeight = 192,
-    int BandStrips = 4)
+    int BandStrips = 4,
+    string NdiMachine = "",
+    string NdiSource = "",
+    string NdiBandSource = "")
 {
     // The band is one long strip that travels as a stack: its segments lie on top of each other
     // and the hall's system lays them side by side again. Dreifachturnhalle: four of 2304 × 192,

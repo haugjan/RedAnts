@@ -38,7 +38,7 @@ public sealed class LedAnimator(
         if (_handedOver || !Enabled || _opened) return;
         _opened = true;
         var devices = payload.Hall.Devices;
-        _output = NdiOutput.TryOpen(config.NdiMachine, config.NdiSource, devices.LedWidth, devices.LedSignalHeight, log);
+        _output = NdiOutput.TryOpen(NdiNames.Machine(devices, config), NdiNames.Wall(devices, config), devices.LedWidth, devices.LedSignalHeight, log);
         if (_output is null) log.LogWarning("NDI ist nicht verfügbar, die Spielerinnen kommen auf dem alten Weg an die LED-Wand");
         else log.LogInformation("LED-Animationen senden als NDI-Quelle {Source}", _output.SourceName);
     }

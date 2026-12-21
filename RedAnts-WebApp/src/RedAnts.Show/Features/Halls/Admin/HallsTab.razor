@@ -1,4 +1,4 @@
-﻿@inherits HallTab
+@inherits HallTab
 @using RedAnts.Show.Features.Music
 @using RedAnts.Show.Features.TabBoards
 @using RedAnts.Show.Features.Setup
@@ -182,6 +182,21 @@
                         <strong>@Hall.Devices.BandWidth × @Hall.Devices.BandSignalHeight</strong>; ein Bild in
                         <strong>@Hall.Devices.BandLength × @Hall.Devices.BandHeight</strong> schneidet der Agent selbst.
                     </p>
+
+                    <h3>NDI-Quellen</h3>
+                    <div class="sa-form">
+                        <label>Rechnername <input class="sa-input" @bind="_ndiMachine" @bind:after="Touch" /></label>
+                        <label>Quelle Wand <input class="sa-input" @bind="_ndiSource" @bind:after="Touch" /></label>
+                        <label>Quelle Bande <input class="sa-input" @bind="_ndiBandSource" @bind:after="Touch" /></label>
+                    </div>
+                    <p class="sa-hint">
+                        Unter diesen Namen meldet sich der Agent im Netz, und unter diesen Namen blendet die
+                        Hallenanlage ihn ein: zusammengesetzt
+                        <strong>@NdiName(_ndiMachine, _ndiSource)</strong> für die Wand und
+                        <strong>@NdiName(_ndiMachine, _ndiBandSource)</strong> für die Bande. Sie gehören zur Halle,
+                        nicht zum Regie-Rechner, weil jede Halle sie anders benennt. Der Rechnername wirkt erst nach
+                        einem Neustart des Agenten, das ist eine Eigenheit von NDI.
+                    </p>
                 }
                 @if (_light)
                 {
@@ -208,6 +223,10 @@
 
     private IReadOnlyList<HallRow> _halls = [];
     private string _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
+    private string _ndiMachine = "", _ndiSource = "", _ndiBandSource = "";
+
+    private static string NdiName(string machine, string source) =>
+        machine.Trim() is { Length: > 0 } m && source.Trim() is { Length: > 0 } s ? $"{m} ({s})" : "noch offen";
     private int _teamId, _season, _vmixPort, _sednaPort, _clockPort, _periodMinutes;
     private bool _sound = true, _clock = true, _vmix = true, _led = true, _light, _players = true, _hidden, _animations;
     private string _breakSound = "";
@@ -239,6 +258,9 @@
         _vmixPort = Hall.Devices.VmixPort;
         _sednaHost = Hall.Devices.SednaHost;
         _sednaPort = Hall.Devices.SednaPort;
+        _ndiMachine = Hall.Devices.NdiMachine;
+        _ndiSource = Hall.Devices.NdiSource;
+        _ndiBandSource = Hall.Devices.NdiBandSource;
         _clockType = Hall.Devices.ClockType;
         _clockPort = Hall.Devices.ClockPort;
         _clockSource = Hall.Devices.ClockSource;
@@ -288,6 +310,9 @@
             VmixPort = _vmixPort,
             SednaHost = _sednaHost,
             SednaPort = _sednaPort,
+            NdiMachine = _ndiMachine.Trim(),
+            NdiSource = _ndiSource.Trim(),
+            NdiBandSource = _ndiBandSource.Trim(),
             ClockType = _clockType,
             ClockPort = _clockPort,
             ClockSource = _clockSource,

@@ -66,6 +66,38 @@ public class HallProfileTests
         Assert.Equal(960, created.Devices.BandWidth);
     }
 
+    [Theory]
+    [InlineData("win4", "Grafik", "Output 1", "Output 2")]
+    [InlineData("axa", "Grafik_Axa", "Output 1", "Output 2")]
+    public void Each_WIN4_hall_knows_the_names_its_overlays_listen_for(string id, string machine, string wall, string band)
+    {
+        var measures = HallProfiles.Of(id)!.Measures;
+
+        Assert.Equal((machine, wall, band), (measures.NdiMachine, measures.NdiSource, measures.NdiBandSource));
+    }
+
+    [Fact]
+    public void A_hall_without_NDI_names_gets_the_ones_from_the_code()
+    {
+        var named = HallProfiles.Stratos.Applied(Hall.Create("win4", "WIN4"));
+
+        Assert.Equal("Grafik", named.Devices.NdiMachine);
+        Assert.Equal("Output 2", named.Devices.NdiBandSource);
+    }
+
+    [Fact]
+    public void A_name_entered_in_the_admin_survives_the_next_boot()
+    {
+        var edited = HallProfiles.Stratos.Applied(Hall.Create("win4", "WIN4")) with { };
+        edited = edited with { Devices = edited.Devices with { NdiMachine = "Grafik2", NdiSource = "Output 3" } };
+
+        var again = HallProfiles.Stratos.Applied(edited);
+
+        Assert.Equal("Grafik2", again.Devices.NdiMachine);
+        Assert.Equal("Output 3", again.Devices.NdiSource);
+        Assert.Equal("Output 2", again.Devices.NdiBandSource);
+    }
+
     [Fact]
     public void Applying_a_profile_twice_changes_nothing_the_second_time()
     {

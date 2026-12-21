@@ -167,31 +167,24 @@ public static class HallChooser
 
     static string Options(AgentConfig config)
     {
-        return new StringBuilder("<details class=\"opts\"><summary>Technik: NDI und Clips</summary>")
-            .Append("<small>Im Normalfall bleibt hier alles so stehen. Ob die Spielerinnen als Animation über NDI auf die LED-Wand kommen, stellt die Halle im Admin unter «Hallen» ein.</small>")
+        return new StringBuilder("<details class=\"opts\"><summary>Technik: Clips</summary>")
+            .Append("<small>Alles, was zur Halle gehört, steht im Admin unter «Hallen»: die NDI-Namen von Wand und Bande, die Masse und ob die Spielerinnen als Animation kommen. Hier steht nur, was diesen Start betrifft.</small>")
             .Append("<div class=\"row\">Clips beim Start erzeugen: ")
             .Append("<label><input type=\"radio\" name=\"clips\" value=\"\" checked> nein</label>")
             .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildMissing}\"> nur fehlende</label>")
             .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildAll}\"> alle neu</label></div>")
             .Append("<div class=\"row cols\">")
-            .Append($"<label>NDI-Rechnername<input name=\"ndiMachine\" value=\"{E(config.NdiMachine)}\"></label>")
-            .Append($"<label>NDI-Quelle Wand<input name=\"ndiSource\" value=\"{E(config.NdiSource)}\"></label>")
-            .Append($"<label>NDI-Quelle Bande<input name=\"ndiBand\" value=\"{E(config.NdiBandSource)}\"></label>")
             .Append($"<label>Endbild halten (s)<input name=\"hold\" type=\"number\" min=\"0\" max=\"60\" value=\"{config.AnimationHold}\"></label>")
-            .Append("</div><small>Wand und Bande sind zwei getrennte NDI-Quellen, damit die Halle sie einzeln platzieren kann. Die Wand zeigt ihre Quelle über die LED-Vorlage «live». Ein Clip fehlt? Dann kommt die Spielerin wie bisher.</small></details>")
+            .Append("</div><small>Ein Clip fehlt? Dann kommt die Spielerin wie bisher.</small></details>")
             .ToString();
     }
 
     static AgentConfig WithOptions(AgentConfig config, IFormCollection form)
     {
-        static string Text(string value, string fallback) => value.Trim() is { Length: > 0 } text ? text : fallback;
         var clips = form["clips"].ToString();
         return config with
         {
             ClipBuild = clips is AgentConfig.BuildMissing or AgentConfig.BuildAll ? clips : "",
-            NdiMachine = Text(form["ndiMachine"].ToString(), AgentConfig.DefaultNdiMachine),
-            NdiSource = Text(form["ndiSource"].ToString(), AgentConfig.DefaultNdiSource),
-            NdiBandSource = Text(form["ndiBand"].ToString(), AgentConfig.DefaultNdiBandSource),
             AnimationHold = int.TryParse(form["hold"].ToString(), out var hold) ? Math.Clamp(hold, 0, 60) : config.AnimationHold,
         };
     }

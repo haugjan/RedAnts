@@ -2,7 +2,7 @@
 src/RedAnts.Host/Infrastructure/Website/WebsiteContentTypeSeeder.cs 501
 src/RedAnts.Host/Program.cs 682
 src/RedAnts.Host/Views/TicketEvent.cshtml 491
-src/RedAnts.Show.Agent/Cloud/Payload.cs 457
+src/RedAnts.Show.Agent/Cloud/Payload.cs 460
 src/RedAnts.Show.Agent/Animations/LedAnimator.cs 340
 src/RedAnts.Show.Agent/Components/LivePreview.razor 335
 src/RedAnts.Show.Agent/Components/Pages/Board.razor 310

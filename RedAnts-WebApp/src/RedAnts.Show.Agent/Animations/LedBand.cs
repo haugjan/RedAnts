@@ -16,7 +16,7 @@ public sealed class LedBand(
 
     public bool Enabled => payload.Hall.Offers.Led;
 
-    public string Source => config.NdiBandName;
+    public string Source => $"{NdiNames.Machine(payload.Hall.Devices, config)} ({NdiNames.Band(payload.Hall.Devices, config)})";
 
     public bool Sending => _output is not null;
 
@@ -63,7 +63,8 @@ public sealed class LedBand(
     {
         if (_output is { } running && running.SignalWidth == width && running.SignalHeight == signalHeight) return;
         if (_output is { } old) { _output = null; old.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
-        _output = NdiOutput.TryOpen(config.NdiMachine, config.NdiBandSource, width, signalHeight, log);
+        var devices = payload.Hall.Devices;
+        _output = NdiOutput.TryOpen(NdiNames.Machine(devices, config), NdiNames.Band(devices, config), width, signalHeight, log);
         if (_output is null) log.LogWarning("NDI für die Bande ist nicht verfügbar");
         else log.LogInformation("Die Bande sendet als NDI-Quelle {Source}", _output.SourceName);
     }
