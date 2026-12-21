@@ -25,46 +25,33 @@ Daraus folgt eine Regel für jeden Entwurf: etwas, das von der linken Seite durc
 
 ## Was hier Machart heisst
 
-Aus den Vereinsvorlagen kommen die Farben, nicht die Machart. Zweimal ist das schiefgegangen, bevor es stand:
+Aus den Vereinsvorlagen kommen die Farben, nicht die Machart. Bis das stand, ist es dreimal in die falsche Richtung gegangen, und jede Richtung war aus demselben Grund falsch:
 
-1. Beim ersten Anlauf war die Machart der Vereinsvorlage mitgekommen: ein Wort mittig auf einer Fläche, sonst nichts.
-2. Beim zweiten kamen Effekte dazu, unter anderem eine Extrusion hinter der Schrift. Die liest sich als WordArt und nicht als Gestaltung.
+1. **Zu nah an der Vereinsvorlage**: ein Wort mittig auf einer Fläche, sonst nichts.
+2. **Effekte statt Gestaltung**: eine Extrusion hinter der Schrift, Scherben, Konfetti. Das liest sich als WordArt.
+3. **Wischer und Einschübe**: Platten, die hereinwischen, Bänder, die hereinfahren, Schrift, die sich hereinschiebt. Das sind Folienübergänge, und so wirken sie auch.
 
-Was jetzt gilt, steht als Regelsatz oben in `jubel.js` und in `band.js`:
+Was eine Halle trägt, ist keine Gestaltung im Sitzen, sondern **Takt**. Der Regelsatz steht oben in `jubel.js` und `band.js`:
 
 | Regel | Was sie heisst |
 |---|---|
-| **Raster** | Alles sitzt auf einem Rand von 56 Pixeln und auf derselben Grundlinie. Nichts steht zufällig. |
-| **Hierarchie** | Nie nur ein Wort. Darüber eine Dachzeile, klein, versal, weit gesperrt, dazwischen ein Strich. Erst das macht aus einem Wort ein Bild. |
-| **Flächen** | Flach und hart begrenzt über dem Verlauf. Keine Schlagschatten, keine vorgetäuschte Tiefe, kein Leuchten. |
-| **Maske** | Schrift kommt hinter einer harten Kante hervor. Sie wird nicht grossgezogen und nicht eingeblendet. |
-| **Eine Achse** | Was hereinkommt, kommt aus derselben Richtung. |
-| **Halten** | Vierhundert Millisekunden Bewegung, dann anderthalb Sekunden Ruhe. Dauerbewegung ist das Gegenteil von Ruhe im Bild. |
+| **Kein Einlaufen** | Nichts schiebt sich herein, nichts wischt, nichts gleitet. Ein Bild ist da oder es ist nicht da. |
+| **Schlag** | Was erscheint, schlägt ein: von 1.14 auf 1.00 in 170 ms, hart heraus. Das ist der Unterschied zwischen einem Treffer und einem Bummler. |
+| **Puls** | Und es bleibt nicht stehen. Auf jedem Takt zieht es wieder an. |
+| **Blitz** | Auf jedem Schnitt ein weisser Blitz über zwei Einzelbilder. Er macht aus einem Wechsel einen Knall. |
+| **Eine Sache** | Pro Bild steht eine Sache: das Wort oder das Zeichen. Eine Vereinszeile dazu wird auf dieser Fläche zu klein und nimmt dem Wort die Wucht. |
 
-Kein Konfetti, keine Scherben, keine Extrusion, kein Partikel. Zwei Beschleunigungen für alles: `cubic-bezier(.76,0,.24,1)` für harte Wischer, `cubic-bezier(.16,.84,.24,1)` für alles, was hereinkommt und sich setzt.
+Der Takt ist **460 ms**. Jeder Schnitt und jeder Puls sitzt darauf, auf der Wand wie auf der Bande. Alle Clips sind deshalb exakt 7,09 Sekunden lang, also sechzehn Takte.
 
-## Die vier Systeme
+Das Vereinszeichen steht auf **Weiss**, nie auf dem Rot. Es ist für Weiss gezeichnet, und auf dem tiefen Rot kämpft es gegen den Grund. Weil Wand und beide Banden gleichzeitig umschlagen, wird in diesem Moment die ganze Halle weiss.
 
-| | Wand | Bande | Was es ist |
+## Die drei Spielarten
+
+| | Wand | Bande | Takt |
 |---|---|---|---|
-| **A Raster** | `tor-raster.html` | `tor-raster-bande.html` | Eine redaktionelle Seite. Flache Platte, Dachzeile, Strich, Schlagzeile linksbündig hinter harter Kante. Zweiter Takt gespiegelt und grösser. Die Bande trägt die Dachzeile, solange die Wand die Schlagzeile trägt, und im zweiten Takt tauschen sie. |
-| **B Achse** | `tor-achse.html` | `tor-achse-bande.html` | Eine Richtung, eine Schräge. Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf, ein dünner Strich läuft voraus. Zweiter Takt in der Gegenschräge. Die Bande führt denselben Winkel fort. |
-| **C Rahmen** | `tor-rahmen.html` | `tor-rahmen-bande.html` | Der ruhigste. Vier Striche ziehen einen Rahmen auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile. Zweiter Takt: der Rahmen schliesst sich auf eine Platte. Die Bande führt die beiden waagrechten Striche weiter. |
-| **D Puls** | `tor-puls.html` | `tor-puls-bande.html` | Die Marke trägt das Bild. Sie steht gross auf dem Grund und zieht im Takt von 1180 ms an; der Vereinsname läuft als Kette darunter durch und auf beiden Banden weiter. |
-
-Dauer rund 6,6 Sekunden, Wand und Bande schneiden auf denselben Millisekunden.
-
-### Wie das Zeichen steht
-
-Eine helle Scheibe unter der Marke sieht aus wie ein Aufkleber. Der Clip des Partnervereins zeigt, wie es geht: das Zeichen steht **gross und direkt auf dem Grund**, mit einem harten versetzten Schatten, und wächst langsam weiter, statt einmal aufzuploppen. Darunter läuft der Vereinsname als Kette durch.
-
-Nachgeprüft, ob unsere Marke das auf dem tiefen Rot trägt: ja. Sie trägt sich über ihre eigenen weissen Konturen und über den weissen Ball. `logo-redants-white.png` ist dafür unbrauchbar, das ist eine flache Silhouette, in der Ameise und Wortmarke verschwinden.
-
-Das Zeichen kommt aus dem Job (`TEAM.logo`), also aus dem Kader im Backoffice. Liegt dort ein kleines Logo, wird es bei 392 Pixeln Höhe weich.
-
-### Die Dachzeile
-
-Sie stand bei 21 Pixeln und war auf einer Wand, die aus dreissig Metern gelesen wird, zu klein. Sie steht jetzt bei 30 bis 32 Pixeln, und wo sie Präsenz braucht, läuft sie wie beim Vorbild als Kette über die ganze Breite statt einmal in einer Ecke.
+| **1 Schlag** | `tor-schlag.html` | `tor-schlag-bande.html` | Alle vier Takte ein Schnitt: Wort, Zeichen, Wort, Zeichen. Der Grundtakt. |
+| **2 Stakkato** | `tor-stakkato.html` | `tor-stakkato-bande.html` | Alle zwei Takte ein Schnitt, acht Bilder. Das Wort wechselt dabei seine Grösse. Das schnellste. |
+| **3 Negativ** | `tor-negativ.html` | `tor-negativ-bande.html` | Auf jedem einzelnen Takt kippt das ganze Bild: beige auf Rot, dunkel auf Weiss. Zwölf Umschläge, dann das Zeichen. |
 
 ## Eine Datei zum Öffnen
 

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 3 «Negativ»: der Umschlag ist der Takt. Auf jedem Schlag kippt das ganze Bild.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 3 · Negativ</title>
+<meta name="description" content="Das Wort kippt auf jedem Takt zwischen beige auf Rot und Rot auf Weiss.">
+<meta name="side" content="home">
+<meta name="band" content="tor-negativ-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="negativClip"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const WORT = 'Tooor';
+
+function negativClip(E) {
+  const deck = schnitt(bild(E.fx, {}), 0);
+  const ende = TAKT * 16;
+
+  // Zwoelf Takte lang kippt das Wort auf jedem Takt um: beige auf Rot, dunkel
+  // auf Weiss. Das ist der Puls, nicht das Skalieren.
+  for (let i = 0; i < 12; i++) {
+    const at = i * TAKT, hell = i % 2 === 1;
+    const s = schnitt(bild(deck, { background: hell ? '#FFFFFF' : 'var(--wall)' }), at, at + TAKT);
+    const z = wort(s, WORT, { size: i % 4 === 3 ? 350 : 300, farbe: hell ? 'var(--base)' : 'var(--beige)' });
+    schlag(z, at, { von: hell ? 1.08 : 1.18, dur: 150 });
+    if (!hell) kick(E, at + 20, .8);
+    blitz(deck, at, hell ? .4 : .62);
+  }
+
+  // Danach das Zeichen, auf Weiss, und es pulsiert weiter.
+  const s = schnitt(bild(deck, { background: '#FFFFFF' }), TAKT * 12);
+  const m = marke(s, TEAM.logo, { hoch: 446 });
+  if (m) { schlag(m, TAKT * 12, { von: 1.22 }); puls(m, TAKT * 13, ende); }
+  blitz(deck, TAKT * 12, .7);
+  kick(E, TAKT * 12 + 20, 1);
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

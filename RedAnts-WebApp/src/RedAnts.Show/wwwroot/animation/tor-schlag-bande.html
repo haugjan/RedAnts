@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Schlag»: die Schnitte sitzen auf denselben Millisekunden wie dort.
+     Gehoert zur Wandvorlage tor-schlag.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 1 · Schlag (Bande)</title>
+<meta name="description" content="Dieselben Schnitte, derselbe Takt. Wird die Wand weiss, wird die ganze Halle weiss.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor',
+  fn(S, job) {
+    const deck = schnitt(bild(S, {}), 0);
+    const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
+    const ende = TAKT * 16;
+
+    schnitte.forEach((at, i) => {
+      const bis = i < 3 ? schnitte[i + 1] : null;
+      const halt = bis == null ? ende : bis;
+      const s = schnitt(bild(S, { background: i % 2 ? '#FFFFFF' : 'var(--strip)' }), at, bis);
+      const inhalt = i % 2 ? marken(S, s, job.logo, { hoch: 166 }) : kette(S, s, S.word, { size: 120 });
+      if (inhalt) {
+        A(inhalt, [{ transform: 'translateY(-50%) scale(1.2)' }, { transform: 'translateY(-50%) scale(1)' }],
+          170, at, { e: HART, fill: 'none' });
+        for (let t = at + TAKT; t < halt; t += TAKT)
+          A(inhalt, [{ transform: 'translateY(-50%) scale(1.07)' }, { transform: 'translateY(-50%) scale(1)' }],
+            190, t, { e: HART, fill: 'none' });
+      }
+      blitz(S, deck, at);
+    });
+  },
+});
+</script>
+</body>
+</html>

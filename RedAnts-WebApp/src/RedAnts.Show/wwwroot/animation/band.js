@@ -21,9 +21,16 @@
    Bausteine, Zeiten in Millisekunden ab Start:
      S.len                    Länge des gedachten Streifens, also einer Seite
      S.add(css, html, cls)    neues Kästchen im Streifen
-     S.run(text, css)         das laufende Wort als Kette mit Rauten dazwischen;
-                              el.tile ist die Breite einer Kachel
+     bild(S, css)             eine Ebene ueber dem Streifen, unsichtbar
+     schnitt(el, von, bis)    hart an, hart aus
+     blitz(S, p, at)          weisser Blitz ueber zwei Einzelbilder
+     schlag(el, at)           einmal einschlagen
+     puls(el, von, bis)       auf jedem Takt wieder anziehen
+     kette(S, p, text, o)     das Wort als Kette ueber den Streifen
+     marken(S, p, src, o)     eine Reihe des Vereinszeichens
      A(el, keyframes, dauer, start, { e, fill })   Web-Animation
+     weiss(S, p, o)           weisse Flaeche ueber den ganzen Streifen
+     marken(S, p, src, at, o) eine Reihe des Vereinszeichens
      STR                      Farben aus den Vorlagen: top, mid, seam,
                               seammid, base, beige, stroke
 
@@ -41,14 +48,13 @@ function A(el, kf, d, t, o = {}) {
   return el ? el.animate(kf, { duration: d, delay: t, easing: o.e || EO, fill: o.fill || 'both' }) : null;
 }
 
-// Dieselben Bausteine wie auf der Wand, nur auf 192 Zeilen, und mit denselben
-// Regeln: Raster, Hierarchie, flache Flaechen, harte Masken, halten statt
-// dauernd bewegen. Was erst spaeter kommen soll, ist am Element selbst
-// unsichtbar, denn fill forwards fuellt nur nach vorne.
+// Dieselben Bausteine wie auf der Wand, nur auf 192 Zeilen, und mit derselben
+// Machart: nichts laeuft ein, alles schlaegt ein und zieht auf jedem Takt wieder
+// an. Was erst spaeter kommen soll, ist am Element selbst unsichtbar, denn fill
+// forwards fuellt nur nach vorne.
 
-const WISCH = 'cubic-bezier(.76,0,.24,1)';
-const EIN = 'cubic-bezier(.16,.84,.24,1)';
-const SEITE = { links: 'inset(0 100% 0 0)', rechts: 'inset(0 0 0 100%)', oben: 'inset(0 0 100% 0)', unten: 'inset(100% 0 0 0)' };
+const TAKT = 460;
+const HART = 'cubic-bezier(.16,.9,.28,1)';
 
 // Ein neues Kaestchen. Dasselbe wie in engine.js, aber die Bandenseiten laden
 // engine.js nicht: sie bringen ihre Buehne selbst mit.
@@ -62,94 +68,70 @@ function div(parent, css, html, cls) {
 }
 
 // Eine Ebene ueber dem ganzen Streifen, zunaechst unsichtbar.
-function ebene(S, css) {
+function bild(S, css) {
   return S.add(Object.assign({ left: '0', top: '0', width: S.len + 'px', height: '192px', opacity: '0' }, css || {}));
 }
 
-function szene(el, von, bis) {
-  A(el, [{ opacity: 0 }, { opacity: 1 }], 1, von, { fill: 'forwards', e: 'linear' });
+function schnitt(el, von, bis) {
+  // Ein Schnitt auf null hat kein Vorher: sonst ist das erste Einzelbild leer.
+  if (von <= 0) el.style.opacity = '1';
+  else A(el, [{ opacity: 0 }, { opacity: 1 }], 1, von, { fill: 'forwards', e: 'linear' });
   if (bis != null) A(el, [{ opacity: 1 }, { opacity: 0 }], 1, bis, { fill: 'forwards', e: 'linear' });
   return el;
 }
 
-function platte(parent, o) {
-  o = o || {};
-  const von = SEITE[o.von || 'links'];
-  const el = div(parent, Object.assign({ background: o.farbe || STR.base, clipPath: von }, o.css || {}));
-  A(el, [{ clipPath: von }, { clipPath: 'inset(0 0 0 0)' }], o.dur || 460, o.at || 0, { e: WISCH, fill: 'forwards' });
-  if (o.bis != null)
-    A(el, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: SEITE[o.raus || 'rechts'] }],
-      o.dur || 460, o.bis, { e: WISCH, fill: 'forwards' });
+function blitz(S, parent, at, staerke) {
+  const el = div(parent, { left: '0', top: '0', width: S.len + 'px', height: '192px',
+    background: '#FFFFFF', opacity: '0' });
+  A(el, [{ opacity: staerke == null ? .62 : staerke }, { opacity: 0 }], 90, at, { e: 'linear', fill: 'none' });
   return el;
 }
 
-function strich(parent, o) {
+function schlag(el, at, o) {
   o = o || {};
-  const el = div(parent, Object.assign({
-    height: (o.dick || 4) + 'px', background: o.farbe || STR.beige,
-    transformOrigin: o.von === 'rechts' ? '100% 50%' : '0 50%', transform: 'scaleX(0)',
-  }, o.css || {}));
-  A(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], o.dur || 420, o.at || 0, { e: EIN, fill: 'forwards' });
+  return A(el, [{ transform: 'scale(' + (o.von || 1.14) + ')' }, { transform: 'scale(1)' }],
+    o.dur || 170, at, { e: HART, fill: 'none' });
+}
+
+function puls(el, von, bis, o) {
+  o = o || {};
+  const takt = o.takt || TAKT, hub = o.hub || 1.07;
+  for (let t = von; t < bis; t += takt)
+    A(el, [{ transform: 'scale(' + hub + ')' }, { transform: 'scale(1)' }],
+      o.dur || 190, t, { e: HART, fill: 'none' });
   return el;
 }
 
-// Eine Kette desselben Textes ueber den ganzen Streifen. Die Bande ist lang;
-// ein einzelnes Wort darauf waere verloren.
+// Das Wort als Kette ueber den ganzen Streifen. Ein einzelnes Wort waere auf
+// viereinhalbtausend Pixeln Laenge verloren.
 function kette(S, parent, text, o) {
   o = o || {};
-  const size = o.size || 40;
-  const gesperrt = o.size && o.size > 70 ? '-.03em' : '.26em';
+  const size = o.size || 118;
   const schrift = {
-    whiteSpace: 'nowrap', fontFamily: 'var(--font)',
-    fontWeight: o.size && o.size > 70 ? 800 : 600,
-    fontSize: size + 'px', lineHeight: 1, letterSpacing: gesperrt,
-    textTransform: o.size && o.size > 70 ? 'none' : 'uppercase',
-    color: o.farbe || STR.beige,
+    whiteSpace: 'nowrap', fontFamily: 'var(--font)', fontWeight: 800,
+    fontSize: size + 'px', lineHeight: 1, letterSpacing: '-.03em', color: o.farbe || STR.beige,
   };
   const trenner = o.trenner == null ? '&nbsp;&nbsp;&#8226;&nbsp;&nbsp;' : o.trenner;
   const probe = div(parent, Object.assign({ visibility: 'hidden', left: '0', top: '0' }, schrift), text + trenner);
   const kachel = probe.scrollWidth;
   probe.remove();
-  const el = div(parent, Object.assign({ left: '0', top: (o.top == null ? 70 : o.top) + 'px' }, schrift),
+  const el = div(parent, Object.assign({ left: '0', top: '50%', transform: 'translateY(-50%)' }, schrift),
     (text + trenner).repeat(Math.ceil(S.len / kachel) + 2));
   el.kachel = kachel;
-  if (o.maske) maske(el, o.at || 0, { dur: o.dur || 560, von: o.von });
-  else {
-    el.style.opacity = '0';
-    A(el, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }],
-      o.dur || 340, o.at || 0, { e: EIN, fill: 'forwards' });
-  }
-  if (o.bis != null) A(el, [{ opacity: 1 }, { opacity: 0 }], 1, o.bis, { fill: 'forwards', e: 'linear' });
   return el;
 }
 
-function maske(el, at, o) {
+// Eine Reihe des Vereinszeichens ueber den Streifen, auf weissem Grund.
+function marken(S, parent, src, o) {
+  if (!src) return null;
   o = o || {};
-  const von = SEITE[o.von || 'links'], weg = o.weg == null ? 36 : o.weg;
-  el.style.clipPath = von;
-  A(el, [{ clipPath: von }, { clipPath: 'inset(-20% -20% -20% -20%)' }], o.dur || 560, at, { e: WISCH, fill: 'forwards' });
-  A(el, [{ transform: `translateX(${o.von === 'rechts' ? weg : -weg}px)` }, { transform: 'none' }],
-    (o.dur || 560) + 160, at, { e: EIN, fill: 'forwards' });
-  return el;
-}
-
-// Schraege Felder, die der Bande entlanglaufen und stehen bleiben. Sie sind die
-// Fortsetzung der Achse, die auf der Wand liegt.
-function schraegfeld(S, parent, o) {
-  o = o || {};
-  const el = div(parent, {
-    left: '-6%', width: '112%', height: (o.hoch || 150) + 'px', top: (o.top == null ? 22 : o.top) + 'px',
-    background: o.farbe || STR.base,
-    transform: `rotate(${o.winkel == null ? -7 : o.winkel}deg) translateX(-112%)`,
-    transformOrigin: '50% 50%',
-  });
-  const w = o.winkel == null ? -7 : o.winkel;
-  A(el, [{ transform: `rotate(${w}deg) translateX(-112%)` }, { transform: `rotate(${w}deg) translateX(0)` }],
-    o.dur || 560, o.at || 0, { e: WISCH, fill: 'forwards' });
-  if (o.bis != null)
-    A(el, [{ transform: `rotate(${w}deg) translateX(0)` }, { transform: `rotate(${w}deg) translateX(112%)` }],
-      o.dur || 560, o.bis, { e: WISCH, fill: 'forwards' });
-  return el;
+  const hoch = o.hoch || 164, luft = o.luft || 230, schritt = hoch + luft;
+  const reihe = div(parent, { left: '0', top: '50%', width: S.len + 'px', height: hoch + 'px',
+    transform: 'translateY(-50%)' });
+  for (let x = luft / 2; x < S.len; x += schritt)
+    div(reihe, { left: x + 'px', top: '0' },
+      '<img src="' + src + '" style="position:relative;display:block;height:' + hoch + 'px;width:auto">');
+  return reihe;
 }
 
 function band(def) {

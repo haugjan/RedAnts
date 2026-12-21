@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 2 «Stakkato»: das schnellste. Acht Schnitte, das Wort wechselt dabei seine Groesse.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 2 · Stakkato</title>
+<meta name="description" content="Doppeltes Tempo: alle zwei Takte ein Schnitt, acht Bilder in sechs Sekunden.">
+<meta name="side" content="home">
+<meta name="band" content="tor-stakkato-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="stakkatoClip"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const WORT = 'Tooor';
+
+function stakkatoClip(E) {
+  const deck = schnitt(bild(E.fx, {}), 0);
+  const groessen = [280, 0, 340, 0, 300, 0, 370, 0];
+  const ende = TAKT * 16;
+
+  groessen.forEach((gr, i) => {
+    const at = i * TAKT * 2;
+    const bis = i < groessen.length - 1 ? at + TAKT * 2 : null;
+    const halt = bis == null ? ende : bis;
+    const s = schnitt(bild(deck, { background: gr ? 'var(--wall)' : '#FFFFFF' }), at, bis);
+    const inhalt = gr
+      ? wort(s, WORT, { size: gr, top: gr > 330 ? 120 : 150 })
+      : marke(s, TEAM.logo, { hoch: 420 });
+    if (inhalt) { schlag(inhalt, at, { von: 1.24, dur: 150 }); puls(inhalt, at + TAKT, halt); }
+    kick(E, at + 20, gr ? .9 : .45);
+    blitz(deck, at, gr ? .68 : .5);
+  });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

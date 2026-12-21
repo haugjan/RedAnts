@@ -20,10 +20,9 @@ ZIEL = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, "RedAnts-Torjube
 BILDER = os.path.join(HIER, "beispiel")
 
 PAARE = [
-    ("tor-raster", "Raster", "Linksbündige Satzfahne auf flacher Platte: Dachzeile, Strich, Schlagzeile hinter harter Kante."),
-    ("tor-achse", "Achse", "Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf."),
-    ("tor-rahmen", "Rahmen", "Ein Rahmen zieht sich auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile."),
-    ("tor-puls", "Puls", "Die Marke gross auf dem Grund, mit hartem Schatten, und der Vereinsname laeuft als Kette darunter durch."),
+    ("tor-schlag", "Schlag", "Vier Takte Wort, vier Takte Zeichen. Harte Schnitte mit Blitz, alles pulsiert mit."),
+    ("tor-stakkato", "Stakkato", "Doppeltes Tempo: acht Schnitte, das Wort wechselt dabei seine Grösse."),
+    ("tor-negativ", "Negativ", "Das Wort kippt auf jedem Takt zwischen beige auf Rot und dunkel auf Weiss."),
 ]
 
 

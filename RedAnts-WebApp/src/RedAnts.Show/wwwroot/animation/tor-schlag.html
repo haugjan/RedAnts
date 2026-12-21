@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 1 «Schlag»: der Grundtakt. Alle vier Takte ein Schnitt, dazwischen zieht das Bild auf jedem Takt an.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 1 · Schlag</title>
+<meta name="description" content="Vier Takte Wort, vier Takte Zeichen. Harte Schnitte mit Blitz, alles pulsiert mit.">
+<meta name="side" content="home">
+<meta name="band" content="tor-schlag-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="schlagClip"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const WORT = 'Tooor';
+
+function schlagClip(E) {
+  const deck = schnitt(bild(E.fx, {}), 0);
+  const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
+  const ende = TAKT * 16;
+
+  schnitte.forEach((at, i) => {
+    const bis = i < 3 ? schnitte[i + 1] : null;
+    const halt = bis == null ? ende : bis;
+    const s = schnitt(bild(deck, { background: i % 2 ? '#FFFFFF' : 'var(--wall)' }), at, bis);
+    const inhalt = i % 2
+      ? marke(s, TEAM.logo, { hoch: 442 })
+      : wort(s, WORT, { size: i ? 330 : 300 });
+    if (inhalt) { schlag(inhalt, at, { von: 1.2 }); puls(inhalt, at + TAKT, halt); }
+    kick(E, at + 20, i % 2 ? .5 : .9);
+    blitz(deck, at);
+  });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>
