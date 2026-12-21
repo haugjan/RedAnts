@@ -176,6 +176,7 @@ public sealed class LedAnimator(
         var devices = payload.Hall.Devices;
         output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), stop));
         OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
+        Content = Task.CompletedTask;
         if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
     }
 
@@ -224,13 +225,17 @@ public sealed class LedAnimator(
         return output;
     }
 
+    // What is running on the wall, so a sequence can wait for it instead of for a number
+    // somebody had to guess. A still picture has no end, so it is done the moment it is up.
+    public Task Content { get; private set; } = Task.CompletedTask;
+
     // Plays a file once and leaves its last frame standing until the next LED action.
     async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop)
     {
         await output.PrepareAsync(file, stop);
         OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
         var fault = await SwitchedAsync(showScreen);
-        _ = Task.Run(async () =>
+        Content = Task.Run(async () =>
         {
             try { await output.PlayAsync(file, CancellationToken.None); }
             catch (Exception e) { log.LogWarning("{Label} brach ab: {Message}", label, e.Message); }

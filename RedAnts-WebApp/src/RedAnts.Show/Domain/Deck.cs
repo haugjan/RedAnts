@@ -38,6 +38,9 @@ public static class KeyActions
     public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 
+    // Waits for what is on the wall to finish instead of a number somebody had to guess.
+    public const string WaitForContent = "warten.inhalt";
+
     // Target of LedMedium: this prefix and the medium's id.
     public const string MediumPrefix = "medium:";
     public const string ClipPrefix = "vorlage:";
@@ -48,7 +51,7 @@ public static class KeyActions
     public const int LoopHoldMs = 10000;
 
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedLoop, Wait];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, Wait, WaitForContent];
 
     public static IReadOnlyList<string> LoopIds(string? target) =>
         (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
@@ -68,8 +71,10 @@ public static class KeyActions
         LedStart => "LED-Playlist starten",
         LedStop => "LED-Playlist stoppen",
         LedMedium => "LED: Bild oder Clip zeigen",
+        LedBand => "LED: Bande zeigen",
         LedLoop => "LED: Abfolge wiederholen",
         Wait => "Warten",
+        WaitForContent => "Warten, bis der Inhalt fertig ist",
         _ => action,
     };
 }

@@ -130,6 +130,9 @@ public static class KeyActions
     public const string LedLoop = "led.schleife";
     public const string Wait = "warten";
 
+    // Waits for what is on the wall to finish instead of a number somebody had to guess.
+    public const string WaitForContent = "warten.inhalt";
+
     public const string MediumPrefix = "medium:";
     public const string ClipPrefix = "vorlage:";
     public const string LoopPrefix = "schleife:";

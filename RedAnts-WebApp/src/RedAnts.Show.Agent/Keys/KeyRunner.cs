@@ -252,6 +252,16 @@ public sealed class KeyRunner(
     }
 
     // A picture or clip from the LED media: it stays on the wall until the next LED action or a reset.
+    // Waits for what is on the wall to finish. A still picture is done at once, and a clip that
+    // never ends must not hold the whole sequence, so the wait has an upper bound either way.
+    async Task WaitForContentAsync(int? longest, CancellationToken stop)
+    {
+        if (animator is null) return;
+        var cap = TimeSpan.FromMilliseconds(Math.Clamp(longest ?? 120000, 1000, 600000));
+        try { await animator.Content.WaitAsync(cap, stop); }
+        catch (TimeoutException) { Fail($"Der Inhalt lief länger als {cap.TotalSeconds:0} Sekunden; die Abfolge geht weiter"); }
+    }
+
     // The band is the hall's second surface: a picture stays on it until something replaces it,
     // and a step without a target takes the signal away so the hall's own loop returns.
     async Task BandAsync(string? target, CancellationToken stop)
@@ -498,6 +508,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);
+                break;
+            case KeyActions.WaitForContent:
+                await WaitForContentAsync(step.Ms, stop);
                 break;
             default:
                 log.LogWarning("Unbekannter Befehl {Action}", step.Action);

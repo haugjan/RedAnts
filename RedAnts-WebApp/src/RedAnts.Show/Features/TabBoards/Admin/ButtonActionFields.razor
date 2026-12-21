@@ -118,7 +118,7 @@
                         }
                     </select>
                 }
-                else if (step.Action == KeyActions.LedMedium)
+                else if (step.Action is KeyActions.LedMedium or KeyActions.LedBand)
                 {
                     <select class="sa-input" value="@(step.Target ?? "")" @onchange="e => SetStep(index, s => s with { Target = Blank(e.Value) })">
                         <option value="">Bild oder Clip wählen</option>
