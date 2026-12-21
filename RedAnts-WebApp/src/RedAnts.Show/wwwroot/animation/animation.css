@@ -19,20 +19,34 @@
 
 /* 1. Farben und Schrift -------------------------------------------------- */
 
-/* Auf der LED trägt ein dunkler Grund mit heller Schrift weiter als umgekehrt:
-   eine grosse helle Fläche blendet und frisst die Buchstaben auf. Das Heim-Bild
-   steht deshalb auf tiefem Bordeaux, und alles Geschriebene ist beige.
-   --field ist der Grund, --bord die Ebene darüber (Banderole, Namensschild),
-   --red der Akzent, --cream die Schrift. --paper bleibt für das Gast-Bild und
-   für alles, was hell sein muss, etwa die Sponsorenkacheln. */
+/* Die Farben kommen aus den WIN4-Vorlagen des Vereins und sind dort nachgemessen
+   (RA_26-27_WIN4_Screen_1024x576 und RA_26-27_WIN4_LED-Banden_4608x192). Es ist
+   ein einziger Verlauf von hellem Rot oben nach tiefem Rot unten, dazu ein
+   einziges Beige für jede Schrift. Mehr Rottöne gibt es nicht: was heller oder
+   dunkler wirken soll, nimmt einen Wert aus diesem Verlauf.
+
+   --seam ist der Wert, den die Wand auf Zeile 384 hat, also auf Höhe der
+   Bandenoberkante. Damit beginnt die Bande dort, wo die Wand gerade ist, und
+   beide enden unten auf demselben --base. Das ist die Naht. */
 :root {
-  --field: #4E0609;   /* tiefes Bordeaux, Grund des Heim-Bilds */
-  --bord: #7A0B0F;    /* Bordeaux, die Ebene darüber */
-  --red: #D7262F;     /* Red-Ants-Rot, Akzent und Schimmer */
-  --sand: #E6DAB0;    /* Sand, Streifen und Best Player */
-  --cream: #E8DEBB;   /* Schriftfarbe auf dunklem Grund */
-  --paper: #ECEAE5;   /* helles Beige */
-  --ink: #1d1818;     /* Schriftfarbe auf hellem Grund */
+  --top: #D3595A;     /* Wand oben */
+  --mid: #A02E2F;     /* Wand Mitte, Zeile 288 */
+  --seam: #881F1E;    /* Wand Zeile 384 = Bandenoberkante */
+  --seammid: #711412; /* Bande Mitte */
+  --base: #5A0709;    /* Wand und Bande unten, die gemeinsame Unterkante */
+  --beige: #E3D8B2;   /* jede Schrift */
+  --stroke: #2A0203;  /* Kontur um die Schrift, wie in den Vorlagen */
+  --wall: linear-gradient(180deg, #D3595A 0%, #A02E2F 50%, #5A0709 100%);
+
+  /* Die alten Namen zeigen auf dieselben Werte, damit jede bestehende Regel
+     weiterläuft, ohne einen zweiten Rotton einzuschleppen. */
+  --field: var(--base);
+  --bord: var(--base);
+  --red: var(--top);
+  --sand: var(--beige);
+  --cream: var(--beige);
+  --paper: #ECEAE5;   /* nur noch für Sponsorenkacheln und das Gast-Bild */
+  --ink: #1d1818;
   --font: 'Poppins', system-ui, sans-serif;
 }
 
@@ -78,7 +92,7 @@ body.solo > :not(#solo) { display: none !important; }
   inset: 0;
   opacity: 0;
   pointer-events: none;
-  background: linear-gradient(0deg, #D7262F99 0%, #D7262F4d 32%, #D7262F00 72%);
+  background: linear-gradient(0deg, #D3595Acc 0%, #D3595A66 32%, #D3595A00 72%);
 }
 
 /* Zwei Ebenen für Effekte: .fx liegt über allem, .fxb hinter dem Gast-Panel. */
@@ -91,18 +105,19 @@ body.solo > :not(#solo) { display: none !important; }
 
 /* 3. Heim-Bild (Red Ants) ------------------------------------------------ */
 
-.home { background: var(--field); }
+.home { background: var(--wall); }
 .home .cam { inset: 0; }
 
-/* Roter Schimmer von unten */
-.home .glow { inset: 0; background: linear-gradient(0deg, #D7262F99 0%, #D7262F3d 45%, #D7262F00 85%); }
+/* Der Verlauf trägt das Bild schon. .glow hebt nur noch den Fuss, wenn ein Clip
+   ihn ruft, und bleibt in derselben Farbfamilie. */
+.home .glow { inset: 0; background: linear-gradient(0deg, #D3595A55 0%, #D3595A1a 38%, #D3595A00 72%); }
 
 /* Linkes Panel mit dem Foto. Auf dunklem Grund stünde seine rechte Kante als
    harte Naht im Bild, darum läuft es nach rechts aus. */
 .home .panel {
   left: 0; top: 0; bottom: 0;
   width: var(--pw, 467px);
-  background: linear-gradient(180deg, #5A070A 0px, #6E0C10 226px, #A81B21 389px, #D7262F 576px);
+  background: linear-gradient(180deg, #D3595A33 0%, #D3595A1f 40%, #D3595A4d 100%);
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 64%, #0000 100%);
   mask-image: linear-gradient(90deg, #000 0%, #000 64%, #0000 100%);
 }
@@ -151,6 +166,14 @@ body.solo > :not(#solo) { display: none !important; }
   white-space: nowrap;
   opacity: .92;
 }
+
+/* Die Vorlagen setzen jede Schrift mit einer fast schwarzen Kontur. Sie hält den
+   Text auch dort lesbar, wo er über den hellen Teil des Verlaufs läuft. */
+.home .band .head, .home .flood .ftext, .home .namebox .last {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px var(--stroke);
+}
+.home .namebox .last { -webkit-text-stroke-width: 3px; }
 
 /* Einzelne Buchstaben, damit Titel Buchstabe für Buchstabe erscheinen können */
 .home .head .ch, .home .ftext .ch { position: relative; display: inline-block; }

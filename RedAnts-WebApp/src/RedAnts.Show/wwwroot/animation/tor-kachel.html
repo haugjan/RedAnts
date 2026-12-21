@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 5 «Kachel»: das Muster aus dem Clip des Partnervereins, in unseren Farben.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 5 · Kachel</title>
+<meta name="description" content="Das Wort füllt die ganze Fläche als laufendes Muster, dann steht es gross.">
+<meta name="side" content="home">
+<meta name="band" content="tor-kachel-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="kachel"></reveal>
+  <confetti at="2200"></confetti>
+  <confetti at="4000"></confetti>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+function kachel(E) {
+  const deck = sheet(E.fx, { background: 'var(--wall)' });
+
+  // Erst das Muster: dasselbe Wort in fünf Reihen, die auseinanderlaufen.
+  const muster = tiles(deck, 'Tooor!', 120, 2300, 58, 5);
+  A(muster, [{ opacity: 0 }, { opacity: 1 }], 220, 100, { e: 'linear' });
+  bars(deck, 1500, ['var(--beige)', 'var(--top)', 'var(--base)']);
+
+  // Dann schlägt das grosse Wort darüber ein und das Muster tritt zurück.
+  A(muster, [{ opacity: 1 }, { opacity: .22 }], 340, 1800, { e: 'linear', fill: 'forwards' });
+  const w = word(deck, 'Tooor!', { inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '252px' });
+  A(w, [{ opacity: 0, transform: 'scale(2.4)' },
+        { opacity: 1, transform: 'scale(.93)', offset: .62 },
+        { opacity: 1, transform: 'scale(1)' }], 340, 1860);
+  kick(E, 1960, 1);
+
+  swell(w, 2600, 1300); swell(w, 4100, 1300); swell(w, 5600, 1300);
+  bars(deck, 3600, ['var(--beige)']);
+  push(E, 0, 6800, 1.05);
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

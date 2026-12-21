@@ -11,13 +11,13 @@ public static partial class AnimationTemplateNames
     public const string Engine = "engine.js";
     public const string Runtime = "runtime.js";
     public const string Elements = "elements.js";
-    public const string Kinetik = "kinetik.js";
+    public const string Jubel = "jubel.js";
     public const string Styles = "animation.css";
     public const string BandRuntime = "band.js";
     public const string BandStyles = "band.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Kinetik, Styles, BandRuntime, BandStyles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Jubel, Styles, BandRuntime, BandStyles, Fonts];
 
     public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
 
@@ -34,7 +34,7 @@ public static partial class AnimationTemplateNames
         Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Welle, Konfetti, Tafel) sowie der Katalog der Entwürfe.",
         Runtime => "Start eines Clips: Job laden, Bühne bauen, Dauer melden. Oben drin die Übersicht der Bausteine für die Animationen.",
         Elements => "Liest das <animation>-Markup eines Clips (<reveal>/<confetti>/<jubel>) und übersetzt es in den Aufruf von animation({ … }).",
-        Kinetik => "Umschläge für die Wand: Flächen, die schräg hereinwischen, das Wort als Laufband und als Kachelmuster.",
+        Jubel => "Bausteine der Torjubel-Varianten: das Wort mit Kontur, Flächen, Übergangsstreifen und das Kachelmuster.",
         Styles => "Masse, Farben und Schriften der Bühne, nach Heim- und Gast-Bild gegliedert.",
         BandRuntime => "Start einer Banden-Animation: Masse der Halle lesen, Segmente stapeln, Dauer melden. Oben drin die Übersicht der Bausteine.",
         BandStyles => "Masse, Farben und Schriften der Bande, dazu die Naht, mit der sie an den Wandfuss anschliesst.",

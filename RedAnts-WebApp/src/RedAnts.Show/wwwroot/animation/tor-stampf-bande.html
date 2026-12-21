@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Stampf»: springt auf denselben Schlag wie die Buchstaben auf der Wand.
+     Gehoert zur Wandvorlage tor-stampf.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 2 · Stampf (Bande)</title>
+<meta name="description" content="Die Kette springt im Takt der Wand und wippt danach weiter.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    const run = S.run(S.word, { opacity: 0 });
+    A(run, [{ opacity: 0 }, { opacity: 1 }], 1, 120, { fill: 'forwards', e: 'linear' });
+
+    // Jeder Schlag der Wand sitzt auch hier: die Kette fällt ein und schlägt auf.
+    for (let i = 0; i < 6; i++)
+      A(run, [{ transform: 'translateY(-150px)', opacity: 0 },
+              { transform: 'translateY(12px)', opacity: 1, offset: .66 },
+              { transform: 'translateY(0)', opacity: 1 }],
+        260, 120 + i * 115, { e: 'cubic-bezier(.4,.6,.25,1)' });
+
+    const ende = 120 + 6 * 115;
+    for (let i = 0; i < 5; i++)
+      A(run, [{ transform: 'translateY(0)' },
+              { transform: 'translateY(-26px)', offset: .4 },
+              { transform: 'translateY(0)' }], 420, ende + 400 + i * 1250, { e: 'ease-out', fill: 'none' });
+
+    // Zwei Fahnen laufen durch, wie die Streifen auf der Wand.
+    flags(S, ende + 900); flags(S, ende + 3100); flags(S, ende + 5000);
+  },
+});
+</script>
+</body>
+</html>

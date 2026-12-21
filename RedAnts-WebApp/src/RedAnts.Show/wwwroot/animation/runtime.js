@@ -55,7 +55,7 @@
    ========================================================================== */
 
 const PENALTIES = { '2': '2 Minuten', '22': '2+2 Minuten', '10': '10 Minuten', 'match': 'Matchstrafe' };
-const CONFETTI = ['#D7262F', '#7A0B0F', '#E6DAB0', '#ffffff', '#D7262F'];
+const CONFETTI = ['#E3D8B2', '#D3595A', '#5A0709', '#E3D8B2', '#A02E2F'];
 
 // Verkleinert die Schrift eines Texts, bis er in sein Kästchen passt.
 function fitTxt(el, max, min = 40) {

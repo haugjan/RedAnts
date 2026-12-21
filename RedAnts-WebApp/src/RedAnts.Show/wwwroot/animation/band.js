@@ -8,17 +8,23 @@
    S ist der lange Streifen eines Segments: 192 hoch, S.len lang. fn wird für
    jedes Segment einmal aufgerufen und zeichnet jedes Mal dasselbe. Die Halle
    setzt die Segmente nebeneinander wieder zum langen Streifen zusammen, und
-   eine Bewegung über S.len läuft deshalb über die ganze Hallenbreite.
+   eine Bewegung über S.len läuft deshalb über eine ganze Bandenseite.
+
+   Links und rechts der Wand hängt dieselbe Bande und zeigt dasselbe. Was hier
+   entsteht, erscheint also zweimal, spiegelbildlich um die Wand herum: etwas,
+   das von einer Seite zur anderen wandert, kann es nicht geben.
 
    Die Masse kommen vom Agenten als bw (Breite eines Segments), bh (Höhe) und
    bn (Anzahl). Ohne Angabe gilt Stratos.
 
    Bausteine, Zeiten in Millisekunden ab Start:
-     S.len                    Länge des gedachten Streifens
+     S.len                    Länge des gedachten Streifens, also einer Seite
      S.add(css, html, cls)    neues Kästchen im Streifen
-     S.run(text, css)         das laufende Wort als Kette mit Rauten dazwischen
+     S.run(text, css)         das laufende Wort als Kette mit Rauten dazwischen;
+                              el.tile ist die Breite einer Kachel
      A(el, keyframes, dauer, start, { e, fill })   Web-Animation
-     STR                      Farben: bord, red, sand, paper, cream
+     STR                      Farben aus den Vorlagen: top, mid, seam,
+                              seammid, base, beige, stroke
 
    Der Vertrag mit dem Agenten ist derselbe wie bei den Wandanimationen: die
    Seite setzt am Schluss window.clip = { ready: true, duration: <ms> } und
@@ -26,12 +32,28 @@
    und spult jedes Einzelbild einzeln vor.
    ========================================================================== */
 
-const STR = { field: '#4E0609', bord: '#7A0B0F', red: '#D7262F', sand: '#E6DAB0', cream: '#E8DEBB', paper: '#ECEAE5' };
+const STR = { top: '#D3595A', mid: '#A02E2F', seam: '#881F1E', seammid: '#711412', base: '#5A0709', beige: '#E3D8B2', stroke: '#2A0203' };
 const EO = 'cubic-bezier(.16,.84,.24,1)';
 const CALM = 'cubic-bezier(.35,0,.25,1)';
 
 function A(el, kf, d, t, o = {}) {
   return el ? el.animate(kf, { duration: d, delay: t, easing: o.e || EO, fill: o.fill || 'both' }) : null;
+}
+
+// Fahnen, die der Bande entlanglaufen. Ihre Ruhelage liegt links ausserhalb des
+// Streifens, denn mit fill none stehen sie vor und nach dem Lauf genau dort, wo
+// das Element selbst steht.
+function flags(S, at, cols) {
+  (cols || [STR.beige, STR.top, STR.base]).forEach((c, i) => {
+    const bar = S.add({
+      left: '0', top: '-12px', width: '720px', height: '216px', background: c,
+      transform: 'skewX(-18deg) translateX(-900px)',
+    });
+    A(bar, [
+      { transform: 'skewX(-18deg) translateX(-900px)' },
+      { transform: `skewX(-18deg) translateX(${S.len + 900}px)` },
+    ], 1700, at + i * 110, { e: 'cubic-bezier(.5,.05,.4,1)', fill: 'none' });
+  });
 }
 
 function band(def) {
@@ -47,8 +69,12 @@ async function go(def) {
   const bh = Number(params.get('bh') || 192);
   const bn = Number(params.get('bn') || 4);
   // Der gedachte Streifen ist immer 192 hoch; der Massstab bringt ihn auf die Bande.
+  // Gestaltet wird eine Seite, nicht beide: links und rechts der Wand hängt dieselbe
+  // Bande und zeigt dasselbe, darum ist der Streifen halb so lang wie alle Segmente
+  // zusammen, und die hintere Hälfte der Segmente zeigt ihn ein zweites Mal.
   const unit = bh / 192;
-  const len = Math.round(bw * bn / unit);
+  const half = bw * bn / 2;
+  const len = Math.round(half / unit);
 
   const box = document.createElement('div');
   box.id = 'solo';
@@ -69,7 +95,7 @@ async function go(def) {
     const strip = document.createElement('div');
     strip.className = 'strip';
     strip.style.width = len + 'px';
-    strip.style.transform = `scale(${unit}) translateX(${-i * bw / unit}px)`;
+    strip.style.transform = `scale(${unit}) translateX(${-((i * bw) % half) / unit}px)`;
     row.appendChild(strip);
     box.appendChild(row);
     strips.push(strip);

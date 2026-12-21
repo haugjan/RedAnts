@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Welle»: dieselbe Flut, dieselbe Ruhe.
+     Gehoert zur Wandvorlage tor-welle.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 1 · Welle (Bande)</title>
+<meta name="description" content="Das Wort flutet herein und bleibt stehen, der Fuss glüht im selben Takt nach.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    // Das Wort kommt mit der Flut der Wand und steht dann still.
+    const run = S.run(S.word, { opacity: 0 });
+    A(run, [{ opacity: 0, transform: 'translateX(-220px)' },
+            { opacity: 1, transform: 'translateX(26px)', offset: .72 },
+            { opacity: 1, transform: 'none' }], 560, 300, { e: 'cubic-bezier(.2,.8,.25,1)' });
+    A(run, [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-run.tile) + 'px)' }],
+      6400, 900, { e: 'linear' });
+
+    // Derselbe Nachglut-Takt wie auf der Wand.
+    const fuss = S.add({ left: '0', top: '0', width: S.len + 'px', height: '192px',
+      background: 'linear-gradient(0deg,#D3595Acc 0%,#D3595A3d 44%,#D3595A00 82%)', opacity: '0' });
+    for (let i = 0; i < 3; i++)
+      A(fuss, [{ opacity: 0 }, { opacity: .8, offset: .3 }, { opacity: 0 }], 1500, 900 + i * 1700, { e: 'ease-in-out', fill: 'none' });
+  },
+});
+</script>
+</body>
+</html>

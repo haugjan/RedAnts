@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Puls»: derselbe Takt von 1150 ms, derselbe Schub von unten.
+     Gehoert zur Wandvorlage tor-puls.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 3 · Puls (Bande)</title>
+<meta name="description" content="Die Bande schlägt im selben Takt wie die Wand, ohne jeden Schnitt.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    const TAKT = 1150;
+    const run = S.run(S.word, { opacity: 0 });
+    A(run, [{ opacity: 0, transform: 'scale(1.6)' },
+            { opacity: 1, transform: 'scale(.95)', offset: .62 },
+            { opacity: 1, transform: 'scale(1)' }], 360, 140);
+
+    const schub = S.add({ left: '0', top: '0', width: S.len + 'px', height: '192px',
+      background: 'linear-gradient(0deg,#D3595Aee 0%,#D3595A55 52%,#D3595A00 94%)', opacity: '0' });
+    for (let i = 0; i < 6; i++) {
+      const at = 700 + i * TAKT;
+      A(schub, [{ opacity: 0 }, { opacity: .95, offset: .1 }, { opacity: .25, offset: .3 }, { opacity: .7, offset: .45 }, { opacity: 0 }],
+        TAKT, at, { e: 'ease-out', fill: 'none' });
+      A(run, [{ transform: 'scale(1)' },
+              { transform: 'scale(1.085)', offset: .14 },
+              { transform: 'scale(.99)', offset: .32 },
+              { transform: 'scale(1.045)', offset: .46 },
+              { transform: 'scale(1)' }], TAKT, at, { e: 'ease-out', fill: 'none' });
+    }
+  },
+});
+</script>
+</body>
+</html>

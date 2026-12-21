@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Kachel»: das Muster der Wand, auf 192 Zeilen als zwei Reihen.
+     Gehoert zur Wandvorlage tor-kachel.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 5 · Kachel (Bande)</title>
+<meta name="description" content="Zwei Reihen desselben Wortes laufen gegeneinander, dann bleibt eine stehen.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S) {
+    // Zwei kleine Reihen, die gegeneinander laufen: das Muster der Wand auf 192 Zeilen.
+    const oben = S.run(S.word, { top: '-46px' });
+    const unten = S.run(S.word, { top: '46px', opacity: .55 });
+    [oben, unten].forEach(r => r.querySelectorAll('span').forEach(s => { s.style.fontSize = '72px'; s.style.webkitTextStrokeWidth = '4px'; }));
+    A(oben, [{ transform: 'translateY(-46px) translateX(0)' }, { transform: 'translateY(-46px) translateX(' + (-oben.tile) + 'px)' }], 2300, 120, { e: 'linear', fill: 'forwards' });
+    A(unten, [{ transform: 'translateY(46px) translateX(0)' }, { transform: 'translateY(46px) translateX(' + unten.tile + 'px)' }], 2300, 120, { e: 'linear', fill: 'forwards' });
+    flags(S, 1500);
+
+    // Dann treten sie zurück und das grosse Wort steht.
+    [oben, unten].forEach(r => A(r, [{ opacity: 1 }, { opacity: .18 }], 340, 1800, { e: 'linear', fill: 'forwards' }));
+    const run = S.run(S.word, { opacity: 0 });
+    A(run, [{ opacity: 0, transform: 'scale(1.7)' },
+            { opacity: 1, transform: 'scale(.94)', offset: .62 },
+            { opacity: 1, transform: 'scale(1)' }], 340, 1860);
+    for (let i = 0; i < 3; i++)
+      A(run, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)', offset: .34 }, { transform: 'scale(1)' }],
+        1300, 2600 + i * 1500, { e: 'ease-in-out', fill: 'none' });
+    flags(S, 3600, [STR.beige]);
+  },
+});
+</script>
+</body>
+</html>
