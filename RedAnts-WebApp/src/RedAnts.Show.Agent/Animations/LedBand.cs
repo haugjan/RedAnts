@@ -21,15 +21,29 @@ public sealed class LedBand(
 
     public string? Showing { get; private set; }
 
+    // Pictures and clips for the band arrive in the shape the hall's system expects, so nothing
+    // is rearranged here; a picture stays until it is replaced, a clip plays once and keeps its
+    // last frame. A picture of another shape is fitted without being stretched.
     public async Task ShowAsync(LedMediumPayload medium, CancellationToken stop)
     {
         if (!Enabled) throw new InvalidOperationException("diese Halle bietet keine LED-Wand an");
-        if (!medium.IsPicture) throw new InvalidOperationException($"«{medium.Name}» ist kein Bild; die Bande zeigt vorerst nur Bilder");
+        if (medium.IsHtml) throw new InvalidOperationException($"«{medium.Name}» ist eine Seite; die Bande zeigt Bilder und Clips");
         var devices = payload.Hall.Devices;
         var file = await media.LocalAsync(medium, stop);
-        var frame = await Task.Run(() => BandPicture.Of(file, devices.BandLength, devices.BandHeight, devices.BandStrips), stop);
         Open(devices.BandWidth, devices.BandSignalHeight);
         if (_output is not { } output) throw new InvalidOperationException("die NDI-Ausgabe für die Bande liess sich nicht öffnen");
+        if (medium.IsClip)
+        {
+            await output.PrepareAsync(file, stop);
+            Showing = medium.Name;
+            _ = Task.Run(async () =>
+            {
+                try { await output.PlayAsync(file, CancellationToken.None); }
+                catch (Exception e) { log.LogWarning("Bandenclip {Name} brach ab: {Message}", medium.Name, e.Message); }
+            });
+            return;
+        }
+        var frame = await Task.Run(() => Stills.Of(file, devices.BandWidth, devices.BandSignalHeight), stop);
         output.ShowStill(frame);
         Showing = medium.Name;
     }
