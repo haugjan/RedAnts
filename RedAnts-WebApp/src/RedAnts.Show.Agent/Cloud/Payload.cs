@@ -415,8 +415,11 @@ public sealed record BandPairPayload(string Wall, string Band);
 // backoffice offers it wherever an LED medium can be chosen.
 public sealed record StandaloneClipPayload(string Id, string Label);
 
-public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url)
+public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url, int Width = 0, int Height = 0)
 {
+    // 0 means the file was stored before sizes were kept; then it travels as it is.
+    public bool Measures(int width, int height) => Width == width && Height == height;
+
     public const string Clip = "clip";
     public const string Html = "html";
 

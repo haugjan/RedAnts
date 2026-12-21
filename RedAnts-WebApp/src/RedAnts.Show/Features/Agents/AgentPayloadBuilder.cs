@@ -56,7 +56,7 @@ public sealed class AgentPayloadBuilder(
         var urls = await ledFiles.UrlsAsync(library.Items.Select(m => m.File).Distinct().ToList());
         return library.Items
             .Where(m => urls.ContainsKey(m.File))
-            .Select(m => new LedMediumPayload(m.Id, m.Name, m.Kind, urls[m.File]))
+            .Select(m => new LedMediumPayload(m.Id, m.Name, m.Kind, urls[m.File], m.Width, m.Height))
             .ToList();
     }
 

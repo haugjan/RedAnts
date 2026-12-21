@@ -24,7 +24,7 @@ public sealed record BandPairPayload(string Wall, string Band);
 public sealed record StandaloneClipPayload(string Id, string Label);
 
 // A picture or clip for the LED wall; Url is where the agent downloads the file.
-public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url);
+public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url, int Width = 0, int Height = 0);
 
 public sealed record AnimationTemplatesBundle(string Version, IReadOnlyList<AnimationTemplateFile> Files);
 

@@ -21,9 +21,10 @@ public sealed class LedBand(
 
     public string? Showing { get; private set; }
 
-    // Pictures and clips for the band arrive in the shape the hall's system expects, so nothing
-    // is rearranged here; a picture stays until it is replaced, a clip plays once and keeps its
-    // last frame. A picture of another shape is fitted without being stretched.
+    // A picture may come either way: unrolled as the long strip the hall sees, which is cut into
+    // segments here, or already cut, which goes out untouched. Which one it is follows from the
+    // file's own measurements. A clip has to be delivered cut, because rearranging every frame
+    // belongs before the match, not into the moment it plays.
     public async Task ShowAsync(LedMediumPayload medium, CancellationToken stop)
     {
         if (!Enabled) throw new InvalidOperationException("diese Halle bietet keine LED-Wand an");
@@ -32,8 +33,13 @@ public sealed class LedBand(
         var file = await media.LocalAsync(medium, stop);
         Open(devices.BandWidth, devices.BandSignalHeight);
         if (_output is not { } output) throw new InvalidOperationException("die NDI-Ausgabe für die Bande liess sich nicht öffnen");
+        var unrolled = medium.Measures(devices.BandLength, devices.BandHeight);
         if (medium.IsClip)
         {
+            if (unrolled)
+                throw new InvalidOperationException(
+                    $"«{medium.Name}» ist die ausgerollte Bande ({devices.BandLength} × {devices.BandHeight}). " +
+                    $"Als Clip braucht die Bande das geschnittene Format {devices.BandWidth} × {devices.BandSignalHeight}.");
             await output.PrepareAsync(file, stop);
             Showing = medium.Name;
             _ = Task.Run(async () =>
@@ -43,7 +49,7 @@ public sealed class LedBand(
             });
             return;
         }
-        var frame = await Task.Run(() => Stills.Of(file, devices.BandWidth, devices.BandSignalHeight), stop);
+        var frame = await Task.Run(() => BandPicture.Of(file, devices.BandWidth, devices.BandSignalHeight, unrolled, devices.BandStrips), stop);
         output.ShowStill(frame);
         Showing = medium.Name;
     }
