@@ -25,8 +25,13 @@ public static class HallChooser
         ".go{margin-top:14px;width:100%;padding:.8rem;border:0;border-radius:8px;background:#d62d38;color:#fff;font-weight:700;font-size:1.1rem;cursor:pointer}" +
         ".quiet{margin-top:10px;background:#262631}" +
         ".err{color:#ff9b9b}" +
-        ".opts{margin-top:28px;border:1px solid #272730;border-radius:12px;padding:16px 20px;background:#16161d;color:#c9d0d7}" +
-        ".opts legend{padding:0 6px;font-weight:700;color:#fff}" +
+        ".opts{margin-top:28px;border:1px solid #272730;border-radius:12px;padding:10px 20px;background:#16161d;color:#c9d0d7}" +
+        ".opts summary{list-style:none;cursor:pointer;padding:6px 0;font-weight:700;color:#8d959e}" +
+        ".opts summary::-webkit-details-marker{display:none}" +
+        ".opts summary::before{content:\"\\25B8  \";color:#5f666e}" +
+        ".opts[open]{padding-bottom:18px}" +
+        ".opts[open] summary{color:#fff;margin-bottom:4px}" +
+        ".opts[open] summary::before{content:\"\\25BE  \"}" +
         ".opts .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0}" +
         ".opts .row label{display:flex;gap:6px;align-items:center}" +
         ".opts .cols label{flex-direction:column;align-items:stretch;font-size:.85rem;color:#9aa3ad}" +
@@ -162,17 +167,18 @@ public static class HallChooser
 
     static string Options(AgentConfig config)
     {
-        return new StringBuilder("<fieldset class=\"opts\"><legend>LED-Animationen</legend>")
-            .Append("<small>Ob die Spielerinnen als Animation über NDI auf die LED-Wand kommen, stellt die Halle im Admin unter «Hallen» ein.</small>")
+        return new StringBuilder("<details class=\"opts\"><summary>Technik: NDI und Clips</summary>")
+            .Append("<small>Im Normalfall bleibt hier alles so stehen. Ob die Spielerinnen als Animation über NDI auf die LED-Wand kommen, stellt die Halle im Admin unter «Hallen» ein.</small>")
             .Append("<div class=\"row\">Clips beim Start erzeugen: ")
             .Append("<label><input type=\"radio\" name=\"clips\" value=\"\" checked> nein</label>")
             .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildMissing}\"> nur fehlende</label>")
             .Append($"<label><input type=\"radio\" name=\"clips\" value=\"{AgentConfig.BuildAll}\"> alle neu</label></div>")
             .Append("<div class=\"row cols\">")
             .Append($"<label>NDI-Rechnername<input name=\"ndiMachine\" value=\"{E(config.NdiMachine)}\"></label>")
-            .Append($"<label>NDI-Quellname<input name=\"ndiSource\" value=\"{E(config.NdiSource)}\"></label>")
+            .Append($"<label>NDI-Quelle Wand<input name=\"ndiSource\" value=\"{E(config.NdiSource)}\"></label>")
+            .Append($"<label>NDI-Quelle Bande<input name=\"ndiBand\" value=\"{E(config.NdiBandSource)}\"></label>")
             .Append($"<label>Endbild halten (s)<input name=\"hold\" type=\"number\" min=\"0\" max=\"60\" value=\"{config.AnimationHold}\"></label>")
-            .Append("</div><small>Die Wand zeigt die Quelle über die LED-Vorlage «live». Ein Clip fehlt? Dann kommt die Spielerin wie bisher.</small></fieldset>")
+            .Append("</div><small>Wand und Bande sind zwei getrennte NDI-Quellen, damit die Halle sie einzeln platzieren kann. Die Wand zeigt ihre Quelle über die LED-Vorlage «live». Ein Clip fehlt? Dann kommt die Spielerin wie bisher.</small></details>")
             .ToString();
     }
 
@@ -185,6 +191,7 @@ public static class HallChooser
             ClipBuild = clips is AgentConfig.BuildMissing or AgentConfig.BuildAll ? clips : "",
             NdiMachine = Text(form["ndiMachine"].ToString(), AgentConfig.DefaultNdiMachine),
             NdiSource = Text(form["ndiSource"].ToString(), AgentConfig.DefaultNdiSource),
+            NdiBandSource = Text(form["ndiBand"].ToString(), AgentConfig.DefaultNdiBandSource),
             AnimationHold = int.TryParse(form["hold"].ToString(), out var hold) ? Math.Clamp(hold, 0, 60) : config.AnimationHold,
         };
     }
