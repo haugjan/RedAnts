@@ -20,10 +20,10 @@ ZIEL = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, "RedAnts-Torjube
 BILDER = os.path.join(HIER, "beispiel")
 
 PAARE = [
-    ("tor-splitter", "Splitter", "Das Wort steht riesig im Bild und zerspringt dreimal in diagonale Scherben."),
-    ("tor-schnitt", "Schnitt", "Harte Vollbildschnitte im Sekundentakt: Wort, Muster, Streifen, Zeichen, Wort."),
-    ("tor-durchzug", "Durchzug", "Das Wort fährt dreimal quer durchs Bild, jedes Mal grösser und schneller."),
-    ("tor-muster", "Muster", "Das Wort kachelt das ganze Bild, zweimal fährt ein Riese darüber hinweg."),
+    ("tor-raster", "Raster", "Linksbündige Satzfahne auf flacher Platte: Dachzeile, Strich, Schlagzeile hinter harter Kante."),
+    ("tor-achse", "Achse", "Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf."),
+    ("tor-rahmen", "Rahmen", "Ein Rahmen zieht sich auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile."),
+    ("tor-puls", "Puls", "Die Marke auf eigener heller Scheibe, Ringe laufen im Takt nach aussen."),
 ]
 
 
@@ -82,7 +82,7 @@ JOB = {
     "clip": "tor", "penalty": "", "first": "Lena", "last": "Brunnschweiler", "number": "17",
     "photo": bild("portrait.png"),
     "sponsors": [bild("sponsor-gold.png"), bild("sponsor-silber.png")],
-    "club": "Red Ants Rychenberg Winterthur", "logo": bild("team-redants.png"),
+    "club": "Red Ants Rychenberg Winterthur", "logo": bild("logo-redants.png"),
 }
 
 SEITE = """<!DOCTYPE html>

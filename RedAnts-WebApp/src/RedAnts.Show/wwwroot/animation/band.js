@@ -41,12 +41,17 @@ function A(el, kf, d, t, o = {}) {
   return el ? el.animate(kf, { duration: d, delay: t, easing: o.e || EO, fill: o.fill || 'both' }) : null;
 }
 
-// Dieselben Bausteine wie auf der Wand, nur auf 192 Zeilen. Es gilt dieselbe
-// Regel: was erst später kommen soll, ist am Element selbst unsichtbar, denn
-// fill forwards füllt nur nach vorne.
+// Dieselben Bausteine wie auf der Wand, nur auf 192 Zeilen, und mit denselben
+// Regeln: Raster, Hierarchie, flache Flaechen, harte Masken, halten statt
+// dauernd bewegen. Was erst spaeter kommen soll, ist am Element selbst
+// unsichtbar, denn fill forwards fuellt nur nach vorne.
 
-// Ein neues Kästchen. Dasselbe wie in engine.js, aber die Bandenseiten laden
-// engine.js nicht: sie bringen ihre Bühne selbst mit.
+const WISCH = 'cubic-bezier(.76,0,.24,1)';
+const EIN = 'cubic-bezier(.16,.84,.24,1)';
+const SEITE = { links: 'inset(0 100% 0 0)', rechts: 'inset(0 0 0 100%)', oben: 'inset(0 0 100% 0)', unten: 'inset(100% 0 0 0)' };
+
+// Ein neues Kaestchen. Dasselbe wie in engine.js, aber die Bandenseiten laden
+// engine.js nicht: sie bringen ihre Buehne selbst mit.
 function div(parent, css, html, cls) {
   const d = document.createElement('div');
   if (cls) d.className = cls;
@@ -56,15 +61,7 @@ function div(parent, css, html, cls) {
   return d;
 }
 
-// Die Extrusion, die der Schrift Tiefe gibt.
-function tiefe(px, farbe) {
-  const teile = [];
-  for (let i = 1; i <= px; i++) teile.push(`${i}px ${i}px 0 ${farbe || STR.base}`);
-  teile.push(`${px + 2}px ${px + 2}px 0 ${STR.stroke}`);
-  return teile.join(',');
-}
-
-// Eine Ebene über dem ganzen Streifen, zunächst unsichtbar.
+// Eine Ebene ueber dem ganzen Streifen, zunaechst unsichtbar.
 function ebene(S, css) {
   return S.add(Object.assign({ left: '0', top: '0', width: S.len + 'px', height: '192px', opacity: '0' }, css || {}));
 }
@@ -75,74 +72,84 @@ function szene(el, von, bis) {
   return el;
 }
 
-// Das grosse Wort als Kette über den ganzen Streifen, mit Extrusion und Geist.
-function gross(S, parent, text, o) {
+function platte(parent, o) {
   o = o || {};
-  const size = o.size || 150;
+  const von = SEITE[o.von || 'links'];
+  const el = div(parent, Object.assign({ background: o.farbe || STR.base, clipPath: von }, o.css || {}));
+  A(el, [{ clipPath: von }, { clipPath: 'inset(0 0 0 0)' }], o.dur || 460, o.at || 0, { e: WISCH, fill: 'forwards' });
+  if (o.bis != null)
+    A(el, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: SEITE[o.raus || 'rechts'] }],
+      o.dur || 460, o.bis, { e: WISCH, fill: 'forwards' });
+  return el;
+}
+
+function strich(parent, o) {
+  o = o || {};
+  const el = div(parent, Object.assign({
+    height: (o.dick || 4) + 'px', background: o.farbe || STR.beige,
+    transformOrigin: o.von === 'rechts' ? '100% 50%' : '0 50%', transform: 'scaleX(0)',
+  }, o.css || {}));
+  A(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], o.dur || 420, o.at || 0, { e: EIN, fill: 'forwards' });
+  return el;
+}
+
+// Eine Kette desselben Textes ueber den ganzen Streifen. Die Bande ist lang;
+// ein einzelnes Wort darauf waere verloren.
+function kette(S, parent, text, o) {
+  o = o || {};
+  const size = o.size || 40;
+  const gesperrt = o.size && o.size > 70 ? '-.03em' : '.26em';
   const schrift = {
-    whiteSpace: 'nowrap', fontFamily: 'var(--font)', fontWeight: 800,
-    fontSize: size + 'px', lineHeight: 1, letterSpacing: '-.03em',
+    whiteSpace: 'nowrap', fontFamily: 'var(--font)',
+    fontWeight: o.size && o.size > 70 ? 800 : 600,
+    fontSize: size + 'px', lineHeight: 1, letterSpacing: gesperrt,
+    textTransform: o.size && o.size > 70 ? 'none' : 'uppercase',
+    color: o.farbe || STR.beige,
   };
-  const probe = div(parent, Object.assign({ visibility: 'hidden', left: '0', top: '0' }, schrift), text + '&nbsp;&nbsp;');
+  const trenner = o.trenner == null ? '&nbsp;&nbsp;&#8226;&nbsp;&nbsp;' : o.trenner;
+  const probe = div(parent, Object.assign({ visibility: 'hidden', left: '0', top: '0' }, schrift), text + trenner);
   const kachel = probe.scrollWidth;
   probe.remove();
-  const n = Math.ceil(S.len / kachel) + 2;
-  const inhalt = (text + '&nbsp;&nbsp;').repeat(n);
-  const huelle = div(parent, { left: '0', top: '50%', transform: 'translateY(-50%)' });
-  if (o.geist !== 0) {
-    const d = o.geist || 16;
-    div(huelle, Object.assign({ left: d + 'px', top: d + 'px' }, schrift, {
-      color: 'transparent', WebkitTextStroke: '2px #E3D8B240',
-    }), inhalt);
+  const el = div(parent, Object.assign({ left: '0', top: (o.top == null ? 70 : o.top) + 'px' }, schrift),
+    (text + trenner).repeat(Math.ceil(S.len / kachel) + 2));
+  el.kachel = kachel;
+  if (o.maske) maske(el, o.at || 0, { dur: o.dur || 560, von: o.von });
+  else {
+    el.style.opacity = '0';
+    A(el, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }],
+      o.dur || 340, o.at || 0, { e: EIN, fill: 'forwards' });
   }
-  div(huelle, Object.assign({ position: 'relative' }, schrift, {
-    color: o.color || STR.beige, textShadow: tiefe(o.tiefe || 10, o.schatten),
-  }), inhalt);
-  huelle.kachel = kachel;
-  return huelle;
+  if (o.bis != null) A(el, [{ opacity: 1 }, { opacity: 0 }], 1, o.bis, { fill: 'forwards', e: 'linear' });
+  return el;
 }
 
-// Zerspringen: Scherben mit diagonalem Ausschnitt, die sich gegeneinander
-// schieben. Auf 192 Zeilen sind die Schnitte enger als auf der Wand.
-function splitter(S, el, at, dur, o) {
+function maske(el, at, o) {
   o = o || {};
-  const n = o.n || 14, weite = o.weite || 70, schraege = o.schraege || 60, H = 192;
-  const breite = S.len / n;
-  const rahmen = div(el.parentElement, { left: '0', top: '0', width: S.len + 'px', height: '192px', opacity: '0' });
-  for (let i = 0; i < n; i++) {
-    const x0 = i * breite, x1 = (i + 1) * breite;
-    const fenster = div(rahmen, {
-      left: '0', top: '0', width: S.len + 'px', height: '192px',
-      clipPath: `polygon(${x0}px 0, ${x1}px 0, ${x1 - schraege}px ${H}px, ${x0 - schraege}px ${H}px)`,
-    });
-    fenster.appendChild(el.cloneNode(true));
-    const r = (i % 2 ? 1 : -1) * (weite * (0.4 + (i % 3) * 0.3));
-    A(fenster, [
-      { transform: 'translate(0,0)' },
-      { transform: `translate(${r}px, ${r * 0.3}px)`, offset: .4 },
-      { transform: `translate(${r * 0.16}px, ${r * 0.05}px)`, offset: .72 },
-      { transform: 'translate(0,0)' },
-    ], dur, at, { e: 'cubic-bezier(.3,.9,.3,1)', fill: 'none' });
-  }
-  A(rahmen, [{ opacity: 1 }, { opacity: 1 }], dur, at, { fill: 'none', e: 'linear' });
-  A(el, [{ opacity: 0 }, { opacity: 0 }], dur, at, { fill: 'none', e: 'linear' });
-  return rahmen;
+  const von = SEITE[o.von || 'links'], weg = o.weg == null ? 36 : o.weg;
+  el.style.clipPath = von;
+  A(el, [{ clipPath: von }, { clipPath: 'inset(-20% -20% -20% -20%)' }], o.dur || 560, at, { e: WISCH, fill: 'forwards' });
+  A(el, [{ transform: `translateX(${o.von === 'rechts' ? weg : -weg}px)` }, { transform: 'none' }],
+    (o.dur || 560) + 160, at, { e: EIN, fill: 'forwards' });
+  return el;
 }
 
-// Fahnen, die der Bande entlanglaufen. Ihre Ruhelage liegt links ausserhalb des
-// Streifens, denn mit fill none stehen sie vor und nach dem Lauf genau dort, wo
-// das Element selbst steht.
-function flags(S, at, cols) {
-  (cols || [STR.beige, STR.top, STR.base]).forEach((c, i) => {
-    const bar = S.add({
-      left: '0', top: '-12px', width: '720px', height: '216px', background: c,
-      transform: 'skewX(-18deg) translateX(-900px)',
-    });
-    A(bar, [
-      { transform: 'skewX(-18deg) translateX(-900px)' },
-      { transform: `skewX(-18deg) translateX(${S.len + 900}px)` },
-    ], 1700, at + i * 110, { e: 'cubic-bezier(.5,.05,.4,1)', fill: 'none' });
+// Schraege Felder, die der Bande entlanglaufen und stehen bleiben. Sie sind die
+// Fortsetzung der Achse, die auf der Wand liegt.
+function schraegfeld(S, parent, o) {
+  o = o || {};
+  const el = div(parent, {
+    left: '-6%', width: '112%', height: (o.hoch || 150) + 'px', top: (o.top == null ? 22 : o.top) + 'px',
+    background: o.farbe || STR.base,
+    transform: `rotate(${o.winkel == null ? -7 : o.winkel}deg) translateX(-112%)`,
+    transformOrigin: '50% 50%',
   });
+  const w = o.winkel == null ? -7 : o.winkel;
+  A(el, [{ transform: `rotate(${w}deg) translateX(-112%)` }, { transform: `rotate(${w}deg) translateX(0)` }],
+    o.dur || 560, o.at || 0, { e: WISCH, fill: 'forwards' });
+  if (o.bis != null)
+    A(el, [{ transform: `rotate(${w}deg) translateX(0)` }, { transform: `rotate(${w}deg) translateX(112%)` }],
+      o.dur || 560, o.bis, { e: WISCH, fill: 'forwards' });
+  return el;
 }
 
 function band(def) {

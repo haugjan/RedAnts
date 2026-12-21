@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel C «Rahmen»: der ruhigste. Vier Striche, eine Zeile, eine Lasche. Mehr nicht.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor C · Rahmen</title>
+<meta name="description" content="Ein Rahmen zieht sich auf, die Schlagzeile steht darin, unten eine Lasche mit der Dachzeile.">
+<meta name="side" content="home">
+<meta name="band" content="tor-rahmen-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="rahmen"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const DACH = 'Red Ants Rychenberg Winterthur';
+const WORT = 'Tooor';
+
+function rahmen(E) {
+  const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
+  const i = 34;   // Abstand des Rahmens vom Bildrand
+
+  // Vier Striche ziehen den Rahmen auf, jeder aus einer anderen Ecke.
+  strich(deck, { at: 60, dur: 420, css: { left: i + 'px', top: i + 'px', right: i + 'px' } });
+  strich(deck, { at: 150, dur: 420, von: 'rechts', css: { left: i + 'px', bottom: i + 'px', right: i + 'px' } });
+  const senk = (at, seite) => {
+    const el = div(deck, Object.assign({ top: i + 'px', bottom: i + 'px', width: ZEILE + 'px',
+      background: 'var(--beige)', transformOrigin: '50% 0', transform: 'scaleY(0)' },
+      seite === 'links' ? { left: i + 'px' } : { right: i + 'px' }));
+    A(el, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 420, at, { e: EIN, fill: 'forwards' });
+  };
+  senk(100, 'links'); senk(190, 'rechts');
+
+  // Die Zeile steht mittig im Rahmen und kommt hinter einer Kante hervor.
+  const innen = div(deck, { left: (i + 2) + 'px', top: (i + 2) + 'px', right: (i + 2) + 'px', bottom: (i + 2) + 'px', overflow: 'hidden' });
+  const z = schlagzeile(innen, WORT, { size: 214, css: { left: '0', right: '0', top: '150px', textAlign: 'center' } });
+  maske(z, 520, { dur: 620, von: 'unten', weg: 0 });
+
+  // Die Lasche unten links traegt die Dachzeile.
+  const lasche = platte(innen, { at: 900, dur: 400, von: 'links',
+    css: { left: '0', bottom: '0', width: '598px', height: '62px' } });
+  dachzeile(lasche, DACH, { at: 1120, css: { left: '28px', top: '21px' } });
+
+  // Zweiter Takt: der Rahmen schliesst sich auf eine Platte, die Zeile rueckt hoch.
+  const voll = platte(deck, { at: 4300, dur: 520, von: 'unten',
+    css: { left: '0', top: '0', right: '0', bottom: '0' } });
+  const z2 = schlagzeile(voll, WORT, { size: 262, css: { left: '0', right: '0', top: '150px', textAlign: 'center' } });
+  maske(z2, 4660, { dur: 620, von: 'unten', weg: 0 });
+  strich(voll, { at: 4820, dur: 520, css: { left: '0', right: '0', top: '126px' } });
+  dachzeile(voll, DACH, { at: 4920, css: { left: '0', right: '0', top: '86px', textAlign: 'center' } });
+  strich(voll, { at: 6050, dur: 560, css: { left: '0', right: '0', bottom: '92px', width: '340px', margin: '0 auto' } });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

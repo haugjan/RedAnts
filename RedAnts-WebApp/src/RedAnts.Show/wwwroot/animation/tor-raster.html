@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel A «Raster»: eine redaktionelle Seite. Alles sitzt am Rand von 56 Pixeln, die Hierarchie traegt das Bild, nicht der Effekt.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor A · Raster</title>
+<meta name="description" content="Linksbuendige Satzfahne auf flacher Platte, Dachzeile, Strich, Schlagzeile hinter harter Kante.">
+<meta name="side" content="home">
+<meta name="band" content="tor-raster-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="raster"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const DACH = 'Red Ants Rychenberg Winterthur';
+const WORT = 'Tooor';
+
+function raster(E) {
+  const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
+
+  // Erster Takt: die Platte wischt von links herein und traegt die Satzfahne.
+  const links = platte(deck, { at: 0, dur: 460, von: 'links', bis: 4100, raus: 'links',
+    css: { left: '0', top: '0', width: '648px', bottom: '0' } });
+  strich(links, { at: 560, dur: 420, css: { left: RAND + 'px', top: '172px', width: '232px' } });
+  dachzeile(links, DACH, { at: 420, css: { left: RAND + 'px', top: '128px' } });
+  maske(schlagzeile(links, WORT, { size: 208, css: { left: RAND + 'px', top: '242px' } }), 600, { dur: 560 });
+  // Die Kante der Platte als eigener Strich: sie markiert das Raster.
+  const kante = div(links, { right: '0', top: '0', width: '6px', bottom: '0', background: 'var(--beige)', transformOrigin: '50% 0', transform: 'scaleY(0)' });
+  A(kante, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 520, 520, { e: EIN, fill: 'forwards' });
+
+  // Zweiter Takt: gespiegelt, rechtsbuendig, groesser.
+  const rechts = platte(deck, { at: 4100, dur: 460, von: 'rechts',
+    css: { left: '300px', top: '0', right: '0', bottom: '0' } });
+  strich(rechts, { at: 4580, dur: 420, von: 'rechts', css: { right: RAND + 'px', top: '172px', width: '232px' } });
+  dachzeile(rechts, DACH, { at: 4440, css: { right: RAND + 'px', top: '128px', textAlign: 'right' } });
+  maske(schlagzeile(rechts, WORT, { size: 252, css: { right: RAND + 'px', top: '226px', textAlign: 'right' } }),
+    4620, { dur: 560, von: 'rechts' });
+  const kante2 = div(rechts, { left: '0', top: '0', width: '6px', bottom: '0', background: 'var(--beige)', transformOrigin: '50% 100%', transform: 'scaleY(0)' });
+  A(kante2, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 520, 4540, { e: EIN, fill: 'forwards' });
+  strich(rechts, { at: 6050, dur: 520, von: 'rechts', css: { right: RAND + 'px', bottom: '96px', width: '420px' } });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

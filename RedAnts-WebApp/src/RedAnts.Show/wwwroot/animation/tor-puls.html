@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel D «Puls»: die Marke traegt das Bild. Sie bekommt eine eigene helle Flaeche, weil ein Zeichen Luft braucht und auf dem tiefen Rot sonst untergeht.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor D · Puls</title>
+<meta name="description" content="Die Marke steht auf eigener heller Flaeche und pulsiert, Ringe laufen nach aussen.">
+<meta name="side" content="home">
+<meta name="band" content="tor-puls-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="pulsClip"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const DACH = 'Red Ants Rychenberg Winterthur';
+const WORT = 'Tooor';
+
+function pulsClip(E) {
+  const deck = szene(flaeche(E.fx, { background: 'var(--wall)' }), 0);
+  const TAKT = 1180;
+  const mitte = { left: '50%', top: '286px' };
+
+  // Ringe laufen von der Marke nach aussen, einer je Schlag. Sie sind duenn und
+  // laufen aus; ein Ring ist ein Takt, kein Leuchten.
+  for (let i = 0; i < 5; i++) {
+    const ring = div(deck, Object.assign({}, mitte, {
+      width: '212px', height: '212px', marginLeft: '-106px', marginTop: '-106px',
+      borderRadius: '50%', border: '4px solid var(--beige)', opacity: '0',
+    }));
+    A(ring, [
+      { transform: 'scale(.78)', opacity: 0 },
+      { transform: 'scale(1.05)', opacity: .55, offset: .18 },
+      { transform: 'scale(2.6)', opacity: 0 },
+    ], 1500, 560 + i * TAKT, { e: 'cubic-bezier(.2,.6,.3,1)', fill: 'none' });
+  }
+
+  // Die Marke auf eigener heller Scheibe. Sie atmet im selben Takt wie die Ringe.
+  const scheibe = div(deck, Object.assign({}, mitte, {
+    width: '212px', height: '212px', marginLeft: '-106px', marginTop: '-106px',
+    borderRadius: '50%', background: 'var(--beige)', opacity: '0',
+  }), TEAM.logo ? `<img src="${TEAM.logo}" style="position:absolute;left:14%;top:14%;width:72%;height:72%;object-fit:contain">` : '');
+  A(scheibe, [
+    { opacity: 0, transform: 'scale(.86)' },
+    { opacity: 1, transform: 'scale(1.03)', offset: .64 },
+    { opacity: 1, transform: 'scale(1)' },
+  ], 460, 300, { e: EIN, fill: 'forwards' });
+  for (let i = 0; i < 5; i++)
+    A(scheibe, [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.045)', offset: .16 },
+      { transform: 'scale(1)' },
+    ], TAKT, 560 + i * TAKT, { e: 'cubic-bezier(.2,.7,.3,1)', fill: 'none' });
+
+  // Darunter die Hierarchie: Strich, Dachzeile, Schlagzeile.
+  strich(deck, { at: 820, dur: 460, css: { left: '0', right: '0', top: '440px', width: '220px', margin: '0 auto' } });
+  dachzeile(deck, DACH, { at: 900, css: { left: '0', right: '0', top: '462px', textAlign: 'center' } });
+  const z = schlagzeile(deck, WORT, { size: 136, css: { left: '0', right: '0', top: '34px', textAlign: 'center' } });
+  maske(z, 640, { dur: 560, von: 'oben', weg: 0 });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>

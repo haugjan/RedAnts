@@ -23,27 +23,38 @@ Nachgemessen an `RA_26-27_WIN4_LED-Banden_2304x768_Toor_rot.mp4`: rollt man die 
 
 Daraus folgt eine Regel für jeden Entwurf: etwas, das von der linken Seite durch die Wand zur rechten wandert, kann es nicht geben. Es erschiene zweimal. Was auf der Bande passiert, passiert spiegelbildlich um die Wand herum.
 
-## Was den Clip des Partnervereins trägt
+## Was hier Machart heisst
 
-Beim zweiten, genaueren Durchsehen (Bildausschnitt nur die Wand, sechs Bilder je Sekunde) sind vier Dinge aufgefallen, die vorher fehlten. Sie und nicht die Farbe sind der Unterschied:
+Aus den Vereinsvorlagen kommen die Farben, nicht die Machart. Zweimal ist das schiefgegangen, bevor es stand:
 
-1. **Die Schrift ist riesig und angeschnitten.** Sie steht nicht mit Luft in der Mitte, sondern läuft links und rechts aus dem Bild. Lesbar wird sie, weil sie wandert. Bei HCR ist die Versalhöhe gut 60 Prozent der Wandhöhe, das Wort breiter als die Wand.
-2. **Sie hat Tiefe.** Hinter jedem Buchstaben liegt eine Extrusion nach rechts unten, am Schluss eine harte Kante. Dazu ein versetzter Umriss als Geist.
-3. **Sie zerspringt.** Diagonale Scherben schieben sich gegeneinander und wieder zusammen. Das ist der eine Effekt, der den Clip ausmacht, und er kostet nichts ausser `clip-path`.
-4. **Es wird geschnitten, nicht geblendet,** ungefähr jede Sekunde: Wort, Kachelmuster, Streifen, Vereinszeichen, Wort.
+1. Beim ersten Anlauf war die Machart der Vereinsvorlage mitgekommen: ein Wort mittig auf einer Fläche, sonst nichts.
+2. Beim zweiten kamen Effekte dazu, unter anderem eine Extrusion hinter der Schrift. Die liest sich als WordArt und nicht als Gestaltung.
 
-Alles vier steckt jetzt in `jubel.js` als Bausteine (`riese`, `splitter`, `muster`, `schraeg`, `marke`, `szene`) und in `band.js` als deren Gegenstück auf 192 Zeilen.
+Was jetzt gilt, steht als Regelsatz oben in `jubel.js` und in `band.js`:
 
-## Die vier Spielarten
+| Regel | Was sie heisst |
+|---|---|
+| **Raster** | Alles sitzt auf einem Rand von 56 Pixeln und auf derselben Grundlinie. Nichts steht zufällig. |
+| **Hierarchie** | Nie nur ein Wort. Darüber eine Dachzeile, klein, versal, weit gesperrt, dazwischen ein Strich. Erst das macht aus einem Wort ein Bild. |
+| **Flächen** | Flach und hart begrenzt über dem Verlauf. Keine Schlagschatten, keine vorgetäuschte Tiefe, kein Leuchten. |
+| **Maske** | Schrift kommt hinter einer harten Kante hervor. Sie wird nicht grossgezogen und nicht eingeblendet. |
+| **Eine Achse** | Was hereinkommt, kommt aus derselben Richtung. |
+| **Halten** | Vierhundert Millisekunden Bewegung, dann anderthalb Sekunden Ruhe. Dauerbewegung ist das Gegenteil von Ruhe im Bild. |
 
-| | Wand | Bande | Was sie macht |
+Kein Konfetti, keine Scherben, keine Extrusion, kein Partikel. Zwei Beschleunigungen für alles: `cubic-bezier(.76,0,.24,1)` für harte Wischer, `cubic-bezier(.16,.84,.24,1)` für alles, was hereinkommt und sich setzt.
+
+## Die vier Systeme
+
+| | Wand | Bande | Was es ist |
 |---|---|---|---|
-| **1 Splitter** | `tor-splitter.html` | `tor-splitter-bande.html` | Ein Bild, ein Effekt: das Wort steht riesig und zerspringt dreimal, jedes Mal weiter und aus der anderen Schräge. |
-| **2 Schnitt** | `tor-schnitt.html` | `tor-schnitt-bande.html` | Der Takt des Vorbilds. Alle gut eine Sekunde ein anderes Bild, die Streifen wischen über den Schnitt. |
-| **3 Durchzug** | `tor-durchzug.html` | `tor-durchzug-bande.html` | Bewegung statt Schnitt: das Wort fährt dreimal quer durch, jedes Mal grösser und schneller, der letzte bleibt stehen und zerspringt zweimal. |
-| **4 Muster** | `tor-muster.html` | `tor-muster-bande.html` | Viele kleine statt eines grossen. Das Wort kachelt das Bild, zweimal fährt ein Riese auf eigener Fläche darüber hinweg. |
+| **A Raster** | `tor-raster.html` | `tor-raster-bande.html` | Eine redaktionelle Seite. Flache Platte, Dachzeile, Strich, Schlagzeile linksbündig hinter harter Kante. Zweiter Takt gespiegelt und grösser. Die Bande trägt die Dachzeile, solange die Wand die Schlagzeile trägt, und im zweiten Takt tauschen sie. |
+| **B Achse** | `tor-achse.html` | `tor-achse-bande.html` | Eine Richtung, eine Schräge. Ein schräges Band trägt alles herein, die Schlagzeile sitzt darauf, ein dünner Strich läuft voraus. Zweiter Takt in der Gegenschräge. Die Bande führt denselben Winkel fort. |
+| **C Rahmen** | `tor-rahmen.html` | `tor-rahmen-bande.html` | Der ruhigste. Vier Striche ziehen einen Rahmen auf, die Zeile steht darin, unten eine Lasche mit der Dachzeile. Zweiter Takt: der Rahmen schliesst sich auf eine Platte. Die Bande führt die beiden waagrechten Striche weiter. |
+| **D Puls** | `tor-puls.html` | `tor-puls-bande.html` | Die Marke trägt das Bild. Sie steht auf einer eigenen hellen Scheibe, weil ein Zeichen Luft braucht und auf dem tiefen Rot sonst untergeht, und pulsiert im Takt von 1180 ms; Ringe laufen nach aussen. Die Bande schlägt im selben Takt. |
 
-Wand und Bande schneiden auf denselben Millisekunden. Dauer zwischen 6,9 und 7,7 Sekunden; die Wand hält ihr Endbild bis zur neunten Sekunde.
+Dauer rund 6,6 Sekunden, Wand und Bande schneiden auf denselben Millisekunden.
+
+Für D kommt das Zeichen aus dem Job (`TEAM.logo`), also aus dem Kader im Backoffice. Ist dort ein kleines Logo hinterlegt, wird es auf der Wand weich. Die Scheibe hat deshalb 212 Pixel und nicht mehr.
 
 ## Eine Datei zum Öffnen
 

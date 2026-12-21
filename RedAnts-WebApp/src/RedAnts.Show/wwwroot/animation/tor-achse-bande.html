@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Achse»: derselbe Winkel, dieselbe Richtung, dieselben Zeiten.
+     Gehoert zur Wandvorlage tor-achse.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor B · Achse (Bande)</title>
+<meta name="description" content="Dieselbe Schraege: Baender laufen der Bande entlang, dazwischen die Zeile.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor',
+  fn(S) {
+    const DACH = 'Red Ants Rychenberg Winterthur';
+    const grund = szene(ebene(S, { background: 'var(--strip)' }), 0);
+
+    // Schraege Felder laufen der Bande entlang und bleiben stehen.
+    schraegfeld(S, grund, { at: 160, dur: 620, farbe: STR.base, bis: 4000 });
+    schraegfeld(S, grund, { at: 60, dur: 520, farbe: STR.beige, hoch: 8, top: 18, bis: 3940 });
+    kette(S, grund, S.word, { at: 560, size: 108, top: 32, maske: true, bis: 3960 });
+
+    schraegfeld(S, grund, { at: 4360, dur: 640, farbe: STR.base, winkel: 7 });
+    schraegfeld(S, grund, { at: 4280, dur: 540, farbe: STR.beige, hoch: 8, top: 160, winkel: 7 });
+    kette(S, grund, DACH, { at: 4720, size: 40, top: 76 });
+  },
+});
+</script>
+</body>
+</html>
