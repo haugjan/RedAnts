@@ -12,13 +12,13 @@ public class BreakResumeTests
         Assert.NotNull(pause);
         Assert.Equal(3, pause.Song);
         Assert.Equal(1, pause.Starts);
-        Assert.Equal(21, pause.At);
+        Assert.Equal(22, pause.At);
     }
 
     [Fact]
     public void A_song_that_was_heard_is_done()
     {
-        Assert.Null(BreakResume.Next(null, song: 3, played: 8, position: 26, left: 180));
+        Assert.Null(BreakResume.Next(null, song: 3, played: 5, position: 23, left: 180));
         Assert.Null(BreakResume.Next(null, song: 3, played: 31, position: 49, left: 150));
     }
 
@@ -58,11 +58,11 @@ public class BreakResumeTests
     }
 
     [Fact]
-    public void The_continuation_never_lands_before_the_start_of_the_file()
+    public void The_continuation_starts_exactly_where_the_fade_hit()
     {
         var pause = BreakResume.Next(null, song: 0, played: 0.4, position: 0.4, left: 200);
 
         Assert.NotNull(pause);
-        Assert.Equal(0, pause.At);
+        Assert.Equal(0.4, pause.At);
     }
 }

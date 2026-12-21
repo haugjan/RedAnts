@@ -4,9 +4,8 @@ public sealed record BreakPause(int Song, int Starts, double At);
 
 public static class BreakResume
 {
-    public const double ShortPlay = 8;
+    public const double ShortPlay = 5;
     public const int MostStarts = 2;
-    public const double PreRoll = 1;
     public const double LeastLeft = 15;
 
     public static readonly TimeSpan Hold = TimeSpan.FromMinutes(10);
@@ -18,6 +17,6 @@ public static class BreakResume
         if (played >= ShortPlay) return null;
         if (starts >= MostStarts) return null;
         if (left is > 0 and < LeastLeft) return null;
-        return new BreakPause(song, starts, Math.Max(0, position - PreRoll));
+        return new BreakPause(song, starts, Math.Max(0, position));
     }
 }
