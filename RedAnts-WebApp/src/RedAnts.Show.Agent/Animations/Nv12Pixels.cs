@@ -16,30 +16,6 @@ internal static unsafe class Nv12Pixels
         source.AsSpan(width * sourceHeight, width * sourceHeight / 2).CopyTo(target.AsSpan(width * targetHeight));
     }
 
-    // Lays an unrolled band picture into the stacked segments the hall's system expects. NV12
-    // keeps brightness and colour in two planes, and the colour plane has half the rows, so both
-    // are moved separately. Segment one holds the left end of the band.
-    public static byte[] PackStrips(byte[] source, int length, int height, int strips)
-    {
-        if (strips < 1) throw new ArgumentOutOfRangeException(nameof(strips));
-        if (length % strips != 0) throw new ArgumentException("Die Bandenbreite teilt sich nicht in ganze Segmente", nameof(length));
-        if (height % 2 != 0) throw new ArgumentException("Die Bandenhöhe muss gerade sein", nameof(height));
-        var width = length / strips;
-        var tall = height * strips;
-        var target = new byte[width * tall * 3 / 2];
-        for (var strip = 0; strip < strips; strip++)
-            for (var row = 0; row < height; row++)
-                source.AsSpan(row * length + strip * width, width)
-                    .CopyTo(target.AsSpan((strip * height + row) * width));
-        var fromColour = length * height;
-        var toColour = width * tall;
-        for (var strip = 0; strip < strips; strip++)
-            for (var row = 0; row < height / 2; row++)
-                source.AsSpan(fromColour + row * length + strip * width, width)
-                    .CopyTo(target.AsSpan(toColour + (strip * height / 2 + row) * width));
-        return target;
-    }
-
     public static void FromBgra(byte* source, byte[] target, int width, int height)
     {
         var bgra = (IntPtr)source;
