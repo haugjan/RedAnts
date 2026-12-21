@@ -4,29 +4,30 @@ const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 const st8={hp:q.get('hp')||'Zoe-Klay',ap:q.get('ap')||'16_finja-helbling'};
 const EO='cubic-bezier(.16,.84,.24,1)', CALM='cubic-bezier(.35,0,.25,1)';
-let SPEED=1, JUBEL=q.has('v')?(q.get('jubel')!=='0'):true;
-const JUBEL_EVERY=4000;
+let SPEED=1;
+const JUBEL_EVERY=1500;
 // Die Bühne entsteht aus den Teilen, die der Clip nennt (banner, photo, name, number,
 // sponsors, club, sub, powerplay). Die Reihenfolge hier bestimmt, was vor was liegt;
 // der Clip wählt nur aus. Ohne Auswahl sind alle Teile dabei.
 function stageHome(has){
   const on=(n,html)=>has(n)?html:'';
-  return `<div class="cam">
+  return `<div class="zoom"><div class="cam">
   <div class="glow"></div>${on('number','<div class="num"></div>')}${on('photo','<div class="panel"></div>')}<div class="fxb"></div>
   <div class="stripes"><div class="s1"></div><div class="s2"></div><div class="s3"></div></div>
   ${on('banner','<div class="band"><div class="head" data-fit></div><div class="bsub"></div></div>')}
   ${on('photo','<div class="pwrap"><img alt=""></div>')}
   ${on('name','<div class="namebox"><span class="first"></span><span class="last" data-fit></span></div>')}
   ${on('sponsors','<div class="sponsors"></div>')}
+  <div class="beat"></div>
   <div class="fx"></div>
   <div class="confetti"></div>
   <div class="flood2"></div>
   <div class="flood"><div class="ftext"></div></div>
-</div>`;
+</div></div>`;
 }
 function stageAway(has){
   const on=(n,html)=>has(n)?html:'';
-  return `<div class="cam">${on('photo','<div class="apanel"><img class="ghost" alt=""></div>')}<div class="fxb"></div>
+  return `<div class="zoom"><div class="cam">${on('photo','<div class="apanel"><img class="ghost" alt=""></div>')}<div class="fxb"></div>
   ${on('photo','<div class="awrap"><img class="aphoto" alt=""></div>')}
   ${on('club','<div class="tlogo"><img alt=""></div><div class="tname"></div>')}
   ${on('banner','<div class="hl"></div><div class="head" data-fit></div>')}
@@ -34,7 +35,8 @@ function stageAway(has){
   ${on('number','<div class="numrow"><span class="num"></span></div>')}
   ${on('name','<div class="first"></div><div class="last" data-fit></div>')}
   ${on('powerplay','<div class="pp"><span>Powerplay</span><small>Red Ants</small></div>')}
-  <div class="paper"></div><div class="fx"></div></div>`;
+  <div class="beat"></div>
+  <div class="paper"></div><div class="fx"></div></div></div>`;
 }
 const ALL_PARTS=()=>true;
 const STAGE_HOME=stageHome(ALL_PARTS);
@@ -94,7 +96,7 @@ async function build(st,v,p){
 }
 function els(st){
   const g=c=>st.querySelector(c);
-  return {st,cam:g('.cam'),glow:g('.glow'),panel:g('.panel'),band:g('.band'),head:g('.head'),bsub:g('.bsub'),pwrap:g('.pwrap'),
+  return {st,zoom:g('.zoom'),beat:g('.beat'),cam:g('.cam'),glow:g('.glow'),panel:g('.panel'),band:g('.band'),head:g('.head'),bsub:g('.bsub'),pwrap:g('.pwrap'),
     namebox:g('.namebox'),num:g('.num'),flood:g('.flood'),flood2:g('.flood2'),ftext:g('.ftext'),confetti:g('.confetti'),
     stripes:[...st.querySelectorAll('.stripes div')],letters:[...st.querySelectorAll('.head .ch')],fletters:[...st.querySelectorAll('.ftext .ch')],
     sps:[...st.querySelectorAll('.sp')],
@@ -166,20 +168,35 @@ function jubel(E,t){
   E.letters.forEach((l,i)=>A(l,[{transform:'none',easing:U},{transform:'translateY(-22px) rotate(-4deg)',offset:.45,easing:D},{transform:'none'}],440,t+120+i*45,{fill:'none',e:'linear'}));
   A(E.num,[{transform:'none',easing:U},{transform:'scale(1.03) rotate(-1deg)',offset:.4,easing:D},{transform:'none'}],420,t+420,{fill:'none',e:'linear'});
 }
-function stripes(E,t){
-  E.stripes.forEach((s,i)=>A(s,[{opacity:1,transform:B('translateX(-1320px)')},{opacity:1,transform:B('translateX(1320px)')}],760,t+i*90,{fill:'none',e:'cubic-bezier(.6,.05,.35,1)'}));
+function stripes(E,t,times=1,every=1500){
+  for(let r=0;r<times;r++)
+    E.stripes.forEach((s,i)=>A(s,[{opacity:1,transform:B('translateX(-1320px)')},{opacity:1,transform:B('translateX(1320px)')}],760,t+r*every+i*90,{fill:'none',e:'cubic-bezier(.6,.05,.35,1)'}));
 }
+// Mehrere Schübe hängen sich aneinander, statt sich zu überschreiben: ein Clip darf
+// <confetti> mehrmals nennen, und jeder Schub bekommt seine eigenen Schnipsel.
 function confetti(E,t,cols,seed=17){
-  const R=rng(seed); let h='';
+  const R=rng(seed), from=E.confetti.children.length; let h='';
   for(let i=0;i<110;i++) h+=`<i style="left:0;top:0;width:${16+R()*14|0}px;height:${8+R()*7|0}px;background:${cols[i%cols.length]}"></i>`;
-  E.confetti.innerHTML=h;
-  [...E.confetti.children].forEach((c,i)=>{
+  E.confetti.insertAdjacentHTML('beforeend',h);
+  [...E.confetti.children].slice(from).forEach((c,i)=>{
     const x0=R()*1080-30, y0=-20-R()*160, sway=(R()-.5)*120, r0=R()*360, rs=(R()<.5?-1:1)*(300+R()*500);
     const d=1700+R()*1000, kf=[];
     for(let k=0;k<=6;k++){const f=k/6;
       kf.push({offset:f,transform:`translate(${(x0+Math.sin(f*Math.PI*2+i)*sway).toFixed(1)}px,${(y0+(640-y0)*f).toFixed(1)}px) rotate(${(r0+rs*f).toFixed(0)}deg) scaleX(${k%2?-.4:1})`});}
     A(c,kf,d,t+R()*450,{e:'cubic-bezier(.3,.25,.7,1)'});
   });
+}
+// Die langsame Annäherung, die einem Clip Dauer gibt. Sie setzt sich auf das volle
+// Bild statt sich hineinzuschieben, denn das Endbild bleibt sekundenlang stehen und
+// darf nichts anschneiden. Sie läuft auf .zoom und nicht auf .cam, damit die kurzen
+// Rucke von kick() sie nicht überschreiben.
+function push(E,t,d,from=1.035){
+  A(E.zoom,[{transform:`scale(${from})`},{transform:'scale(1)'}],d,t,{e:'cubic-bezier(.22,.7,.3,1)'});
+}
+// Der Herzschlag von unten: zwei Schläge pro Takt, wie der Lärm in der Halle.
+function pulse(E,t,times=3,every=1200){
+  for(let i=0;i<times;i++)
+    A(E.beat,[{opacity:0},{opacity:.7,offset:.1},{opacity:.16,offset:.26},{opacity:.5,offset:.4},{opacity:0}],every,t+i*every,{fill:'none',e:'ease-out'});
 }
 function calmHome(E,o={}){
   const skip=o.skip||{};
@@ -254,21 +271,20 @@ const TABS=[
  {id:'six',name:'Starting Six',secs:['six-heim','six-gast']},
  {id:'bp',name:'Best Player',secs:['bp-heim','bp-gast']},
 ];
-const RUNS=new WeakMap();
 function stop(st){
-  const r=RUNS.get(st); if(r){clearTimeout(r.to);clearInterval(r.iv);r.seq=null;}
   st.getAnimations({subtree:true}).forEach(a=>a.cancel());
   st.querySelectorAll('.confetti,.paper,.fx,.fxb').forEach(x=>x.innerHTML='');
 }
+// Der Jubel wiederholt sich als geplante Bewegung und nicht als Timer, weil der
+// Agent die Zeit anhält und jedes Einzelbild einzeln vorspult: ein Timer liefe
+// beim Rendern nie, und der Clip stünde nach dem ersten Wackler still.
 function play(st,k,freezeAt){
   stop(st);
-  const E=els(st), res=V[k](E)||{}, run={};
+  const E=els(st), res=V[k](E)||{};
   if(res.j!=null){
-    jubel(E,res.j);
-    if(res.rep&&JUBEL&&freezeAt==null)
-      run.to=setTimeout(()=>{ jubel(E,0); run.iv=setInterval(()=>jubel(E,0),JUBEL_EVERY*SPEED); },(res.j+JUBEL_EVERY)*SPEED);
+    const times=res.rep?Math.max(1,res.times||3):1, every=res.every||JUBEL_EVERY;
+    for(let i=0;i<times;i++) jubel(E,res.j+i*every);
   }
-  RUNS.set(st,run);
   if(freezeAt!=null) st.getAnimations({subtree:true}).forEach(a=>{a.currentTime=freezeAt;a.pause();});
 }
 section({id:'strafe-heim',side:'home',title:'Strafe Red Ants',mood:'nicht gut',mc:'bad',

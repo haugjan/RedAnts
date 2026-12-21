@@ -61,6 +61,18 @@ body.solo > :not(#solo) { display: none !important; }
 .stage * { position: absolute; }
 .stage svg { overflow: visible; }
 
+/* Die ganze Bühne in einer Hülle, die sich langsam heranschiebt (push). Sie liegt
+   über .cam, damit der kurze Ruck von kick() die Annäherung nicht überschreibt. */
+.stage .zoom { inset: 0; transform-origin: 50% 62%; }
+
+/* Der Herzschlag von unten: der Lärm in der Halle als roter Schub (pulse). */
+.stage .beat {
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, #D7262F99 0%, #D7262F4d 32%, #D7262F00 72%);
+}
+
 /* Zwei Ebenen für Effekte: .fx liegt über allem, .fxb hinter dem Gast-Panel. */
 .stage .fx, .stage .fxb { inset: 0; pointer-events: none; overflow: hidden; }
 .stage .fx *, .stage .fxb * { position: absolute; }

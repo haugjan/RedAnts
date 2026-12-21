@@ -36,9 +36,17 @@
    wie überall hier, Millisekunden ab Start des Clips:
    <wave>          die rote Welle, die den Titel ins Bild trägt; double und
                    stomp sind die beiden Spielarten aus dem Katalog
-   <stripes>       drei Fahnenstreifen fahren durchs Bild, at = wann
-   <confetti>      at = wann es zu regnen beginnt
-   <jubel>         at = ab wann die Spielerin mitwackelt, repeat = wiederkehrend
+   <stripes>       drei Fahnenstreifen fahren durchs Bild, at = wann,
+                   times = wie oft, every = Abstand
+   <confetti>      at = wann es zu regnen beginnt, seed = andere Schnipsel.
+                   Mehrere <confetti> hintereinander geben mehrere Schübe.
+   <push>          die Kamera setzt sich langsam auf das volle Bild: at, dur,
+                   from (Anfangsmass, Standard 1.035). Das ist es, was einem Clip
+                   Dauer gibt, ohne das stehende Endbild anzuschneiden.
+   <pulse>         roter Schub von unten wie der Lärm in der Halle: at,
+                   times = wie viele Schläge, every = Abstand
+   <jubel>         at = ab wann die Spielerin mitwackelt, repeat = wiederkehrend,
+                   times = wie oft, every = Abstand
    <reveal>        as = Name eines Bausteins aus engine.js (tafel, calmHome,
                    six_home, …), eines Katalog-Eintrags "V.xyz" oder einer
                    Funktion, die der Clip selbst in einem eigenen <script>
@@ -126,12 +134,19 @@
   };
 
   // Alle Kinder einmal durchgehen: Elemente auf der einen Seite, Effekte auf der anderen.
+  // Konfetti und Streifen dürfen mehrmals dastehen, jedes mit seiner eigenen Zeit.
+  const EFFECTS = ['reveal', 'confetti', 'jubel', 'wave', 'stripes', 'push', 'pulse'];
+  const MANY = ['confetti', 'stripes'];
   const listed = [];
   const effects = {};
   let bannerEl = null;
   for (const child of root.children) {
     const tag = child.tagName.toLowerCase();
-    if (tag === 'reveal' || tag === 'confetti' || tag === 'jubel' || tag === 'wave' || tag === 'stripes') { effects[tag] = child; continue; }
+    if (EFFECTS.includes(tag)) {
+      if (MANY.includes(tag)) (effects[tag] ||= []).push(child);
+      else effects[tag] = child;
+      continue;
+    }
     if (!PICK[tag]) { console.error('Kein Element namens', tag, 'auf der Seite', side); continue; }
     if (tag === 'banner') bannerEl = child;
     listed.push({ tag, el: child });
@@ -168,9 +183,13 @@
   }
 
   const ms = (el, name) => Number(el.getAttribute(name) || 0);
+  const count = (el, name, fallback) => el.hasAttribute(name) ? Number(el.getAttribute(name)) : fallback;
 
   function fn(E) {
     let S = 0;
+    // Die Annäherung zuerst: eine spätere Bewegung auf derselben Eigenschaft gewinnt,
+    // und die Rucke der Welle sollen über ihr liegen, nicht unter ihr.
+    if (effects.push) push(E, ms(effects.push, 'at'), count(effects.push, 'dur', 6000), count(effects.push, 'from', 1.035));
     if (effects.wave) S = wave(E, { skip, double: effects.wave.hasAttribute('double'), stomp: effects.wave.hasAttribute('stomp') });
     if (effects.reveal) {
       const node = effects.reveal;
@@ -185,9 +204,15 @@
       }
     }
     enter(E);
-    if (effects.stripes) stripes(E, ms(effects.stripes, 'at'));
-    if (effects.confetti) confetti(E, ms(effects.confetti, 'at'), CONFETTI);
-    if (effects.jubel) return { j: ms(effects.jubel, 'at'), rep: effects.jubel.hasAttribute('repeat') };
+    for (const node of effects.stripes || []) stripes(E, ms(node, 'at'), count(node, 'times', 1), count(node, 'every', 1500));
+    (effects.confetti || []).forEach((node, i) => confetti(E, ms(node, 'at'), CONFETTI, count(node, 'seed', 17 + i * 24)));
+    if (effects.pulse) pulse(E, ms(effects.pulse, 'at'), count(effects.pulse, 'times', 3), count(effects.pulse, 'every', 1200));
+    if (effects.jubel) return {
+      j: ms(effects.jubel, 'at'),
+      rep: effects.jubel.hasAttribute('repeat'),
+      times: count(effects.jubel, 'times', 0),
+      every: count(effects.jubel, 'every', 0),
+    };
     return S;
   }
 
