@@ -36,22 +36,26 @@ Was eine Halle trägt, ist keine Gestaltung im Sitzen, sondern **Takt**. Der Reg
 | Regel | Was sie heisst |
 |---|---|
 | **Kein Einlaufen** | Nichts schiebt sich herein, nichts wischt, nichts gleitet. Ein Bild ist da oder es ist nicht da. |
-| **Schlag** | Was erscheint, schlägt ein: von 1.14 auf 1.00 in 170 ms, hart heraus. Das ist der Unterschied zwischen einem Treffer und einem Bummler. |
+| **Auftauchen** | Was erscheint, kommt von klein auf gross und schiesst ein Stück über sein Mass hinaus. Von gross auf klein sieht aus, als ob etwas zurückweicht; von klein auf gross sieht aus, als ob etwas kommt. |
 | **Puls** | Und es bleibt nicht stehen. Auf jedem Takt zieht es wieder an. |
 | **Blitz** | Auf jedem Schnitt ein weisser Blitz über zwei Einzelbilder. Er macht aus einem Wechsel einen Knall. |
-| **Eine Sache** | Pro Bild steht eine Sache: das Wort oder das Zeichen. Eine Vereinszeile dazu wird auf dieser Fläche zu klein und nimmt dem Wort die Wucht. |
+| **Eine Sache** | Pro Bild steht eine Sache: das Wort oder das Zeichen. |
 
-Der Takt ist **460 ms**. Jeder Schnitt und jeder Puls sitzt darauf, auf der Wand wie auf der Bande. Alle Clips sind deshalb exakt 7,09 Sekunden lang, also sechzehn Takte.
+Der Takt ist **460 ms**. Jeder Schnitt und jeder Puls sitzt darauf, auf der Wand wie auf der Bande.
 
-Das Vereinszeichen steht auf **Weiss**, nie auf dem Rot. Es ist für Weiss gezeichnet, und auf dem tiefen Rot kämpft es gegen den Grund. Weil Wand und beide Banden gleichzeitig umschlagen, wird in diesem Moment die ganze Halle weiss.
+Das Vereinszeichen steht auf **Weiss**, nie auf dem Rot. Es ist für Weiss gezeichnet. Weil Wand und beide Banden gleichzeitig umschlagen, wird in diesem Moment die ganze Halle weiss.
+
+Eine Falle beim Auftauchen, zweimal hineingetappt: die Beschleunigung muss **an jedem Punkt einzeln** sitzen. Liegt sie über der ganzen Bewegung, verschiebt sie die Zwischenpunkte, und das Wachsen ist nach zwei Einzelbildern vorbei statt nach zehn. Es sieht dann aus wie ein Plopp, nicht wie ein Auftritt. Nachgemessen am gerenderten Bild, nicht nach Augenmass.
 
 ## Die drei Spielarten
 
-| | Wand | Bande | Takt |
+Alle drei haben denselben Aufbau: vier Takte das Wort, vier Takte das Zeichen, viermal. Unterschiedlich ist nur, wie weit her ein Bild kommt und ob es danach weiterwächst.
+
+| | Wand | Bande | Auftritt |
 |---|---|---|---|
-| **1 Schlag** | `tor-schlag.html` | `tor-schlag-bande.html` | Alle vier Takte ein Schnitt: Wort, Zeichen, Wort, Zeichen. Der Grundtakt. |
-| **2 Stakkato** | `tor-stakkato.html` | `tor-stakkato-bande.html` | Alle zwei Takte ein Schnitt, acht Bilder. Das Wort wechselt dabei seine Grösse. Das schnellste. |
-| **3 Negativ** | `tor-negativ.html` | `tor-negativ-bande.html` | Auf jedem einzelnen Takt kippt das ganze Bild: beige auf Rot, dunkel auf Weiss. Zwölf Umschläge, dann das Zeichen. |
+| **1 Schlag** | `tor-schlag.html` | `tor-schlag-bande.html` | Von 0.58 auf 1.05 und zurück auf 1.00, über 460 ms. Der Grundtakt. |
+| **2 Sog** | `tor-sog.html` | `tor-sog-bande.html` | Von 0.22, also von weit her, und mit einem deutlicheren Schuss auf 1.12. |
+| **3 Zug** | `tor-zug.html` | `tor-zug-bande.html` | Wie Schlag, dazu wächst jedes Bild über die ganze Szene langsam auf 1.10 weiter. Der Schub liegt auf einer eigenen Hülle, sonst würde er den Puls überschreiben. |
 
 ## Eine Datei zum Öffnen
 

@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Torjubel 1 «Schlag»: der Grundtakt. Alle vier Takte ein Schnitt, dazwischen zieht das Bild auf jedem Takt an.
+<!-- Torjubel 1 «Schlag»: der Grundtakt. Auftauchen von 0.58, kurzer Schuss auf 1.05, dann Puls.
      Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
      Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
 <title>Tor 1 · Schlag</title>
-<meta name="description" content="Vier Takte Wort, vier Takte Zeichen. Harte Schnitte mit Blitz, alles pulsiert mit.">
+<meta name="description" content="Jedes Bild taucht von klein auf, schiesst kurz darueber hinaus und zieht dann auf jedem Takt wieder an.">
 <meta name="side" content="home">
 <meta name="band" content="tor-schlag-bande">
 <link rel="stylesheet" href="fonts.css">
@@ -20,9 +20,11 @@
 <script src="runtime.js"></script>
 <script src="jubel.js"></script>
 <script>
-const WORT = 'Tooor';
+const WORT = 'Tooor!';
 
-function schlagClip(E) {
+// Vier Takte das Wort, vier Takte das Zeichen, viermal. Jedes Bild taucht auf,
+// zieht auf jedem Takt wieder an, und jeder Schnitt traegt einen Blitz.
+function jubel(E, auftritt) {
   const deck = schnitt(bild(E.fx, {}), 0);
   const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
   const ende = TAKT * 16;
@@ -30,13 +32,21 @@ function schlagClip(E) {
   schnitte.forEach((at, i) => {
     const bis = i < 3 ? schnitte[i + 1] : null;
     const halt = bis == null ? ende : bis;
-    const s = schnitt(bild(deck, { background: i % 2 ? '#FFFFFF' : 'var(--wall)' }), at, bis);
-    const inhalt = i % 2
+    const zeichen = i % 2 === 1;
+    const s = schnitt(bild(deck, { background: zeichen ? '#FFFFFF' : 'var(--wall)' }), at, bis);
+    const inhalt = zeichen
       ? marke(s, TEAM.logo, { hoch: 442 })
-      : wort(s, WORT, { size: i ? 330 : 300 });
-    if (inhalt) { schlag(inhalt, at, { von: 1.2 }); puls(inhalt, at + TAKT, halt); }
-    kick(E, at + 20, i % 2 ? .5 : .9);
+      : wort(s, WORT, { size: i ? 320 : 290 });
+    if (inhalt) auftritt(inhalt, at, halt, zeichen);
+    kick(E, at + 20, zeichen ? .5 : .9);
     blitz(deck, at);
+  });
+}
+
+function schlagClip(E) {
+  jubel(E, (el, at, halt) => {
+    auf(el, at, { von: .58, ueber: 1.05, dur: 460 });
+    puls(el, at + TAKT, halt);
   });
 }
 </script>

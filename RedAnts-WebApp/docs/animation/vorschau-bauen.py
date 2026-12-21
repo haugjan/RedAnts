@@ -20,9 +20,9 @@ ZIEL = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, "RedAnts-Torjube
 BILDER = os.path.join(HIER, "beispiel")
 
 PAARE = [
-    ("tor-schlag", "Schlag", "Vier Takte Wort, vier Takte Zeichen. Harte Schnitte mit Blitz, alles pulsiert mit."),
-    ("tor-stakkato", "Stakkato", "Doppeltes Tempo: acht Schnitte, das Wort wechselt dabei seine Grösse."),
-    ("tor-negativ", "Negativ", "Das Wort kippt auf jedem Takt zwischen beige auf Rot und dunkel auf Weiss."),
+    ("tor-schlag", "Schlag", "Jedes Bild taucht von klein auf, schiesst kurz darüber hinaus und zieht dann auf jedem Takt wieder an."),
+    ("tor-sog", "Sog", "Derselbe Takt, aber jedes Bild kommt von weit her und schiesst deutlich weiter hinaus."),
+    ("tor-zug", "Zug", "Wie Schlag, aber jedes Bild wächst danach über die ganze Szene langsam weiter."),
 ]
 
 

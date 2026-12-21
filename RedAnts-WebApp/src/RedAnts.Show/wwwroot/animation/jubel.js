@@ -7,9 +7,10 @@
    KEIN EINLAUFEN   Nichts schiebt sich herein, nichts wischt, nichts gleitet.
                     Ein Bild ist da oder es ist nicht da. Was hereinfährt, sieht
                     aus wie eine Folienüberblendung und wirkt auch so.
-   SCHLAG           Was erscheint, schlägt ein: von 1.14 auf 1.00 in 170 ms,
-                    hart heraus. Das ist der Unterschied zwischen einem Treffer
-                    und einem Bummler.
+   AUFTAUCHEN       Was erscheint, kommt von klein auf gross und schiesst dabei
+                    ein Stück über sein Mass hinaus. Von gross auf klein sieht
+                    aus, als ob etwas zurückweicht; von klein auf gross sieht
+                    aus, als ob etwas kommt.
    PULS             Und es bleibt nicht stehen. Auf jedem Takt zieht es wieder
                     an. Eine Halle lebt vom Takt, nicht von Ruhe im Bild.
    BLITZ            Auf jedem Schnitt ein weisser Blitz über zwei Einzelbilder.
@@ -28,7 +29,8 @@
    bild(p, css)          eine Ebene über der Bühne, unsichtbar
    schnitt(el, von, bis) hart an, hart aus. Kein Übergang.
    blitz(p, at)          weisser Blitz über zwei Einzelbilder
-   schlag(el, at)        einmal einschlagen
+   auf(el, at, o)        auftauchen: von klein auf Mass, mit Schuss
+   sog(el, von, bis, o)  weiterwachsen ueber die ganze Szene
    puls(el, von, bis)    auf jedem Takt wieder anziehen
    wort(p, text, o)      die grosse Zeile, sofort da
    marke(p, src, o)      das Vereinszeichen, sofort da
@@ -60,13 +62,30 @@ function blitz(parent, at, staerke) {
   return el;
 }
 
-// Einmal einschlagen: von gross auf Mass, hart heraus.
-function schlag(el, at, o) {
+// Auftauchen: von klein auf Mass, mit einem Schuss darüber hinaus. Von gross
+// auf klein zu kommen sieht aus, als ob etwas zurückweicht; von klein auf gross
+// sieht aus, als ob etwas kommt. Das ist der ganze Unterschied.
+function auf(el, at, o) {
+  o = o || {};
+  A(el, [{ opacity: 0 }, { opacity: 1 }], o.blende == null ? 260 : o.blende, at, { e: 'linear', fill: 'both' });
+  // Die Beschleunigung sitzt an jedem Punkt einzeln und nicht ueber der ganzen
+  // Bewegung: eine Beschleunigung ueber alles verschiebt die Zwischenpunkte, und
+  // dann ist das Wachsen nach zwei Einzelbildern vorbei statt nach acht.
+  return A(el, [
+    { transform: 'scale(' + (o.von || .58) + ')', easing: 'cubic-bezier(.24,.58,.34,1)' },
+    { transform: 'scale(' + (o.ueber || 1.05) + ')', offset: .7, easing: 'cubic-bezier(.4,0,.5,1)' },
+    { transform: 'scale(1)' },
+  ], o.dur || 460, at, { e: 'linear', fill: 'both' });
+}
+
+// Ein Schub, der über die ganze Szene weiterwächst. Er liegt auf einer eigenen
+// Hülle, damit der Puls daneben auf seinem Mass bleibt.
+function sog(el, von, bis, o) {
   o = o || {};
   return A(el, [
-    { transform: 'scale(' + (o.von || 1.14) + ')' },
     { transform: 'scale(1)' },
-  ], o.dur || 170, at, { e: HART, fill: 'none' });
+    { transform: 'scale(' + (o.bis || 1.08) + ')' },
+  ], bis - von, von, { e: 'linear', fill: 'both' });
 }
 
 // Auf jedem Takt wieder anziehen. Mit fill none sitzt das Element zwischen den

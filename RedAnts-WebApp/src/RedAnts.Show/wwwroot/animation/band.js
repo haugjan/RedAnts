@@ -24,7 +24,8 @@
      bild(S, css)             eine Ebene ueber dem Streifen, unsichtbar
      schnitt(el, von, bis)    hart an, hart aus
      blitz(S, p, at)          weisser Blitz ueber zwei Einzelbilder
-     schlag(el, at)           einmal einschlagen
+     auf(el, at, o)           auftauchen: von klein auf Mass
+     sog(el, von, bis, o)     weiterwachsen ueber die ganze Szene
      puls(el, von, bis)       auf jedem Takt wieder anziehen
      kette(S, p, text, o)     das Wort als Kette ueber den Streifen
      marken(S, p, src, o)     eine Reihe des Vereinszeichens
@@ -87,17 +88,36 @@ function blitz(S, parent, at, staerke) {
   return el;
 }
 
-function schlag(el, at, o) {
+// Auftauchen: von klein auf Mass, mit einem Schuss darueber hinaus. Die Kette
+// und die Zeichenreihe sind ueber translateY zentriert, darum traegt jedes
+// Keyframe diese Verschiebung mit; ein blosses scale() wuerde sie loeschen.
+function auf(el, at, o) {
   o = o || {};
-  return A(el, [{ transform: 'scale(' + (o.von || 1.14) + ')' }, { transform: 'scale(1)' }],
-    o.dur || 170, at, { e: HART, fill: 'none' });
+  const t = o.mit == null ? 'translateY(-50%) ' : o.mit;
+  A(el, [{ opacity: 0 }, { opacity: 1 }], o.blende == null ? 260 : o.blende, at, { e: 'linear', fill: 'both' });
+  // Die Beschleunigung sitzt an jedem Punkt einzeln und nicht ueber der ganzen
+  // Bewegung: eine Beschleunigung ueber alles verschiebt die Zwischenpunkte, und
+  // dann ist das Wachsen nach zwei Einzelbildern vorbei statt nach zehn.
+  return A(el, [
+    { transform: t + 'scale(' + (o.von || .58) + ')', easing: 'cubic-bezier(.24,.58,.34,1)' },
+    { transform: t + 'scale(' + (o.ueber || 1.05) + ')', offset: .7, easing: 'cubic-bezier(.4,0,.5,1)' },
+    { transform: t + 'scale(1)' },
+  ], o.dur || 460, at, { e: 'linear', fill: 'both' });
+}
+
+function sog(el, von, bis, o) {
+  o = o || {};
+  const t = (o && o.mit) == null ? 'translateY(-50%) ' : o.mit;
+  return A(el, [{ transform: t + 'scale(1)' }, { transform: t + 'scale(' + (o.bis || 1.08) + ')' }],
+    bis - von, von, { e: 'linear', fill: 'both' });
 }
 
 function puls(el, von, bis, o) {
   o = o || {};
   const takt = o.takt || TAKT, hub = o.hub || 1.07;
+  const m = o.mit == null ? 'translateY(-50%) ' : o.mit;
   for (let t = von; t < bis; t += takt)
-    A(el, [{ transform: 'scale(' + hub + ')' }, { transform: 'scale(1)' }],
+    A(el, [{ transform: m + 'scale(' + hub + ')' }, { transform: m + 'scale(1)' }],
       o.dur || 190, t, { e: HART, fill: 'none' });
   return el;
 }

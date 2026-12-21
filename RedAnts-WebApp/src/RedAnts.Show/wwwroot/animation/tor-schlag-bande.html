@@ -6,7 +6,7 @@
      Gehoert zur Wandvorlage tor-schlag.html. Gestaltet wird eine Bandenseite; links und
      rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
 <title>Tor 1 · Schlag (Bande)</title>
-<meta name="description" content="Dieselben Schnitte, derselbe Takt. Wird die Wand weiss, wird die ganze Halle weiss.">
+<meta name="description" content="Dieselben Schnitte, derselbe Auftritt. Wird die Wand weiss, wird die ganze Halle weiss.">
 <meta name="surface" content="bande">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="band.css">
@@ -15,7 +15,7 @@
 <script src="band.js"></script>
 <script>
 band({
-  word: 'Tooor',
+  word: 'Tooor!',
   fn(S, job) {
     const deck = schnitt(bild(S, {}), 0);
     const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
@@ -24,14 +24,14 @@ band({
     schnitte.forEach((at, i) => {
       const bis = i < 3 ? schnitte[i + 1] : null;
       const halt = bis == null ? ende : bis;
-      const s = schnitt(bild(S, { background: i % 2 ? '#FFFFFF' : 'var(--strip)' }), at, bis);
-      const inhalt = i % 2 ? marken(S, s, job.logo, { hoch: 166 }) : kette(S, s, S.word, { size: 120 });
+      const zeichen = i % 2 === 1;
+      const s = schnitt(bild(S, { background: zeichen ? '#FFFFFF' : 'var(--strip)' }), at, bis);
+      const inhalt = zeichen
+        ? marken(S, s, job.logo, { hoch: 166 })
+        : kette(S, s, S.word, { size: i ? 124 : 116 });
       if (inhalt) {
-        A(inhalt, [{ transform: 'translateY(-50%) scale(1.2)' }, { transform: 'translateY(-50%) scale(1)' }],
-          170, at, { e: HART, fill: 'none' });
-        for (let t = at + TAKT; t < halt; t += TAKT)
-          A(inhalt, [{ transform: 'translateY(-50%) scale(1.07)' }, { transform: 'translateY(-50%) scale(1)' }],
-            190, t, { e: HART, fill: 'none' });
+        auf(inhalt, at, { von: .58, ueber: 1.05, dur: 460 });
+        puls(inhalt, at + TAKT, halt);
       }
       blitz(S, deck, at);
     });

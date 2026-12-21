@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Bande zu «Zug»: derselbe Schub, derselbe Puls.
+     Gehoert zur Wandvorlage tor-zug.html. Gestaltet wird eine Bandenseite; links und
+     rechts der Wand haengt dieselbe Bande und zeigt dasselbe. Bausteine: band.js. -->
+<title>Tor 3 · Zug (Bande)</title>
+<meta name="description" content="Dieselbe Bewegung, dieselben Takte.">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="band.css">
+</head>
+<body>
+<script src="band.js"></script>
+<script>
+band({
+  word: 'Tooor!',
+  fn(S, job) {
+    const deck = schnitt(bild(S, {}), 0);
+    const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
+    const ende = TAKT * 16;
+
+    schnitte.forEach((at, i) => {
+      const bis = i < 3 ? schnitte[i + 1] : null;
+      const halt = bis == null ? ende : bis;
+      const zeichen = i % 2 === 1;
+      const s = schnitt(bild(S, { background: zeichen ? '#FFFFFF' : 'var(--strip)' }), at, bis);
+      const inhalt = zeichen
+        ? marken(S, s, job.logo, { hoch: 166 })
+        : kette(S, s, S.word, { size: i ? 124 : 116 });
+      if (inhalt) {
+        sog(inhalt.parentElement, at, halt, { bis: 1.1, mit: '' });
+        auf(inhalt, at, { von: .62, ueber: 1.04, dur: 520 });
+        puls(inhalt, at + TAKT, halt, { hub: 1.06 });
+      }
+      blitz(S, deck, at);
+    });
+  },
+});
+</script>
+</body>
+</html>

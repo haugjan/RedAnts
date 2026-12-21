@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Torjubel 2 «Sog»: derselbe Takt, aber der Auftritt kommt von 0.22 statt 0.58 und schiesst weiter hinaus.
+     Titel, Beschreibung und Seite liest das Backoffice fuer Liste und Vorschau.
+     Elemente, Bewegungen und Zeiten erklaert elements.js, die Bausteine jubel.js. -->
+<title>Tor 2 · Sog</title>
+<meta name="description" content="Jedes Bild kommt von weit her und schiesst deutlich ueber sein Mass hinaus.">
+<meta name="side" content="home">
+<meta name="band" content="tor-sog-bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="animation.css">
+</head>
+<body>
+<animation side="home">
+  <reveal as="sogClip"></reveal>
+</animation>
+<script src="engine.js"></script>
+<script src="runtime.js"></script>
+<script src="jubel.js"></script>
+<script>
+const WORT = 'Tooor!';
+
+// Vier Takte das Wort, vier Takte das Zeichen, viermal. Jedes Bild taucht auf,
+// zieht auf jedem Takt wieder an, und jeder Schnitt traegt einen Blitz.
+function jubel(E, auftritt) {
+  const deck = schnitt(bild(E.fx, {}), 0);
+  const schnitte = [0, TAKT * 4, TAKT * 8, TAKT * 12];
+  const ende = TAKT * 16;
+
+  schnitte.forEach((at, i) => {
+    const bis = i < 3 ? schnitte[i + 1] : null;
+    const halt = bis == null ? ende : bis;
+    const zeichen = i % 2 === 1;
+    const s = schnitt(bild(deck, { background: zeichen ? '#FFFFFF' : 'var(--wall)' }), at, bis);
+    const inhalt = zeichen
+      ? marke(s, TEAM.logo, { hoch: 442 })
+      : wort(s, WORT, { size: i ? 320 : 290 });
+    if (inhalt) auftritt(inhalt, at, halt, zeichen);
+    kick(E, at + 20, zeichen ? .5 : .9);
+    blitz(deck, at);
+  });
+}
+
+function sogClip(E) {
+  jubel(E, (el, at, halt) => {
+    auf(el, at, { von: .22, ueber: 1.12, dur: 400, blende: 160 });
+    puls(el, at + TAKT, halt, { hub: 1.09 });
+  });
+}
+</script>
+<script src="elements.js"></script>
+</body>
+</html>
