@@ -180,6 +180,10 @@ public sealed class MicrosoftEntraAuthProviderManifestReader : IPackageManifestR
                             look = "primary",
                             color = "default"
                         },
+                        behavior = new
+                        {
+                            autoRedirect = true
+                        },
                         linking = new
                         {
                             allowManualLinking = false
