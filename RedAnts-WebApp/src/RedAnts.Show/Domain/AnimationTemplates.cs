@@ -11,10 +11,11 @@ public static partial class AnimationTemplateNames
     public const string Runtime = "clip.js";
     public const string Bausteine = "zeichnen.js";
     public const string Bilder = "bilder.js";
+    public const string Pfeife = "pfeife.js";
     public const string Styles = "clip.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> Shared = [Runtime, Bausteine, Bilder, Styles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Runtime, Bausteine, Bilder, Pfeife, Styles, Fonts];
 
     public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
 
@@ -31,6 +32,7 @@ public static partial class AnimationTemplateNames
         Runtime => "Job laden, Schrift und Bilder holen, Bühne bauen, Zeit melden. Oben drin steht, was eine Animation bekommt und was sie erfüllen muss.",
         Bausteine => "Farben, Zeitkurven und die wiederkehrenden Bilder: Blitz, Kameraruck, Wort, Spielerinnen-Karte, Bandenticker, dazu die gerechnete Hohlkugel.",
         Bilder => "Die fünf Bilder, die sich mehrere Animationen teilen: Jubel, Ruf, Feier, Strafe, Sachlich, dazu die Bandenkachel.",
+        Pfeife => "Die gezeichnete Trillerpfeife der Strafen-Ankündigung: Vektoren, keine Bilddatei, darum auf jeder Fläche scharf.",
         Styles => "Die Bühne: schwarzer Grund und die Masse. Das Aussehen einer Animation steht in ihrer eigenen Datei, nicht hier.",
         Fonts => "Die Schriftschnitte von Poppins; die Schriftdateien selbst liegen beim Agenten.",
         _ => "",
