@@ -173,6 +173,7 @@ public static class TabBoardPhases
             new TabLayout(TabBoardStart.XlDeck, BoardTabs.Before, before),
             new TabLayout(TabBoardStart.XlDeck, BoardTabs.During, during),
             new TabLayout(TabBoardStart.XlDeck, BoardTabs.Break, pause),
+            new TabLayout(TabBoardStart.XlDeck, BoardTabs.SecondBreak, pause),
             new TabLayout(TabBoardStart.XlDeck, BoardTabs.After, after),
         ];
     }

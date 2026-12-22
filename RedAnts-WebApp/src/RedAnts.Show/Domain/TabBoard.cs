@@ -6,6 +6,7 @@ public static class BoardTabs
     public const string Before = "vor-spiel";
     public const string During = "spiel";
     public const string Break = "pause";
+    public const string SecondBreak = "pause-2";
     public const string After = "nach-spiel";
     public const string Other = "sonstiges";
 
@@ -13,7 +14,8 @@ public static class BoardTabs
     [
         (Before, "Vor dem Spiel"),
         (During, "Während dem Spiel"),
-        (Break, "Pause"),
+        (Break, "1. Pause"),
+        (SecondBreak, "2. Pause"),
         (After, "Nach dem Spiel"),
         (Other, "Sonstiges"),
     ];

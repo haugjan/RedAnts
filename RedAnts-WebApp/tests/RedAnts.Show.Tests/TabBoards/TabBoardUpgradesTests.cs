@@ -179,6 +179,37 @@ public class TabBoardUpgradesTests
         Assert.Equal(TabBoardUpgrades.NoiseMedium, LedMediaLibrary.Empty.NewId("Make Some Noise"));
 
     [Fact]
+    public void The_second_break_starts_with_the_keys_of_the_first_one()
+    {
+        var start = Start();
+        var xl = start.Deck(TabBoardStart.XlDeck)!;
+        var any = start.Buttons[0].Id;
+        var first = new TabLayout(xl.Id, BoardTabs.Break, new BoardLayout(Keys: [new Placement(3, any)]));
+        var before = start with { Layouts = [.. start.Layouts.Where(l => l.Tab != BoardTabs.SecondBreak), first] };
+
+        var board = TabBoardUpgrades.SecondBreak(before).Validated();
+
+        Assert.Equal(
+            board.LayoutFor(xl.Id, BoardTabs.Break).Placements,
+            board.LayoutFor(xl.Id, BoardTabs.SecondBreak).Placements);
+    }
+
+    [Fact]
+    public void A_second_break_that_is_already_set_up_stays_as_it_is()
+    {
+        var start = Start();
+        var xl = start.Deck(TabBoardStart.XlDeck)!;
+        var any = start.Buttons[0].Id;
+        var mine = new TabLayout(xl.Id, BoardTabs.SecondBreak, new BoardLayout(Keys: [new Placement(7, any)]));
+        var before = start with { Layouts = [.. start.Layouts.Where(l => l.Tab != BoardTabs.SecondBreak), mine] };
+
+        var board = TabBoardUpgrades.SecondBreak(before);
+
+        Assert.Equal([new Placement(7, any)], board.LayoutFor(xl.Id, BoardTabs.SecondBreak).Placements);
+        Assert.Single(board.Layouts, l => l.DeckId == xl.Id && l.Tab == BoardTabs.SecondBreak);
+    }
+
+    [Fact]
     public void Resetting_the_led_needs_the_led_wall_and_resetting_vmix_the_livestream()
     {
         Assert.Equal([BoardFunctions.LedId], BoardFunctions.Uses(new ButtonAction(KeyKinds.Special, Special: SpecialKey.LedReset)));

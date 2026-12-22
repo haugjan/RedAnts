@@ -20,6 +20,7 @@ public static class TabBoardUpgrades
         new("squad-away", "Show:TabBoard:Upgrade:SquadAway", "Button für die Kadervorstellung der Gäste steht bereit", (board, _) => LedPlayerButtons(board)),
         new("noise-medium", "Show:TabBoard:Upgrade:MakeSomeNoiseMedium", "Make Some Noise zeigt das LED-Medium gleichen Namens", (board, _) => NoiseAsMedium(board)),
         new("sound-deck", "Show:TabBoard:Upgrade:SoundDeck", "das Deck «Streamdeck XL nur Sound» steht bereit", (board, _) => SoundDeck(board)),
+        new("second-break", "Show:TabBoard:Upgrade:SecondBreak", "die Pause ist in «1. Pause» und «2. Pause» geteilt", (board, _) => SecondBreak(board)),
     ];
 
     public static int Latest => All.Count;
@@ -79,6 +80,19 @@ public static class TabBoardUpgrades
             .Select(l => new TabLayout(deck.Id, l.Tab, l.Layout!))
             .ToList();
         return board with { Decks = [.. board.Decks, deck], Layouts = [.. board.Layouts, .. layouts] };
+    }
+
+    public static TabBoard SecondBreak(TabBoard board)
+    {
+        var served = board.Layouts
+            .Where(l => l.Tab == BoardTabs.SecondBreak)
+            .Select(l => l.DeckId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var copies = board.Layouts
+            .Where(l => l.Tab == BoardTabs.Break && !served.Contains(l.DeckId))
+            .Select(l => new TabLayout(l.DeckId, BoardTabs.SecondBreak, l.Layout))
+            .ToList();
+        return copies.Count == 0 ? board : board with { Layouts = [.. board.Layouts, .. copies] };
     }
 
     private static BoardLayout? Audible(TabBoard board, BoardLayout? layout)
