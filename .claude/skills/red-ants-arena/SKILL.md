@@ -7,7 +7,7 @@ description: Schreibt taktgenaue, produktionsreife LED-Animationen für die Unih
 
 Du schreibst **eine HTML-Seite je Animation** nach `RedAnts-WebApp/src/RedAnts.Show/wwwroot/animation`. Sie zeichnet ein Bild zu einer Zeit, sie läuft nicht.
 
-Vorher lesen: `clip.js` (der Vertrag und was der Job hergibt), `zeichnen.js` (die Bausteine), `bilder.js` (die fünf geteilten Bilder) und `tor.html` als Beispiel für eine Animation, die ihr Bild selbst schreibt.
+Vorher lesen: `clip.js` (der Vertrag und was der Job hergibt), `zeichnen.js` (die Bausteine), `bilder.js` (die geteilten Bilder) und `bilder.js` als Beispiel dafür, wie ein Bild aufgebaut ist.
 
 ## 1. Der Vertrag
 
@@ -70,17 +70,35 @@ Fehlt etwas, ist es leer oder `null`. **Lass die Stelle dann weg**, zeichne kein
 * **Keine weichen Schatten, kein Glühen.**
 * Ein Gegentor ist kein eigener Treffer: alles, was den Gegnerinnen gilt, bleibt schwarz, weiss und beige, ohne Rot.
 
-## 6. Bausteine aus `zeichnen.js`
+## 6. Bausteine
 
-`flaeche`, `blitz` (drei Bilder Weiss), `ruck` (Kameraruck), `wort`, `zeile`, `einpassen`, `zeichenAufWeiss`, `karte` (die Spielerinnen-Karte), `ticker` (die Bande), `kugel3d` (die gerechnete Hohlkugel aus der Vereinsvorlage: 26 Löcher nach dem goldenen Winkel, je Bild in 3D gedreht und ausgestanzt), dazu `ruhigRaus`, `scharfRein`, `takten`, `wachsen` und `TAKT`.
+Aus `zeichnen.js`: `flaeche`, `blitz` (drei Bilder Weiss), `ruck` (Kameraruck), `wort`, `zeile`, `passend` (setzt kleiner statt abzuschneiden), `einpassen`, `zeichenAufWeiss`, `karte` (die Spielerinnen-Karte), `ticker` (die Bande), `kugel3d` (die gerechnete Hohlkugel aus der Vereinsvorlage: 26 Löcher nach dem goldenen Winkel, je Bild in 3D gedreht und ausgestanzt), dazu `ruhigRaus`, `scharfRein`, `takten`, `wachsen` und `TAKT`. Aus `pfeife.js`: `pfeife` (die gezeichnete Trillerpfeife der Ankündigungen).
 
-## 7. Takte der Animationstypen
+Aus `bilder.js` die Bilder, die sich mehrere Animationen teilen, dazu die beiden Paletten `HEIM` und `GAST`:
 
-* **Typ A** (`tor`, `torschuetzin`, `assist`, `bigsave`): hochemotional, `5600 ms`, harte Schnitte, Weiss-Blitze, Kameraruck, Fokus-Splitter.
-* **Typ B** (`bp-heim`, `six-heim`, `kader-heim`): feierlich, `5000 ms`, schräge Banderole, ruhiger Überschwinger.
-* **Typ D** (`strafe-heim`): warnend, `5000 ms`, schwarzer Grund, dunkelroter Kern, ruhige Akzentlinie.
-* **Typ E** (`gegentor`, `strafe-gast`, `bp-gast`, `six-gast`, `kader-gast`): neutral, `5000 ms`, Schwarz mit Weiss und Beige.
+| Bild | Wofür | Aufbau |
+| :--- | :--- | :--- |
+| `torBild` | Tor, Tor Heim, Gegentor | Kugel, Wort, Splitter, Schluss |
+| `jubelBild` | Assist Heim, Assist Gast, Big Save | Wort, Zeichen, Splitter, Spielerin |
+| `listeBild` | Best Player, Starting Six, Kader | ruhiger, ein Schnitt weniger |
+| `strafeBild` | Strafe Heim, Strafe Gast | wer bestraft wurde |
+| `ansageBild` | Powerplay, Boxplay | Trillerpfeife, ohne Spielerin |
+| `rufBild` | Eigentor, Make some Noise | nur das Wort |
+| `bandenBild` | die Bandenkachel | Ticker, nahtlos |
+
+## 7. Begriffe und Takte
+
+**Powerplay gehört zur Strafe des Gegners, Boxplay zur eigenen.** Die beiden sagen, was aus einer Strafe folgt; wer bestraft wurde, zeigen Strafe Gast und Strafe Heim. Gegentor und Tor Gast sind dasselbe, es gibt nur eine Animation dafür.
+
+* **Laut** (`tor`, `tor-heim`, `gegentor`, `assist`, `assist-gast`, `bigsave`, `noise`, `eigentor`): `5600 ms`, harte Schnitte, Weiss-Blitze, Kameraruck, Fokus-Splitter.
+* **Vorstellend** (`bp-*`, `six-*`, `kader-*`, `strafe-*`): `5000 ms`, ein Schnitt weniger, die Spielerin steht länger.
+* **Ankündigend** (`powerplay`, `boxplay`): `6800 ms`, Trillerpfeife, fünf Bilder, Schluss ist das Zeichen auf Weiss.
 
 ## 8. Prüfen, nicht glauben
 
-Eine Animation gilt erst als fertig, wenn sie durch dieselbe Kette gelaufen ist wie beim Agenten: laden, auf `window.clip` warten, Zeit setzen **und** `window.clipSeek` rufen, Einzelbild fotografieren. Sieh dir mindestens das Bild bei `0`, je eines mitten in jeder Szene und das Bild bei `dauer` an. Das letzte ist das wichtigste, es steht neun Sekunden in der Halle.
+Eine Animation gilt erst als fertig, wenn **jedes** ihrer Einzelbilder durch dieselbe Kette gelaufen ist wie beim Agenten: laden, auf `window.clip` warten, Zeit setzen **und** `window.clipSeek` rufen, zeichnen. Ein Fehler in einem einzigen Bild macht in der Halle einen schwarzen Clip.
+
+Zwei Fallen, die das schon gefunden hat:
+
+1. **Schrift auf gleichfarbigem Grund.** Ein schwarzes Wort über einer weissen Fläche, die noch wächst, steht so lange schwarz auf schwarz, wie die Fläche schmaler ist als das Wort. Prüfe die Übergänge, nicht nur das Schlussbild.
+2. **Negative Zeit.** `requestAnimationFrame` meldet die Zeit des Bildbeginns, und die kann vor einem `performance.now()` von der Zeile davor liegen. Alles, was `%` auf die Zeit anwendet, muss das Vorzeichen vorher nach vorne holen, sonst entstehen negative Radien und Grössen.
