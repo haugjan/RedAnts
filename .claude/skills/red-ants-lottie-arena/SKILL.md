@@ -20,7 +20,8 @@ Du erstellst produktionsreife **Lottie-JSON-Dateien** (Schema `"v": "5.7.4"`, `"
 * Safe Zone (Pflicht für Texte, Zahlen, Logo, Balken):
   * X: `102` bis `922 px` (max. Breite `820 px`)
   * Y: `63` bis `463 px` (max. Höhe `400 px`)
-  * Grund für die Höhe: jede Halle schneidet die Wand unten ab. Die WIN4 Stratos zeigt alle 576 Zeilen, die AXA-Arena rund 500. Unter `500 px` gehört nichts, was zählt.
+  * Grund für die Höhe: die **AXA-Arena** schneidet die Wand unten ab. Sie steht im Code auf 1280 × 628, der Agent skaliert mit `LedWidth / 1024` und fotografiert damit 502 von 576 Zeilen. Unter `500 px` gehört dort nichts, was zählt. Die **WIN4 Stratos** zeigt dagegen alle 576 Zeilen, unverzerrt und unbeschnitten (an der Wand nachgemessen am 22.12.2026). Die früher genannten 526 kamen von den alten Stream-Overlays der Stratos, denen unten 50 Zeilen fehlten; das war ein Fehler der Halle.
+  * In Arbeit: die Stratos kann den Screen auch mit überdecktem Scoreboard fahren, dann ist die Fläche `1024 × 768`. Der Agent kennt das noch nicht, `ClipRenderer` steht fest auf 576.
 
 ### LED-Bande (Kachel)
 * Auflösung: `"w": 1152, "h": 192`, `"fr": 30`. **Keine Hallengrösse.** Eine Bande hat keine Länge, also bekommt sie keine: gestaltet wird eine Kachel, und `lottie-host.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Segmentgrenzen hinweg durchgezählt.
