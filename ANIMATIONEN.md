@@ -19,6 +19,7 @@ Sieben Dateien tragen die sechzehn Animationen:
 | `strafe.json` | D | die eigene Strafe, warnend |
 | `sachlich.json` | E | alles, was den Gegnerinnen gilt: schwarz, weiss, beige |
 | `bande.json` | A | die Bandenkachel |
+| `tor-einschlag.json` | A | der Entwurf mit der Hohlkugel, zum Vergleich neben `tor.json` |
 
 Die HTML-Datei einer Animation sagt nur, welche Lottie-Datei sie spielt und mit welchem Wort. Soll eine Animation ein eigenes Aussehen bekommen, zeigt diese eine Zeile auf eine eigene Datei.
 
