@@ -8,17 +8,17 @@
 <section class="sa-card an">
     <h2>Animationen <StatusLine Text="@_status" IsError="@_statusIsError" /></h2>
     <p class="sa-hint">
-        Die Vorlagen, aus denen das Board in der Halle die LED-Clips rendert. Jede Animation ist eine eigene HTML-Datei mit Titel,
-        Beschreibung und Ablauf; die gemeinsamen Dateien liefern Bühne, Bausteine, Masse, Farben und Schrift.
-        Eine Änderung geht sofort an die verbundenen Hallen; dort werden nur die betroffenen Clips neu gerendert.
-        Stand aller Vorlagen: <code>@_view.Version</code>.
+        Die Vorlagen, aus denen das Board in der Halle die LED-Clips rendert. Jede Animation besteht aus zwei Dateien: einer kurzen HTML-Datei mit Titel,
+        Beschreibung und Seite, und der <strong>Lottie-Datei</strong> mit der ganzen Bewegung. Gestaltet wird die Lottie-Datei ausserhalb (Lottie Creator,
+        Lottielab, After Effects mit Bodymovin), hier wird sie nur abgespielt; mehrere Animationen dürfen sich eine teilen, darum steht das Wort in der HTML.
+        Eine Änderung geht sofort an die verbundenen Hallen, wo nur die betroffenen Clips neu gerendert werden. Stand aller Vorlagen: <code>@_view.Version</code>.
     </p>
     <p class="sa-hint">
-        Eine Animation darf auch eine eigenständige Datei sein, die alles selbst mitbringt (Stil, Schrift, Ablauf) und die
-        gemeinsamen Dateien nicht braucht. Sie muss am Ende <code>window.clip = &#123; ready: true, duration: &lt;ms&gt; &#125;</code>
-        setzen und ihre Bewegung über die Web-Animations-API oder CSS-Animationen führen, denn das Board spult jedes Einzelbild vor.
-        Bühne 1024 × 576, sichtbar bleibt die obere Hälfte bis 531 px. Ohne Spielerinnen-Bezug gehört so eine Datei zu den
-        <strong>LED-Medien</strong>, nicht hierher.
+        Namen, Nummer und Bilder der Spielerin setzt <code>lottie-host.js</code> ein, in Ebenen und Bilder, die <code>job.wort</code>, <code>job.nachname</code>,
+        <code>job.foto</code> und so weiter heissen; die ganze Liste steht oben in dieser Datei. Schrift ist Poppins, in der Regel nicht kursiv, und als Schrift
+        exportiert statt in Kurven umgewandelt, sonst fehlen die Umlaute. Wand 1024 × 576, Bande 2304 × 768 (vier Streifen zu 2304 × 192 übereinander); wie viel
+        von der Wand ankommt, hängt an der Halle, in der AXA-Arena rund 500 von 576 Zeilen. Eine Animation darf auch eine eigenständige Seite ohne Lottie sein:
+        dann setzt sie selbst <code>window.clip = &#123; ready: true, duration: &lt;ms&gt; &#125;</code> und läuft über die Web-Animations-API. Ohne Spielerinnen-Bezug gehört so eine Datei zu den <strong>LED-Medien</strong>, nicht hierher.
     </p>
 
     <div class="an-preview">
@@ -88,14 +88,14 @@
         </tbody>
     </table>
     <div class="an-add">
-        <label class="sa-btn small an-upload" title="Eine weitere Animation als HTML-Datei hochladen; der Dateiname wird ihre Kennung">
-            Neue Animation hochladen
-            <InputFile class="an-file" accept=".html" OnChange="UploadNewAsync" />
+        <label class="sa-btn small an-upload" title="Eine weitere Animation als HTML-Datei oder eine Lottie-Datei hochladen; der Dateiname wird ihre Kennung">
+            Neue Datei hochladen
+            <InputFile class="an-file" accept=".html,.json" OnChange="UploadNewAsync" />
         </label>
-        <span class="sa-hint">Dateiname aus Kleinbuchstaben, Ziffern und Bindestrich, zum Beispiel <code>timeout.html</code>. Das Board spielt nur Animationen, die es kennt; neue Dateien stehen hier für die Vorschau bereit.</span>
+        <span class="sa-hint">Dateiname aus Kleinbuchstaben, Ziffern und Bindestrich, zum Beispiel <code>timeout.html</code> für eine Animation oder <code>timeout.json</code> für ihre Lottie-Datei. Das Board spielt nur Animationen, die es kennt; neue Dateien stehen hier für die Vorschau bereit.</span>
     </div>
 
-    <h3>Gemeinsame Dateien</h3>
+    <h3>Lottie-Dateien und gemeinsame Dateien</h3>
     <table class="an-files">
         <thead>
             <tr><th>Datei</th><th>Was sie macht</th><th>Grösse</th><th>Stand</th><th></th></tr>

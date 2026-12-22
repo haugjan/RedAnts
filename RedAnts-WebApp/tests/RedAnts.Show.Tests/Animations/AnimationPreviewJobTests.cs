@@ -25,7 +25,7 @@ public class AnimationPreviewJobTests
         public Task<AnimationTemplateSet> SaveAsync(AnimationTemplateSet templates) => Task.FromResult(templates);
         public IReadOnlyList<AnimationTemplate> All() =>
         [
-            new("runtime.js", "x"),
+            new("lottie-host.js", "x"),
             new("tor.html", "<title>Tor</title><meta name=\"side\" content=\"home\">" + Player),
             new("assist.html", "<title>Assist</title>" + Player),
             new("strafe-gast.html", "<title>Strafe Gast</title><meta name=\"side\" content=\"away\"><meta name=\"penalty\" content=\"yes\">" + Player),

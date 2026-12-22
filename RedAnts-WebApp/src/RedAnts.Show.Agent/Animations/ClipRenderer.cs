@@ -77,7 +77,12 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
 
     static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, int width, int height, double scale, CancellationToken stop)
     {
-        await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={at.ToString(CultureInfo.InvariantCulture)}}});1", stop);
+        // Zwei Uhren, eine Zeit. Was ueber die Web-Animations-API laeuft, steht in
+        // document.getAnimations() und wird direkt gesetzt. Eine Lottie-Datei laeuft
+        // ueber ihre eigene Uhr und steht dort nicht; sie meldet stattdessen
+        // window.clipSeek. Eine Seite, die das nicht kennt, ignoriert den Aufruf.
+        var ms = at.ToString(CultureInfo.InvariantCulture);
+        await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={ms}}});window.clipSeek&&window.clipSeek({ms});1", stop);
         var shot = await tools.SendAsync("Page.captureScreenshot",
             new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width = StageWidth, height = height / scale, scale = 1 } }, stop);
         Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels, width, height);

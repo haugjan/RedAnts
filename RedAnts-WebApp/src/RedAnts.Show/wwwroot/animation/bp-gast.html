@@ -2,28 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Best Player Gast»: Gast-Tafel mit einem Stern, der sich zeichnet.
-     Die Elemente ohne anim bewegt der Katalog-Eintrag BG13.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Best Player Gast».
+     Die Bewegung steht in spielerin.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Best Player Gast</title>
-<meta name="description" content="Best Player der Gegnerinnen, mit einem Stern als Applaus.">
+<meta name="description" content="Best Player der Gegnerinnen mit Verein und Logo.">
 <meta name="side" content="away">
+<meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="away" cls="bpg">
-  <club></club>
-  <banner>Best Player</banner>
-  <sub></sub>
-  <number></number>
-  <name></name>
-  <photo></photo>
-
-  <reveal as="V.bg13"></reveal>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('spielerin.json', { wort: 'Best Player' });</script>
 </body>
 </html>

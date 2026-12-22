@@ -2,28 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Assist» der Red Ants.
-     Titel, Beschreibung und Seite liest das Backoffice für Liste und Vorschau.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Assist».
+     Die Bewegung steht in spielerin.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Assist</title>
-<meta name="description" content="Welle mit Name und Nummer, danach Jubel. Kein Konfetti.">
+<meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «Assist».">
 <meta name="side" content="home">
+<meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="home">
-  <wave></wave>
-  <banner anim="fade" at="1070" dur="120">Assist</banner>
-  <number anim="zoom" at="950" dur="5200"></number>
-  <photo anim="rise" at="1050" dur="640"></photo>
-  <name anim="slide" at="1390"></name>
-  <sponsors anim="slide" at="1550" dur="520"></sponsors>
-
-  <jubel at="2420"></jubel>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('spielerin.json', { wort: 'Assist' });</script>
 </body>
 </html>

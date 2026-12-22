@@ -2,31 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Eigentor»: gilt dem Gegner, nicht einer Spielerin, darum steht
-     hier kein einziges Element; der Clip malt sein Bild selbst.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Eigentor».
+     Die Bewegung steht in wort.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Eigentor</title>
-<meta name="description" content="Bordeauxfläche wischt herein, «Eigentor!» und Konfetti.">
+<meta name="description" content="Nur das Wort: das Tor gehört keiner Spielerin.">
 <meta name="side" content="home">
+<meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="home">
-  <reveal as="ownGoal"></reveal>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script>
-function ownGoal(E) {
-  const wall = div(E.fx, { inset: '0', background: STR.bord });
-  const t = txt(wall, 'Eigentor!', { left: '0', right: '0', top: '170px', textAlign: 'center', fontSize: '170px', color: '#E8DEBB', transform: 'rotate(-4deg)' });
-  A(wall, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], 320, 0, { e: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });   // Fläche wischt von links herein
-  A(t, [{ opacity: 0, transform: 'rotate(-4deg) scale(1.4)' }, { opacity: 1, transform: 'rotate(-4deg)' }], 320, 220, { fill: 'forwards' });
-  kick(E, 260, .5);
-  confetti(E, 380, CONFETTI);
-}
-</script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('wort.json', { wort: 'Eigentor!' });</script>
 </body>
 </html>

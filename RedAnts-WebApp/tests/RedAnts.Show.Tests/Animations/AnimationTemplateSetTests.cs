@@ -8,7 +8,7 @@ public class AnimationTemplateSetTests
 {
     private static readonly IReadOnlyList<AnimationTemplate> Defaults =
     [
-        new("runtime.js", "a();\nb();\n"),
+        new("lottie-host.js", "a();\nb();\n"),
         new("tor.html", "<title>Tor</title>\n"),
     ];
 
@@ -25,10 +25,10 @@ public class AnimationTemplateSetTests
     [Fact]
     public void An_override_replaces_the_default_and_changes_the_version()
     {
-        var set = AnimationTemplateSet.Empty.With(new AnimationTemplate("runtime.js", "c();\n"), Defaults[0]);
+        var set = AnimationTemplateSet.Empty.With(new AnimationTemplate("lottie-host.js", "c();\n"), Defaults[0]);
 
         var effective = set.Effective(Defaults);
-        Assert.Equal(["runtime.js", "tor.html"], effective.Select(t => t.Name));
+        Assert.Equal(["lottie-host.js", "tor.html"], effective.Select(t => t.Name));
         Assert.Equal("c();\n", effective[0].Content);
         Assert.NotEqual(AnimationTemplateVersion.Of(Defaults), AnimationTemplateVersion.Of(effective));
     }
@@ -36,9 +36,9 @@ public class AnimationTemplateSetTests
     [Fact]
     public void Saving_the_default_content_again_drops_the_override()
     {
-        var set = AnimationTemplateSet.Empty.With(new AnimationTemplate("runtime.js", "c();\n"), Defaults[0]);
+        var set = AnimationTemplateSet.Empty.With(new AnimationTemplate("lottie-host.js", "c();\n"), Defaults[0]);
 
-        var back = set.With(new AnimationTemplate("runtime.js", "a();\r\nb();\r\n"), Defaults[0]);
+        var back = set.With(new AnimationTemplate("lottie-host.js", "a();\r\nb();\r\n"), Defaults[0]);
 
         Assert.Empty(back.Changed);
         Assert.Equal(AnimationTemplateVersion.Of(Defaults), AnimationTemplateVersion.Of(back.Effective(Defaults)));
@@ -49,8 +49,8 @@ public class AnimationTemplateSetTests
     {
         var set = AnimationTemplateSet.Empty.With(new AnimationTemplate("timeout.html", "<title>Timeout</title>"), null);
 
-        Assert.Equal(["runtime.js", "timeout.html", "tor.html"], set.Effective(Defaults).Select(t => t.Name));
-        Assert.Equal(["runtime.js", "tor.html"], set.Without("timeout.html").Effective(Defaults).Select(t => t.Name));
+        Assert.Equal(["lottie-host.js", "timeout.html", "tor.html"], set.Effective(Defaults).Select(t => t.Name));
+        Assert.Equal(["lottie-host.js", "tor.html"], set.Without("timeout.html").Effective(Defaults).Select(t => t.Name));
     }
 
     [Theory]
@@ -150,7 +150,7 @@ public class AnimationTemplateSetTests
     {
         var templates = new AnimationTemplate[]
         {
-            new("runtime.js", "x"),
+            new("lottie-host.js", "x"),
             new("tor.html", "<title>Tor</title>"),
             new("assist.html", "<title>Assist</title>"),
             new("eigentor.html", "<title>Eigentor</title><animation side=\"home\"><reveal as=\"ownGoal\"></reveal></animation>"),
@@ -158,7 +158,7 @@ public class AnimationTemplateSetTests
 
         Assert.Equal(["Assist", "Eigentor", "Tor"], AnimationClips.From(templates).Select(c => c.Label));
         Assert.True(AnimationClips.Find(templates, "EIGENTOR")!.Team);
-        Assert.Null(AnimationClips.Find(templates, "runtime"));
+        Assert.Null(AnimationClips.Find(templates, "lottie-host"));
     }
 
     [Fact]

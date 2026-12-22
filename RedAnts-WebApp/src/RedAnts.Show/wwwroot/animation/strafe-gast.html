@@ -2,45 +2,22 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Strafe Gast»: Gast-Tafel, dann lädt das Powerplay und die
-     Banderole «Powerplay Red Ants» kommt.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Strafe Gast».
+     Die Bewegung steht in spielerin.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Strafe Gast</title>
-<meta name="description" content="Strafe der Gegnerinnen mit Ladebalken und Powerplay-Banderole.">
+<meta name="description" content="Die bestrafte Gegnerin mit dem Strafmass, Verein und Logo.">
 <meta name="side" content="away">
+<meta name="player" content="ja">
+<meta name="penalty" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="away" cls="ppon ppbig">
-  <club></club>
-  <banner>Strafe</banner>
-  <sub></sub>
-  <number></number>
-  <name></name>
-  <photo></photo>
-  <powerplay></powerplay>
-
-  <reveal as="powerplayGast"></reveal>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script>
-function powerplayGast(E) {
-  const T = tafel(E);                                   // T = Ende der Tafel-Animation
-  // Ladebalken «Powerplay lädt …» oben rechts, fünf Felder füllen sich nacheinander
-  const box = div(E.fx, { left: '560px', top: '26px', width: '440px', height: '110px' });
-  txt(box, 'Powerplay lädt …', { left: '0', top: '0', fontSize: '32px', fontStyle: 'normal', fontWeight: 600, textTransform: 'none', color: STR.g2 });
-  const bar = div(box, { left: '0', top: '46px', width: '432px', height: '54px', border: `4px solid ${STR.g1}`, borderRadius: '8px' });
-  for (let i = 0; i < 5; i++) {
-    const s = div(bar, { left: (5 + i * 84) + 'px', top: '5px', width: '76px', height: '36px', borderRadius: '4px', background: STR.bord });
-    s.style.opacity = 0;
-    A(s, [{ opacity: 1 }, { opacity: 1 }], 1, T + 400 + i * 260, { fill: 'forwards', e: 'linear' });
-  }
-  A(box, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .9 }, { opacity: 0 }], 1900, T + 100, { e: 'linear' });
-  str_pp(E, T + 1850);                                  // Banderole «Powerplay Red Ants»
-}
-</script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('spielerin.json', { wort: 'Strafe' });</script>
 </body>
 </html>

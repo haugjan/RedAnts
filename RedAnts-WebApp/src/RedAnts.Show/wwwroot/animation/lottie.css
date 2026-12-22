@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Die Bühne, auf der eine Lottie-Datei abgespielt wird
+   --------------------------------------------------------------------------
+   Hier steht nur, wo gespielt wird, nicht was. Das Aussehen einer Animation
+   steht vollständig in ihrer Lottie-Datei; diese Datei bringt weder Farbe noch
+   Form mit, sondern einen schwarzen Grund und die Masse.
+
+   MASSE
+     Wand    1024 × 576. Das ist der Ausschnitt, den der Agent fotografiert.
+             Sichtbar bleibt davon je nach Halle nur der obere Teil: Stratos
+             zeigt alle 576 Zeilen, die AXA-Arena die oberen 502. Alles, was
+             zählt, gehört darum über 500.
+     Bande   Versandformat 2304 × 768: vier Streifen zu 2304 × 192
+             übereinander, welche die Steuerung zu einem langen Band aufrollt.
+
+   Die Bühne selbst wird in lottie-host.js gebaut und bekommt ihre Masse aus
+   der Lottie-Datei; die Regeln hier gelten für jede Grösse.
+   ========================================================================== */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: #000;
+  overflow: hidden;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-style: normal;
+}
+
+body.solo > :not(#solo) { display: none !important; }
+
+#solo { position: relative; overflow: hidden; background: #000; }
+
+#solo svg { display: block; }

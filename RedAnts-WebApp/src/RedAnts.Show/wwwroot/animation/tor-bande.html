@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Tor (Bande)».
+     Die Bewegung steht in bande.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
+<title>Tor (Bande)</title>
+<meta name="description" content="Das Wort auf allen vier Streifen der Bande.">
+<meta name="side" content="home">
+<meta name="player" content="nein">
+<meta name="surface" content="bande">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="lottie.css">
+</head>
+<body>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('bande.json', { wort: 'Tooor!' });</script>
+</body>
+</html>

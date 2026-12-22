@@ -8,22 +8,22 @@ namespace RedAnts.Show.Domain;
 
 public static partial class AnimationTemplateNames
 {
-    public const string Engine = "engine.js";
-    public const string Runtime = "runtime.js";
-    public const string Elements = "elements.js";
-    public const string Jubel = "jubel.js";
-    public const string Styles = "animation.css";
-    public const string BandRuntime = "band.js";
-    public const string BandStyles = "band.css";
+    public const string Lottie = "lottie.js";
+    public const string LottieHost = "lottie-host.js";
+    public const string Styles = "lottie.css";
     public const string Fonts = "fonts.css";
 
-    public static readonly IReadOnlyList<string> Shared = [Engine, Runtime, Elements, Jubel, Styles, BandRuntime, BandStyles, Fonts];
+    public static readonly IReadOnlyList<string> Shared = [Lottie, LottieHost, Styles, Fonts];
 
     public static bool IsShared(string name) => Shared.Contains(name, StringComparer.Ordinal);
 
     public static bool IsClip(string name) => ClipName().IsMatch(name);
 
-    public static bool IsKnown(string name) => IsShared(name) || IsClip(name);
+    // Eine Lottie-Datei gehört zu einer Animation, ist aber selbst keine: die
+    // Liste im Backoffice zeigt die Clips, und ein Clip ist weiterhin die HTML.
+    public static bool IsLottie(string name) => LottieName().IsMatch(name);
+
+    public static bool IsKnown(string name) => IsShared(name) || IsClip(name) || IsLottie(name);
 
     public static string ClipId(string name) => Path.GetFileNameWithoutExtension(name);
 
@@ -31,15 +31,11 @@ public static partial class AnimationTemplateNames
 
     public static string Describe(string name) => name switch
     {
-        Engine => "Bühne, Spielerinnen-Panel, Übergänge und Effekte (Welle, Konfetti, Tafel) sowie der Katalog der Entwürfe.",
-        Runtime => "Start eines Clips: Job laden, Bühne bauen, Dauer melden. Oben drin die Übersicht der Bausteine für die Animationen.",
-        Elements => "Liest das <animation>-Markup eines Clips (<reveal>/<confetti>/<jubel>) und übersetzt es in den Aufruf von animation({ … }).",
-        Jubel => "Bausteine der Torjubel-Varianten: das Wort mit Kontur, Flächen, Übergangsstreifen und das Kachelmuster.",
-        Styles => "Masse, Farben und Schriften der Bühne, nach Heim- und Gast-Bild gegliedert.",
-        BandRuntime => "Start einer Banden-Animation: Masse der Halle lesen, Segmente stapeln, Dauer melden. Oben drin die Übersicht der Bausteine.",
-        BandStyles => "Masse, Farben und Schriften der Bande, dazu die Naht, mit der sie an den Wandfuss anschliesst.",
+        Lottie => "Der Abspieler für Lottie-Dateien (lottie-web 5.12.2). Hier ändert man nichts.",
+        LottieHost => "Lädt die Lottie-Datei einer Animation, setzt Namen, Nummer und Bilder der Spielerin ein und meldet dem Agenten Dauer und Zeitsprung. Oben drin stehen die Namen der Platzhalter.",
+        Styles => "Die Bühne: Masse von Wand und Bande, schwarzer Grund, Poppins. Das Aussehen einer Animation steht in ihrer Lottie-Datei, nicht hier.",
         Fonts => "Die Schriftschnitte von Poppins; die Schriftdateien selbst liegen beim Agenten.",
-        _ => "",
+        _ => IsLottie(name) ? "Eine Lottie-Datei: die Bewegung einer oder mehrerer Animationen, gestaltet ausserhalb und hier nur abgespielt." : "",
     };
 
     public static string ContentType(string name) => Path.GetExtension(name).ToLowerInvariant() switch
@@ -47,11 +43,15 @@ public static partial class AnimationTemplateNames
         ".html" => "text/html; charset=utf-8",
         ".js" => "text/javascript; charset=utf-8",
         ".css" => "text/css; charset=utf-8",
+        ".json" => "application/json; charset=utf-8",
         _ => "text/plain; charset=utf-8",
     };
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]*\\.html$")]
     private static partial Regex ClipName();
+
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]*\\.json$")]
+    private static partial Regex LottieName();
 }
 
 public sealed record AnimationTemplate(string Name, string Content, DateTimeOffset? UpdatedAt = null)
@@ -67,7 +67,7 @@ public sealed record AnimationTemplate(string Name, string Content, DateTimeOffs
     public AnimationTemplate Validated()
     {
         if (!AnimationTemplateNames.IsKnown(Name))
-            throw new ValidationException(nameof(Name), $"«{Name}» ist keine Vorlage. Erlaubt sind {string.Join(", ", AnimationTemplateNames.Shared)} oder eine Animation «name.html» aus Kleinbuchstaben, Ziffern und Bindestrich.");
+            throw new ValidationException(nameof(Name), $"«{Name}» ist keine Vorlage. Erlaubt sind {string.Join(", ", AnimationTemplateNames.Shared)}, eine Animation «name.html» oder eine Lottie-Datei «name.json», beide aus Kleinbuchstaben, Ziffern und Bindestrich.");
         if (Content.Trim().Length == 0)
             throw new ValidationException(nameof(Content), $"«{Name}» darf nicht leer sein. Zum Zurücksetzen gibt es «Standard».");
         if (Bytes > MaxBytes)
@@ -140,17 +140,20 @@ public sealed partial record AnimationClip(string Id, string Label, string Descr
             Meta("description"),
             !Meta("side").Equals("away", StringComparison.OrdinalIgnoreCase),
             Yes(Meta("penalty")),
-            NamesNoPlayer(template.Content),
+            NamesNoPlayer(template.Content, Meta("player")),
             Meta("surface").StartsWith("band", StringComparison.OrdinalIgnoreCase));
     }
 
     static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");
 
-    // A clip that places no photo, no name and no number speaks for the club, not for a person,
-    // and can therefore go on the wall on its own. The markup already says so, so nobody has to
-    // keep a second note about it in step. This also covers a self-contained page such as an
-    // advert, which brings its own picture and asks the pipeline for nothing.
-    static bool NamesNoPlayer(string content) => !PlayerElement().IsMatch(content);
+    // A clip that shows no photo, no name and no number speaks for the club, not for a person,
+    // and can therefore go on the wall on its own. That also covers a self-contained page such as
+    // an advert, which brings its own picture and asks the pipeline for nothing.
+    //
+    // A page whose movement sits in a Lottie file carries no markup to read, so there
+    // <meta name="player"> says it, and where it is missing the markup still answers.
+    static bool NamesNoPlayer(string content, string player) =>
+        player.Length > 0 ? !Yes(player) : !PlayerElement().IsMatch(content);
 
     [GeneratedRegex("<(photo|name|number)[\\s/>]", RegexOptions.IgnoreCase)]
     private static partial Regex PlayerElement();

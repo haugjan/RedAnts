@@ -2,35 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Best Player Heim»: die Katalog-Entwürfe bp7 (Stern) und bp4 (Welle) zusammen,
-     wobei die Welle nur einmal läuft, darum eine eigene Funktion statt eines einzelnen
-     Bausteins; <reveal as="bestPlayerHome"> ruft sie auf und bewegt die Elemente mit.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Best Player Heim».
+     Die Bewegung steht in spielerin.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Best Player Heim</title>
-<meta name="description" content="Best Player der Red Ants mit Stern und Welle.">
+<meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «Best Player».">
 <meta name="side" content="home">
+<meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="home" cls="bp">
-  <banner>Best Player</banner>
-  <number></number>
-  <photo></photo>
-  <name></name>
-  <sponsors></sponsors>
-
-  <reveal as="bestPlayerHome"></reveal>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script>
-function bestPlayerHome(E) {
-  // Beide Entwürfe rufen wave(E); die zweite Welle wird abgefangen, damit sie nur einmal läuft.
-  const w0 = wave; let S = null; wave = (...a) => S != null ? S : (S = w0(...a));
-  try { V.bp7(E); return V.bp4(E); } finally { wave = w0; }
-}
-</script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('spielerin.json', { wort: 'Best Player' });</script>
 </body>
 </html>

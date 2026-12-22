@@ -2,25 +2,21 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Starting Six Heim»: Standbild, sechs Spielerinnen nacheinander.
-     still heisst, der Agent nimmt nur das Endbild.
-     Elemente, Bewegungen und Zeiten erklärt elements.js. -->
+<!-- Animation «Starting Six Heim».
+     Die Bewegung steht in spielerin.json, hier stehen nur Titel, Beschreibung und das
+     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
+     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
+     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
 <title>Starting Six Heim</title>
-<meta name="description" content="Standbild einer Spielerin der Startformation.">
+<meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «Starting Six».">
 <meta name="side" content="home">
+<meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="animation.css">
+<link rel="stylesheet" href="lottie.css">
 </head>
 <body>
-<animation side="home" still>
-  <banner anim="wipe" at="100" dur="380">Starting Six</banner>
-  <number anim="zoom" at="0" dur="3000"></number>
-  <photo anim="rise" at="150" dur="600"></photo>
-  <name anim="slide" at="500" dur="520"></name>
-  <sponsors anim="slide" at="650" dur="460"></sponsors>
-</animation>
-<script src="engine.js"></script>
-<script src="runtime.js"></script>
-<script src="elements.js"></script>
+<script src="lottie.js"></script>
+<script src="lottie-host.js"></script>
+<script>lottieClip('spielerin.json', { wort: 'Starting Six' });</script>
 </body>
 </html>

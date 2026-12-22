@@ -29,7 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="wwwroot/animation/*.html;wwwroot/animation/*.js;wwwroot/animation/*.css" LogicalName="animation/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="wwwroot/animation/*.html;wwwroot/animation/*.js;wwwroot/animation/*.css;wwwroot/animation/*.json" LogicalName="animation/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

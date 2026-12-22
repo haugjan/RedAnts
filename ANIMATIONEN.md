@@ -4,6 +4,24 @@ Dieses Dokument legt fest, was gebaut wird, bevor gebaut wird. Es ist die Abnahm
 
 Anlass ist ein Clip des Partnervereins HC Rychenberg (`VID_20261220_172331205.mp4`): grosse Kinetik, Farbumschläge, laufende Wortmuster, durchgehend in Bewegung. Übernommen wird davon die Energie, nicht die Gestaltung. Poppins, das dunkle Rot und das Beige bleiben, wie sie sind.
 
+## Stand: die Animationen laufen auf Lottie
+
+**22.12.2026.** Der Weg über handgeschriebenes HTML ist beendet. Jede Animation besteht jetzt aus einer kurzen HTML-Datei und einer **Lottie-Datei** (JSON), die ausserhalb gestaltet wird. Die Gestaltung beginnt damit von vorne; was unten über Farben, Aufbau und Bewegung steht, ist die Vorlage dafür, nicht mehr der Zustand des Codes.
+
+Was jetzt im Repository steht, ist bewusst schmucklos: weisse Poppins auf schwarz, nur Texte und Bilder, damit die Kette nachweislich läuft. Drei Dateien tragen alle Animationen:
+
+| Datei | Wofür |
+|---|---|
+| `spielerin.json` | Wand mit Spielerin: Foto, Wort, Verein, Nummer, Name, Strafmass, Logo, Werbungen |
+| `wort.json` | Wand ohne Spielerin: nur das Ereignis |
+| `bande.json` | Bande im Versandformat 2304 × 768 |
+
+Die HTML-Datei einer Animation sagt nur, welche Lottie-Datei sie spielt und mit welchem Wort. Soll eine Animation ein eigenes Aussehen bekommen, zeigt diese eine Zeile auf eine eigene Datei.
+
+Gestaltet wird mit dem Skill `red-ants-lottie-arena` unter `.claude/skills/`; dort stehen Masse, Farben, Bausteine, Beispiele und ein Prüfskript.
+
+Entfallen sind `engine.js`, `runtime.js`, `elements.js`, `jubel.js`, `kinetik.js`, `band.js`, `animation.css` und `band.css` sowie die drei Torjubel-Varianten `tor-schlag`, `tor-voll` und `tor-bruch`. Sie stehen weiterhin in der Geschichte des Branches.
+
 ## Befund
 
 Alle dreizehn Clips wurden lokal Bild für Bild gerendert und durchgesehen. Zwei Dinge stechen heraus.
