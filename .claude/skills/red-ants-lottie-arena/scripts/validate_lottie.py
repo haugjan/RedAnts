@@ -47,8 +47,8 @@ def validate(path):
             errors.append(f"Pflichtfeld fehlt: {key}")
 
     w, h = data.get("w"), data.get("h")
-    if (w, h) not in [(1024, 576), (2304, 768)]:
-        errors.append(f"Unerwartete Auflösung: {w}x{h} (erlaubt: 1024x576 oder 2304x768)")
+    if (w, h) not in [(1024, 576), (1152, 192)]:
+        errors.append(f"Unerwartete Auflösung: {w}x{h} (erlaubt: 1024x576 Wand oder 1152x192 Bandenkachel)")
 
     errors.extend(check_colors(data))
 

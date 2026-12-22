@@ -6,19 +6,33 @@ Anlass ist ein Clip des Partnervereins HC Rychenberg (`VID_20261220_172331205.mp
 
 ## Stand: die Animationen laufen auf Lottie
 
-**22.12.2026.** Der Weg über handgeschriebenes HTML ist beendet. Jede Animation besteht jetzt aus einer kurzen HTML-Datei und einer **Lottie-Datei** (JSON), die ausserhalb gestaltet wird. Die Gestaltung beginnt damit von vorne; was unten über Farben, Aufbau und Bewegung steht, ist die Vorlage dafür, nicht mehr der Zustand des Codes.
+**22.12.2026.** Der Weg über handgeschriebenes HTML ist beendet. Jede Animation besteht jetzt aus einer kurzen HTML-Datei und einer **Lottie-Datei** (JSON), die ausserhalb gestaltet wird. Gestaltet wird nach dem Skill `red-ants-lottie-arena` unter `.claude/skills/`: fünf Farben, Poppins aufrecht, Overscan, Safe Zone, Prüfskript.
 
-Was jetzt im Repository steht, ist bewusst schmucklos: weisse Poppins auf schwarz, nur Texte und Bilder, damit die Kette nachweislich läuft. Drei Dateien tragen alle Animationen:
+Sieben Dateien tragen die sechzehn Animationen:
 
-| Datei | Wofür |
-|---|---|
-| `spielerin.json` | Wand mit Spielerin: Foto, Wort, Verein, Nummer, Name, Strafmass, Logo, Werbungen |
-| `wort.json` | Wand ohne Spielerin: nur das Ereignis |
-| `bande.json` | Bande im Versandformat 2304 × 768 |
+| Datei | Typ | Wofür |
+|---|---|---|
+| `tor.json` | A | der Jubel im Moment des Treffers, ohne Spielerin |
+| `jubel.json` | A | Torschützin, Assist, Big Save: derselbe Takt, am Schluss die Spielerin |
+| `ruf.json` | A | Eigentor, Make some Noise: nur das Wort |
+| `feier.json` | B | Best Player, Starting Six, Kader der Red Ants |
+| `strafe.json` | D | die eigene Strafe, warnend |
+| `sachlich.json` | E | alles, was den Gegnerinnen gilt: schwarz, weiss, beige |
+| `bande.json` | A | die Bandenkachel |
 
 Die HTML-Datei einer Animation sagt nur, welche Lottie-Datei sie spielt und mit welchem Wort. Soll eine Animation ein eigenes Aussehen bekommen, zeigt diese eine Zeile auf eine eigene Datei.
 
-Gestaltet wird mit dem Skill `red-ants-lottie-arena` unter `.claude/skills/`; dort stehen Masse, Farben, Bausteine, Beispiele und ein Prüfskript.
+### Zwei Tor-Animationen
+
+`tor` fällt in dem Moment, in dem das Tor fällt, und zeigt darum keine Spielerin: wer getroffen hat, steht da noch nicht fest. `torschuetzin` kommt danach, mit Foto, Nummer und Name. Offen ist, wie das Board die zweite auslöst; `ClipKinds` im Agenten kennt sie noch nicht.
+
+### Eine Datei für beide Hallen
+
+Das war die offene Frage, sie ist entschieden.
+
+**Wand:** der Agent fotografiert immer 1024 × 576. Die Stratos zeigt alle 576 Zeilen, die AXA-Arena die oberen 502, und 1024 × 502 hat genau das Verhältnis ihrer 1280 × 628. Derselbe Entwurf passt also unverzerrt in beide Hallen, wenn alles, was zählt, in den oberen 502 Zeilen steht und Hintergründe im Overscan 1600 × 900 liegen.
+
+**Bande:** eine Bande hat keine Länge, also bekommt sie keine. Gestaltet wird eine nahtlose **Kachel von 1152 × 192**, und `lottie-host.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Segmentgrenzen hinweg durchgezählt. In der Stratos sind das acht Kacheln auf 9216 × 192, in der AXA-Arena zehneinhalb auf 5760 × 90. Die angeschnittene fällt nicht auf, weil die beiden Kanten der Kachel zusammenpassen. Keine Datei wird je doppelt geführt.
 
 Entfallen sind `engine.js`, `runtime.js`, `elements.js`, `jubel.js`, `kinetik.js`, `band.js`, `animation.css` und `band.css` sowie die drei Torjubel-Varianten `tor-schlag`, `tor-voll` und `tor-bruch`. Sie stehen weiterhin in der Geschichte des Branches.
 

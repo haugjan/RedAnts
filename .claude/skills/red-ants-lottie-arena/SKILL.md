@@ -1,6 +1,6 @@
 ---
 name: red-ants-lottie-arena
-description: Erstellt taktgenaue, produktionsreife Lottie-Animationen (JSON, Bodymovin 5.7+) für die LED-Wand (1024x576 inkl. Safe Zone) und die 4-fach gestapelte LED-Bande (2304x768) der Red Ants Unihockey-Arena. Hält sich strikt an die 5 erlaubten Farben und enthält Validierungs-Skript sowie fertige JSON-Beispiele.
+description: Erstellt taktgenaue, produktionsreife Lottie-Animationen (JSON, Bodymovin 5.7+) für die LED-Wand (1024x576 inkl. Safe Zone) und die LED-Bande (nahtlose Kachel 1152x192) der Red Ants Unihockey-Arena. Hält sich strikt an die 5 erlaubten Farben und enthält Validierungs-Skript sowie fertige JSON-Beispiele.
 ---
 
 # Red Ants Arena Lottie Generator
@@ -22,9 +22,16 @@ Du erstellst produktionsreife **Lottie-JSON-Dateien** (Schema `"v": "5.7.4"`, `"
   * Y: `63` bis `463 px` (max. Höhe `400 px`)
   * Grund für die Höhe: jede Halle schneidet die Wand unten ab. Die WIN4 Stratos zeigt alle 576 Zeilen, die AXA-Arena rund 500. Unter `500 px` gehört nichts, was zählt.
 
-### LED-Bande (Versandformat)
-* Auflösung: `"w": 2304, "h": 768`, `"fr": 30`.
-* Stapel-Logik: Pre-Comp `strip_192` (`2304 × 192 px`) erstellen und 4-mal übereinander auf Y = `96`, `288`, `480`, `672` platzieren.
+### LED-Bande (Kachel)
+* Auflösung: `"w": 1152, "h": 192`, `"fr": 30`. **Keine Hallengrösse.** Eine Bande hat keine Länge, also bekommt sie keine: gestaltet wird eine Kachel, und `lottie-host.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Segmentgrenzen hinweg durchgezählt.
+
+| Halle | Segment | Segmente | Band | Kachel skaliert | Kacheln |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| WIN4 Stratos | 2304 × 192 | 4 | 9216 × 192 | 1152 | 8 (genau) |
+| AXA Arena | 960 × 90 | 6 | 5760 × 90 | 540 | 10.67 |
+
+* **Nahtlos ist Pflicht.** Die letzte Kachel wird angeschnitten; das darf man nicht sehen. Praktisch heisst das: zwei Felder zu `576 px` mit dem Wort je in der Mitte, Trennzeichen auf `x = 0`, `576` und `1152`. Das auf `0` zeigt seine rechte Hälfte, das auf `1152` seine linke, auf dem Band ergeben sie eines.
+* **Keine Wischer und keine Bewegung über die Kachelgrenze.** Ein Wischer liefe in jeder Kachel gleichzeitig und zerlegte das Band in Abschnitte, statt es als einen Streifen zu zeigen. Harte Schnitte, Blitze und Grössenwechsel wirken dagegen über die ganze Bande gleich und sind erwünscht.
 
 ## 2. Verbindliche Farben (Nur diese 5!)
 
@@ -38,8 +45,8 @@ Du erstellst produktionsreife **Lottie-JSON-Dateien** (Schema `"v": "5.7.4"`, `"
 
 ## 3. Verbindliche Design-Regeln
 * **Schriftart:** Immer `Poppins` — **in der Regel aufrecht (nicht kursiv)**: `Poppins-Black` für Emotion (Tor, Sieg, Best Player), `Poppins-Bold` / `Poppins-SemiBold` für sachliche Infos. Kursiv nur in explizit gewünschten Ausnahmefällen.
-* **Keine Kachelmuster auf der grossen Wand:** Auf `1024 × 526` immer ein einzelnes, starkes Fokus-Element (Wort, Zahl oder Logo). Ticker gehören ausschliesslich auf die Bande.
-* **Logo nur auf Weiss:** Das Red-Ants-Logo (`refId: "logo_red_ants"`) ausschliesslich über einer `#FFFFFF`-Vollfläche platzieren.
+* **Keine Kachelmuster auf der grossen Wand:** Auf `1024 × 576` immer ein einzelnes, starkes Fokus-Element (Wort, Zahl oder Logo). Ticker gehören ausschliesslich auf die Bande. Das Bild am Schluss ist die Ausnahme: es bleibt neun Sekunden stehen und darf darum Foto, Nummer und Name zugleich tragen.
+* **Logo nur auf Weiss:** Das Vereinszeichen (`refId: "job.logo"`, bei eigenen Animationen die Red Ants, bei Gast-Animationen der Gegner) ausschliesslich über einer `#FFFFFF`-Vollfläche platzieren.
 * **Keine weichen Dropshadows/Glows.**
 * **Schrift als Schrift**, nie in Kurven umgewandelt: der Text wird vor dem Abspielen ausgetauscht, und Umlaute in Spielerinnennamen müssen nachkommen können.
 
@@ -74,4 +81,9 @@ Regeln dazu:
 
 ### Prüfen
 
-`python scripts/validate_lottie.py <datei.json>` prüft Pflichtfelder, Auflösung und Farben. Erlaubt sind `1024x576` (Wand) und `2304x768` (Bande).
+`python scripts/validate_lottie.py <datei.json>` prüft Pflichtfelder, Auflösung und Farben. Erlaubt sind `1024x576` (Wand) und `1152x192` (Bandenkachel).
+
+### Was sonst schwarz bleibt
+
+3. **Das erste Bild wird fotografiert, bevor eine Blende wirken kann.** Was bei Frame 0 anfängt, steht sofort auf `100` und kommt nur über die Grösse herein.
+4. **Lottie misst jeden Buchstaben selbst.** Misst es, bevor Poppins geladen ist, steht der Text falsch im Raum; `lottie-host.js` holt die Schnitte deshalb ausdrücklich, bevor es die Datei lädt.

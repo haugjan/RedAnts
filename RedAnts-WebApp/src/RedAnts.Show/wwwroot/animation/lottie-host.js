@@ -97,7 +97,13 @@ function fuelle(daten, job, wort) {
     else leer.add(asset.id);
   }
 
-  for (const ebene of daten.layers || []) {
+  // Die Bande besteht aus vier Ebenen, die denselben gestalteten Streifen
+  // zeigen. Der Streifen ist ein Pre-Comp und seine Ebenen stehen unter den
+  // Bildern, nicht in der obersten Liste: auch dort muss gefuellt werden.
+  const listen = [daten.layers || []];
+  for (const asset of daten.assets || []) if (asset.layers) listen.push(asset.layers);
+
+  for (const ebenen of listen) for (const ebene of ebenen) {
     if (!ebene.ks) continue;
     if (ebene.ty === 5 && ebene.nm && ebene.nm.startsWith(LOTTIE_JOB)) {
       const text = werte[ebene.nm] || '';
@@ -182,14 +188,11 @@ function spiele(feld, daten) {
   return new Promise(r => anim.addEventListener('DOMLoaded', () => r(anim)));
 }
 
-/* Eine Animation abspielen. Die Buehne ist so gross wie die Datei, darum
-   bestimmt die Datei, welche Flaeche sie meint:
-
-     Wand    1024 × 576. Das ist der Ausschnitt, den der Agent fotografiert;
-             sichtbar bleibt davon je nach Halle nur der obere Teil.
-     Bande   2304 × 768, also vier Streifen zu 2304 × 192 uebereinander, welche
-             die Steuerung zu einem langen Band aufrollt. Die Stapelung steht
-             in der Datei, hier wird nichts gekachelt. */
+/* Eine Animation fuer die Wand: 1024 × 576. Das ist der Ausschnitt, den der
+   Agent fotografiert. Sichtbar bleibt davon je nach Halle nur der obere Teil,
+   in der AXA-Arena 502 Zeilen, und zwar unverzerrt: 1024 × 502 hat genau das
+   Verhaeltnis ihrer 1280 × 628. Darum reicht eine Datei fuer beide Hallen,
+   solange das Wichtige oben steht. */
 function lottieClip(datei, o) {
   (async () => {
     o = o || {};
@@ -197,5 +200,57 @@ function lottieClip(datei, o) {
     const box = buehne(daten.w || 1024, daten.h || 576);
     await schriftBereit(daten);
     melde([await spiele(box, daten)], dauerIn(daten));
+  })().catch(fehler);
+}
+
+/* Eine Animation fuer die Bande.
+   Eine Bande hat keine Laenge, also bekommt sie keine: gestaltet wird eine
+   nahtlose Kachel, und hier wird sie so oft nebeneinander gelegt, wie das Band
+   lang ist. Die Halle liefert dazu drei Zahlen: bw × bh je Segment, bn
+   Segmente untereinander, die die Steuerung zu einem langen Streifen aufrollt.
+
+     Stratos  4 × 2304 × 192 → Band 9216 × 192, Kachel 1152 → 8 Stueck
+     AXA      6 ×  960 ×  90 → Band 5760 ×  90, Kachel  540 → 10.67 Stueck
+
+   Die Kachel wird auf die Bandhoehe skaliert und ueber die Segmentgrenzen
+   hinweg durchgezaehlt, nicht je Segment neu begonnen: das Band ist ein
+   einziger Streifen, und die Segmente sind nur die Art, wie er versendet wird.
+   Die letzte Kachel darf mitten durchgeschnitten sein, weil ihre beiden Kanten
+   zusammenpassen. */
+function lottieBand(datei, o) {
+  (async () => {
+    o = o || {};
+    const params = new URLSearchParams(location.search);
+    const opt = window.__band || {};
+    const bw = Number(params.get('bw') || opt.bw || 2304);
+    const bh = Number(params.get('bh') || opt.bh || 192);
+    const bn = Number(params.get('bn') || opt.bn || 4);
+
+    const daten = await hole(datei, o.wort);
+    const kachel = daten.w || 1152, hoch = daten.h || 192;
+    const mass = bh / hoch;
+    const breit = kachel * mass;
+
+    const box = buehne(bw, bh * bn);
+    await schriftBereit(daten);
+
+    const felder = [];
+    for (let i = 0; i < bn; i++) {
+      const reihe = document.createElement('div');
+      Object.assign(reihe.style, { position: 'absolute', left: '0', top: (i * bh) + 'px', width: bw + 'px', height: bh + 'px', overflow: 'hidden' });
+      box.appendChild(reihe);
+      const erste = Math.floor((i * bw) / breit);
+      for (let n = erste; n * breit < (i + 1) * bw; n++) {
+        const feld = document.createElement('div');
+        Object.assign(feld.style, {
+          position: 'absolute', left: '0', top: '0', width: kachel + 'px', height: hoch + 'px',
+          transformOrigin: '0 0',
+          transform: 'translateX(' + (n * breit - i * bw) + 'px) scale(' + mass + ')',
+        });
+        reihe.appendChild(feld);
+        felder.push(feld);
+      }
+    }
+    melde(await Promise.all(felder.map(feld => spiele(feld, JSON.parse(JSON.stringify(daten))))), dauerIn(daten));
   })().catch(fehler);
 }
