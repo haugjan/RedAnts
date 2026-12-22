@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Best Player Gast».
-     Die Bewegung steht in sachlich.json, hier stehen nur Titel, Beschreibung und das
-     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
-     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
-     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
+     Das Bild steht in bilder.js unter sachlichBild, hier stehen nur Titel,
+     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
+     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
+     Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Best Player Gast</title>
 <meta name="description" content="Best Player der Gegnerinnen mit Verein und Logo.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="lottie.css">
+<link rel="stylesheet" href="clip.css">
 </head>
 <body>
-<script src="lottie.js"></script>
-<script src="lottie-host.js"></script>
-<script>lottieClip('sachlich.json', { wort: 'BEST PLAYER' });</script>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
+<script>wandClip({ wort: 'BEST PLAYER', dauer: 5000, zeichne: sachlichBild });</script>
 </body>
 </html>

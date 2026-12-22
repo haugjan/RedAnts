@@ -1,6 +1,6 @@
 # Torjubel: fünf Spielarten zur Auswahl
 
-> **Ueberholt am 22.12.2026.** Dieses Dokument beschreibt die Entwurfsrunden auf der alten HTML-Technik. Die Animationen laufen seither auf Lottie, und die hier genannten Dateien (`engine.js`, `animation.css`, die Vorschau-Datei) gibt es nicht mehr. Es bleibt stehen, weil die Begruendungen zu Farben, Takt und Aufbau weiter gelten; der Stand steht in ANIMATIONEN.md.
+> **Ueberholt am 22.12.2026.** Dieses Dokument beschreibt die Entwurfsrunden auf der alten HTML-Technik. Die hier genannten Dateien (`engine.js`, `animation.css`, die Vorschau-Datei) gibt es nicht mehr; eine Animation ist heute eine Seite, die ein Bild zu einer Zeit zeichnet. Es bleibt stehen, weil die Begruendungen zu Farben, Takt und Aufbau weiter gelten; der Stand steht in ANIMATIONEN.md.
 
 Fünf Varianten desselben Moments, je als Paar: eine Vorlage für die Wand und eine für die Bande. Alle laufen, alle sind Bild für Bild gerendert, so wie der Agent es tut. Das Konzept dahinter steht in [ANIMATIONEN.md](ANIMATIONEN.md).
 

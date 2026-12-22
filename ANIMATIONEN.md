@@ -4,24 +4,25 @@ Dieses Dokument legt fest, was gebaut wird, bevor gebaut wird. Es ist die Abnahm
 
 Anlass ist ein Clip des Partnervereins HC Rychenberg (`VID_20261220_172331205.mp4`): grosse Kinetik, Farbumschläge, laufende Wortmuster, durchgehend in Bewegung. Übernommen wird davon die Energie, nicht die Gestaltung. Poppins, das dunkle Rot und das Beige bleiben, wie sie sind.
 
-## Stand: die Animationen laufen auf Lottie
+## Stand: eine Animation ist eine Seite, die ein Bild zu einer Zeit zeichnet
 
-**22.12.2026.** Der Weg über handgeschriebenes HTML ist beendet. Jede Animation besteht jetzt aus einer kurzen HTML-Datei und einer **Lottie-Datei** (JSON), die ausserhalb gestaltet wird. Gestaltet wird nach dem Skill `red-ants-lottie-arena` unter `.claude/skills/`: fünf Farben, Poppins aufrecht, Overscan, Safe Zone, Prüfskript.
+**22.12.2026.** Zwei Anläufe liegen dahinter. Zuerst eine handgeschriebene Maschine von 180 KB (`engine.js`, `runtime.js`, `elements.js`), die nach mehreren Entwurfsrunden an ihre Grenze kam. Dann Lottie, am selben Tag wieder ausgebaut: es beantwortet die Frage «wo gestalte ich das ausserhalb des Codes», und die ist richtig für jemanden mit After Effects, aber falsch, wenn eine KI die Animationen schreibt. Der Beleg war der eine Entwurf, der wirklich ankam: er kam als Canvas-Seite, wurde in 938 KB Lottie übersetzt, verlor dabei seine gerechnete 3D-Kugel und hätte so laufen können, wie er war.
 
-Sieben Dateien tragen die sechzehn Animationen:
+Geblieben ist, was daran gut war:
 
-| Datei | Typ | Wofür |
-|---|---|---|
-| `tor.json` | A | der Jubel im Moment des Treffers, ohne Spielerin |
-| `jubel.json` | A | Torschützin, Assist, Big Save: derselbe Takt, am Schluss die Spielerin |
-| `ruf.json` | A | Eigentor, Make some Noise: nur das Wort |
-| `feier.json` | B | Best Player, Starting Six, Kader der Red Ants |
-| `strafe.json` | D | die eigene Strafe, warnend |
-| `sachlich.json` | E | alles, was den Gegnerinnen gilt: schwarz, weiss, beige |
-| `bande.json` | A | die Bandenkachel |
-| `tor-einschlag.json` | A | der Entwurf mit der Hohlkugel, zum Vergleich neben `tor.json` |
+- die handgeschriebene Maschine ist weg
+- der Agent kann seit dem Umbau **jede** Seite bildgenau zurückspulen, auch eine mit eigener Uhr: er ruft `window.clipSeek(ms)` auf. Vorher ging nur, was über die Web-Animations-API lief, eine Canvas-Animation also gar nicht
+- der Job kommt als dokumentiertes Objekt an, mit geladenen Bildern statt Verweisen
+- die Hallenmasse stehen an einer Stelle
+- die gerechnete Hohlkugel aus deiner Vorlage läuft unverändert, nicht ausgebacken
 
-Die HTML-Datei einer Animation sagt nur, welche Lottie-Datei sie spielt und mit welchem Wort. Soll eine Animation ein eigenes Aussehen bekommen, zeigt diese eine Zeile auf eine eigene Datei.
+| Datei | Wofür |
+|---|---|
+| `clip.js` | Job laden, Schrift und Bilder holen, Bühne bauen, Dauer und Zeitsprung melden |
+| `zeichnen.js` | Farben, Zeitkurven, wiederkehrende Bilder, die Hohlkugel |
+| `bilder.js` | die fünf Bilder, die sich mehrere Animationen teilen |
+| `tor.html` | schreibt sein Bild selbst, weil es die Hohlkugel mitbringt |
+| die übrigen fünfzehn | je eine kurze Seite, die ein Bild mit ihrem Wort aufruft |
 
 ### Zwei Tor-Animationen
 
@@ -29,13 +30,9 @@ Die HTML-Datei einer Animation sagt nur, welche Lottie-Datei sie spielt und mit 
 
 ### Eine Datei für beide Hallen
 
-Das war die offene Frage, sie ist entschieden.
+**Wand:** der Agent fotografiert immer 1024 × 576. Die WIN4 Stratos zeigt alle 576 Zeilen, nachgemessen am 22.12.2026. Für die AXA-Arena steht im Code 1280 × 628, woraus sich 502 Zeilen ergeben; gemessen hat sie dort noch niemand, die Zahl ist also eine Codezahl.
 
-**Wand:** der Agent fotografiert immer 1024 × 576. Die Stratos zeigt alle 576 Zeilen, die AXA-Arena die oberen 502, und 1024 × 502 hat genau das Verhältnis ihrer 1280 × 628. Derselbe Entwurf passt also unverzerrt in beide Hallen, wenn alles, was zählt, in den oberen 502 Zeilen steht und Hintergründe im Overscan 1600 × 900 liegen.
-
-**Bande:** eine Bande hat keine Länge, also bekommt sie keine. Gestaltet wird eine nahtlose **Kachel von 1152 × 192**, und `lottie-host.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Segmentgrenzen hinweg durchgezählt. In der Stratos sind das acht Kacheln auf 9216 × 192, in der AXA-Arena zehneinhalb auf 5760 × 90. Die angeschnittene fällt nicht auf, weil die beiden Kanten der Kachel zusammenpassen. Keine Datei wird je doppelt geführt.
-
-Entfallen sind `engine.js`, `runtime.js`, `elements.js`, `jubel.js`, `kinetik.js`, `band.js`, `animation.css` und `band.css` sowie die drei Torjubel-Varianten `tor-schlag`, `tor-voll` und `tor-bruch`. Sie stehen weiterhin in der Geschichte des Branches.
+**Bande:** eine Bande hat keine Länge, also bekommt sie keine. Gezeichnet wird eine nahtlose **Kachel von 1152 × 192**, und `clip.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Elementgrenzen hinweg durchgezählt. Dass die vier Elemente der Stratos nicht am Stück hängen, sondern zwei links und zwei rechts vom Screen mit dessen Fuss dazwischen, steht in `BAND_LAGE` an einer Stelle und lässt sich dort umdrehen.
 
 ## Befund
 

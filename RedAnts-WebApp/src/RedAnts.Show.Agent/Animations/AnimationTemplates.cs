@@ -7,7 +7,7 @@ namespace RedAnts.Show.Agent.Animations;
 
 public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload, ILogger<AnimationTemplates> log) : BackgroundService
 {
-    static readonly string[] Types = [".html", ".js", ".css", ".json"];
+    static readonly string[] Types = [".html", ".js", ".css"];
     static readonly TimeSpan Idle = TimeSpan.FromMinutes(10);
     public const string DownloadPath = "/api/halle/animation/templates";
 

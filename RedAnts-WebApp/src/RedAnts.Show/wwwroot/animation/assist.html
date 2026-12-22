@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Assist».
-     Die Bewegung steht in jubel.json, hier stehen nur Titel, Beschreibung und das
-     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
-     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
-     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
+     Das Bild steht in bilder.js unter jubelBild, hier stehen nur Titel,
+     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
+     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
+     Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Assist</title>
 <meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «ASSIST».">
 <meta name="side" content="home">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="lottie.css">
+<link rel="stylesheet" href="clip.css">
 </head>
 <body>
-<script src="lottie.js"></script>
-<script src="lottie-host.js"></script>
-<script>lottieClip('jubel.json', { wort: 'ASSIST' });</script>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
+<script>wandClip({ wort: 'ASSIST', dauer: 5600, zeichne: jubelBild });</script>
 </body>
 </html>

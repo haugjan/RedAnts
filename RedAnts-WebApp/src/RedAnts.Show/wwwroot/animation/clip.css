@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Die Bühne, auf der eine Lottie-Datei abgespielt wird
+   Die Bühne, auf der eine Animation gezeichnet wird
    --------------------------------------------------------------------------
    Hier steht nur, wo gespielt wird, nicht was. Das Aussehen einer Animation
-   steht vollständig in ihrer Lottie-Datei; diese Datei bringt weder Farbe noch
-   Form mit, sondern einen schwarzen Grund und die Masse.
+   steht in ihrer eigenen Datei; diese hier bringt weder Farbe noch Form mit,
+   sondern einen schwarzen Grund und die Masse.
 
    MASSE
      Wand    1024 × 576. Das ist der Ausschnitt, den der Agent fotografiert.
@@ -13,8 +13,8 @@
      Bande   Versandformat 2304 × 768: vier Streifen zu 2304 × 192
              übereinander, welche die Steuerung zu einem langen Band aufrollt.
 
-   Die Bühne selbst wird in lottie-host.js gebaut und bekommt ihre Masse aus
-   der Lottie-Datei; die Regeln hier gelten für jede Grösse.
+   Die Bühne selbst wird in clip.js gebaut und bekommt ihre Masse von der
+   Animation; die Regeln hier gelten für jede Grösse.
    ========================================================================== */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,4 +30,4 @@ body.solo > :not(#solo) { display: none !important; }
 
 #solo { position: relative; overflow: hidden; background: #000; }
 
-#solo svg { display: block; }
+#solo { display: block; }

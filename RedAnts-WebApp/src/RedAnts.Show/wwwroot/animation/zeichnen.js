@@ -1,0 +1,418 @@
+/* ==========================================================================
+   Die Bausteine, aus denen die Animationen gezeichnet werden
+   --------------------------------------------------------------------------
+   Farben, Zeitkurven und die wiederkehrenden Bilder. Jede Funktion zeichnet
+   in den uebergebenen ctx und haelt sich an die fuenf erlaubten Farben.
+
+   Der Kern der Hohlkugel stammt aus Jans Vorlage
+   red_ants_torjubel_einschlag_hohlkugel_3d.html und ist unveraendert
+   uebernommen: 26 Loecher nach dem goldenen Winkel, je Bild in 3D gedreht und
+   mit destination-out ausgestanzt, dazu das mitrotierende Gitter. Das ist
+   gerechnete 3D, kein nachgebautes Bild.
+
+   Schrift ist Poppins, aufrecht. 900 fuer Emotion, 700 und 600 fuer Sachliches.
+   ========================================================================== */
+
+const F = CLIP_FARBEN;
+const TAKT = 460;
+
+function ruhigRaus(t) { return 1 - Math.pow(1 - t, 3); }
+function scharfRein(t) { return t * t * t; }
+
+// Auf jedem Takt kurz anziehen und wieder loslassen.
+function takten(ms, ab, hub) {
+  if (ms < ab) return 1;
+  const phase = ((ms - ab) % TAKT) / TAKT;
+  return phase < 0.25 ? 1 + (hub - 1) * (1 - phase / 0.25) : 1;
+}
+
+// Auftauchen durch Wachsen, mit kurzem Ueberschwinger.
+function wachsen(ms, ab, dauer) {
+  if (ms < ab) return 0;
+  const t = Math.min(1, (ms - ab) / dauer);
+  return 0.58 + ruhigRaus(t) * 0.42 + Math.sin(t * Math.PI) * 0.08;
+}
+
+function flaeche(ctx, farbe, W, H) {
+  ctx.fillStyle = farbe;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Drei Bilder Weiss. Der Schnitt, den man spuert.
+function blitz(ctx, ms, ab, W, H, dauer) {
+  const lang = dauer || 70;
+  if (ms < ab || ms >= ab + lang) return;
+  ctx.fillStyle = 'rgba(255,255,255,' + (1 - (ms - ab) / lang).toFixed(3) + ')';
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Der Kameraruck beim Einschlag: kurz, hart, und danach wieder ruhig.
+function ruck(ctx, ms, ab, W, H, lang, weite) {
+  const dauer = lang || 260;
+  let x = 0, y = 0, mass = 1;
+  if (ms >= ab && ms < ab + dauer) {
+    const k = 1 - (ms - ab) / dauer;
+    x = Math.sin((ms - ab) * 0.16) * (weite || 20) * k;
+    y = Math.cos((ms - ab) * 0.12) * (weite || 20) * 0.7 * k;
+    mass = 1 + 0.05 * k;
+  }
+  ctx.translate(W / 2 + x, H / 2 + y);
+  ctx.scale(mass, mass);
+  ctx.translate(-W / 2, -H / 2);
+}
+
+// Ein Wort, mittig, das beim Auftauchen waechst und auf dem Takt anzieht.
+function wort(ctx, text, x, y, groesse, farbe, mass) {
+  if (!text) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(mass || 1, mass || 1);
+  ctx.font = '900 ' + groesse + 'px Poppins, sans-serif';
+  ctx.fillStyle = farbe;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+function zeile(ctx, text, x, y, groesse, farbe, gewicht) {
+  if (!text) return;
+  ctx.font = (gewicht || 600) + ' ' + groesse + 'px Poppins, sans-serif';
+  ctx.fillStyle = farbe;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+// Ein Bild in seinen Kasten, ohne es zu verzerren.
+function einpassen(ctx, bild, x, y, breit, hoch, fuellen) {
+  if (!bild) return;
+  const mass = fuellen
+    ? Math.max(breit / bild.naturalWidth, hoch / bild.naturalHeight)
+    : Math.min(breit / bild.naturalWidth, hoch / bild.naturalHeight);
+  const b = bild.naturalWidth * mass, h = bild.naturalHeight * mass;
+  ctx.save();
+  if (fuellen) { ctx.beginPath(); ctx.rect(x, y, breit, hoch); ctx.clip(); }
+  ctx.drawImage(bild, x + (breit - b) / 2, y + (hoch - h) / 2, b, h);
+  ctx.restore();
+}
+
+// Das Vereinszeichen gehoert auf Weiss, nie direkt auf Rot oder Schwarz.
+function zeichenAufWeiss(ctx, bild, cx, cy, breit, hoch, mass) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(mass || 1, mass || 1);
+  ctx.fillStyle = F.weiss;
+  ctx.beginPath();
+  ctx.roundRect(-breit / 2, -hoch / 2, breit, hoch, 18);
+  ctx.fill();
+  if (bild) einpassen(ctx, bild, -breit / 2 + 24, -hoch / 2 + 24, breit - 48, hoch - 48, false);
+  ctx.restore();
+}
+
+// Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
+// Alles ueber 500, weil die AXA-Arena unten abschneidet.
+function karte(ctx, ms, ab, job, W, H, o) {
+  o = o || {};
+  const ton = o.farbe || F.beige;
+  const auf = (verzug, dauer) => Math.min(1, Math.max(0, (ms - ab - verzug) / (dauer || 180)));
+
+  if (job.foto) {
+    const m = wachsen(ms, ab, 260);
+    if (m > 0) {
+      ctx.save();
+      ctx.globalAlpha = auf(0);
+      ctx.translate(246, 256);
+      ctx.scale(m, m);
+      einpassen(ctx, job.foto, -150, -200, 300, 400, false);
+      ctx.restore();
+    }
+  }
+
+  ctx.save();
+  ctx.globalAlpha = auf(120);
+  wort(ctx, job.wort, 664, 142, 54, ton, wachsen(ms, ab + 120, 220));
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = auf(260);
+  wort(ctx, job.nummer, 664, 226, 108, ton, wachsen(ms, ab + 260, 220));
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = auf(400);
+  zeile(ctx, job.vorname, 664, 300, 36, ton, 600);
+  ctx.restore();
+
+  if (job.nachname) {
+    const breite = Math.min(560, 120 + job.nachname.length * 34);
+    ctx.save();
+    ctx.globalAlpha = auf(520);
+    ctx.translate(664, 368);
+    ctx.rotate(-0.052);
+    ctx.fillStyle = F.signal;
+    ctx.fillRect(-breite / 2, -46, breite * Math.min(1, auf(520, 300)), 92);
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = auf(600);
+    ctx.translate(664, 372);
+    ctx.rotate(-0.052);
+    zeile(ctx, job.nachname, 0, 0, 56, ton, 700);
+    ctx.restore();
+  }
+
+  // Das Strafmass gehoert nur auf die Strafen; sonst stuende es unter jedem
+  // Best Player, nur weil der Job es mitbringt.
+  if (o.strafe && job.strafe) {
+    ctx.save();
+    ctx.globalAlpha = auf(740);
+    zeile(ctx, job.strafe, 664, 432, 38, ton, 600);
+    ctx.restore();
+  }
+
+  // Werbung nur dort, wo sie hingehoert: die Gegnerinnen bringen keine mit,
+  // und unter einer Strafe steht schon das Strafmass.
+  if (o.werbung) job.sponsoren.slice(0, 3).forEach((bild, n) => {
+    ctx.save();
+    ctx.globalAlpha = auf(860 + n * 120);
+    einpassen(ctx, bild, 470 + n * 170, 424, 160, 56, false);
+    ctx.restore();
+  });
+}
+
+// Der Ticker der Bande: ein Wort alle 576 Pixel, damit die Kachel nahtlos ist.
+function ticker(ctx, text, W, H, groesse, farbe, versatz) {
+  ctx.font = '900 ' + groesse + 'px Poppins, sans-serif';
+  ctx.fillStyle = farbe;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const feld = 576;
+  const schub = ((versatz || 0) % feld + feld) % feld;
+  for (let x = -feld; x < W + feld; x += feld) ctx.fillText(text, x + feld / 2 - schub, H / 2);
+  ctx.fillStyle = F.beige;
+  for (let x = -feld; x <= W + feld; x += feld) {
+    ctx.beginPath();
+    ctx.arc(x - schub, H / 2, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Die ausgestanzte Aussenschale entsteht auf einem eigenen Feld, weil
+// destination-out sonst alles mitnaehme, was schon darunter liegt.
+const kugelFeld = document.createElement('canvas');
+const kugelFeldCtx = kugelFeld.getContext('2d');
+
+// 26 gleichmässig auf der Einheitskugel verteilte Löcher (Fibonacci-Verteilung)
+const HOLES = [];
+const HOLE_COUNT = 26;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+for (let i = 0; i < HOLE_COUNT; i++) {
+  const y = 1 - (i / (HOLE_COUNT - 1)) * 2;
+  const rAtY = Math.sqrt(Math.max(0, 1 - y * y));
+  const theta = GOLDEN_ANGLE * i;
+  HOLES.push({
+    x: Math.cos(theta) * rAtY,
+    y: y,
+    z: Math.sin(theta) * rAtY,
+  });
+}
+
+function rotate3D(x, y, z, cosX, sinX, cosY, sinY) {
+  const x1 = x * cosY + z * sinY;
+  const z1 = -x * sinY + z * cosY;
+  const y2 = y * cosX - z1 * sinX;
+  const z2 = y * sinX + z1 * cosX;
+  return { x: x1, y: y2, z: z2 };
+}
+
+// Dezentes mitrotierendes IFF-Gittermuster (Breiten- und Längengrade)
+function gitter(ctx, r, cosX, sinX, cosY, sinY) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx.lineWidth = Math.max(1, r * 0.012);
+  ctx.lineCap = 'round';
+  const steps = 48;
+
+  // Breitengrade
+  const lats = [-0.66, -0.33, 0, 0.33, 0.66];
+  for (let li = 0; li < lats.length; li++) {
+    const lat = lats[li] * (Math.PI / 2);
+    const y = Math.sin(lat);
+    const ringR = Math.cos(lat);
+    let drawing = false;
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const theta = (s / steps) * Math.PI * 2;
+      const p = rotate3D(Math.cos(theta) * ringR, y, Math.sin(theta) * ringR, cosX, sinX, cosY, sinY);
+      if (p.z > 0) {
+        if (!drawing) { ctx.moveTo(p.x * r, p.y * r); drawing = true; }
+        else { ctx.lineTo(p.x * r, p.y * r); }
+      } else {
+        drawing = false;
+      }
+    }
+    ctx.stroke();
+  }
+
+  // Längengrade
+  const lngCount = 8;
+  for (let li = 0; li < lngCount; li++) {
+    const phi = (li / lngCount) * Math.PI * 2;
+    const cosP = Math.cos(phi), sinP = Math.sin(phi);
+    let drawing = false;
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const lat = -Math.PI / 2 + (s / steps) * Math.PI;
+      const ringR = Math.cos(lat);
+      const y = Math.sin(lat);
+      const p = rotate3D(cosP * ringR, y, sinP * ringR, cosX, sinX, cosY, sinY);
+      if (p.z > 0) {
+        if (!drawing) { ctx.moveTo(p.x * r, p.y * r); drawing = true; }
+        else { ctx.lineTo(p.x * r, p.y * r); }
+      } else {
+        drawing = false;
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Realistischer 3D-Unihockeyball (3-Ebenen-Hohlkugel-Technik)
+function kugel3d(ctx, cx, cy, r, rotX, rotY, bgColor) {
+  if (r < 2) return;
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  const holeBaseR = r * 0.165;
+  const wallThickness = Math.max(1.2, r * 0.032);
+
+  const backHoles = [];
+  const frontHoles = [];
+  for (let i = 0; i < HOLES.length; i++) {
+    const h = HOLES[i];
+    const p = rotate3D(h.x, h.y, h.z, cosX, sinX, cosY, sinY);
+    if (p.z < -0.02) backHoles.push(p);
+    else if (p.z > 0.02) frontHoles.push(p);
+  }
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // EBENE 1: Innenraum / Rückwand + hintere Löcher (z < -0.02)
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.992, 0, Math.PI * 2);
+  ctx.clip();
+
+  const innerGrad = ctx.createRadialGradient(r * 0.22, r * 0.25, r * 0.08, 0, 0, r);
+  innerGrad.addColorStop(0, F.weiss);
+  innerGrad.addColorStop(0.28, F.beige);
+  innerGrad.addColorStop(0.68, 'rgba(0, 0, 0, 0.72)');
+  innerGrad.addColorStop(1, 'rgba(0, 0, 0, 0.88)');
+  ctx.fillStyle = innerGrad;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  for (let i = 0; i < backHoles.length; i++) {
+    const p = backHoles[i];
+    const nz = Math.abs(p.z);
+    const px = p.x * r * 0.92;
+    const py = p.y * r * 0.92;
+    const angle = Math.atan2(p.y, p.x);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, holeBaseR * 0.9 * nz, holeBaseR * 0.9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = bgColor || F.schwarz;
+    ctx.fill();
+    ctx.lineWidth = Math.max(0.8, r * 0.012);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // EBENE 2: Plastik-Wandstärke für vordere Löcher (z > 0.02)
+  for (let i = 0; i < frontHoles.length; i++) {
+    const p = frontHoles[i];
+    const px = p.x * r * 0.955;
+    const py = p.y * r * 0.955;
+    const angle = Math.atan2(p.y, p.x);
+    ctx.save();
+    ctx.translate(px - p.x * wallThickness, py - p.y * wallThickness);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, holeBaseR * p.z, holeBaseR, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.5, wallThickness * 1.15);
+    ctx.strokeStyle = 'rgba(227, 216, 178, 0.95)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // EBENE 3: Aussenschale auf Offscreen-Canvas mit destination-out
+  const size = Math.ceil(r * 2 + 8);
+  if (kugelFeld.width !== size || kugelFeld.height !== size) {
+    kugelFeld.width = size;
+    kugelFeld.height = size;
+  } else {
+    kugelFeldCtx.clearRect(0, 0, size, size);
+  }
+
+  const half = size / 2;
+  kugelFeldCtx.save();
+  kugelFeldCtx.translate(half, half);
+
+  kugelFeldCtx.beginPath();
+  kugelFeldCtx.arc(0, 0, r, 0, Math.PI * 2);
+  const outerGrad = kugelFeldCtx.createRadialGradient(-r * 0.34, -r * 0.34, r * 0.06, 0, 0, r);
+  outerGrad.addColorStop(0, F.weiss);
+  outerGrad.addColorStop(0.55, F.weiss);
+  outerGrad.addColorStop(0.84, 'rgba(227, 216, 178, 0.92)');
+  outerGrad.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
+  kugelFeldCtx.fillStyle = outerGrad;
+  kugelFeldCtx.fill();
+
+  // Mitrotierendes IFF-Gittermuster auf die Aussenschale
+  kugelFeldCtx.save();
+  kugelFeldCtx.beginPath();
+  kugelFeldCtx.arc(0, 0, r, 0, Math.PI * 2);
+  kugelFeldCtx.clip();
+  gitter(kugelFeldCtx, r, cosX, sinX, cosY, sinY);
+  kugelFeldCtx.restore();
+
+  // Vordere Löcher echt ausstanzen
+  kugelFeldCtx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < frontHoles.length; i++) {
+    const p = frontHoles[i];
+    const px = p.x * r * 0.955;
+    const py = p.y * r * 0.955;
+    const angle = Math.atan2(p.y, p.x);
+    kugelFeldCtx.save();
+    kugelFeldCtx.translate(px, py);
+    kugelFeldCtx.rotate(angle);
+    kugelFeldCtx.beginPath();
+    kugelFeldCtx.ellipse(0, 0, holeBaseR * p.z, holeBaseR, 0, 0, Math.PI * 2);
+    kugelFeldCtx.fillStyle = F.schwarz;
+    kugelFeldCtx.fill();
+    kugelFeldCtx.restore();
+  }
+  kugelFeldCtx.globalCompositeOperation = 'source-over';
+  kugelFeldCtx.restore();
+
+  ctx.drawImage(kugelFeld, -half, -half);
+
+  // Scharfer Aussenrand für LED-Wand
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(1.2, r * 0.015);
+  ctx.strokeStyle = 'rgba(227, 216, 178, 0.85)';
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// Logo oder sauberer aufrechter Typografie-Platzhalter auf #FFFFFF

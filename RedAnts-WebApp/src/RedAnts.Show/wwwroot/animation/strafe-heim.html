@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Heim».
-     Die Bewegung steht in strafe.json, hier stehen nur Titel, Beschreibung und das
-     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
-     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
-     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
+     Das Bild steht in bilder.js unter strafeBild, hier stehen nur Titel,
+     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
+     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
+     Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Heim</title>
-<meta name="description" content="Die bestrafte Spielerin mit dem Strafmass.">
+<meta name="description" content="Die bestrafte Spielerin mit dem Strafmass, warnend auf schwarzem Grund.">
 <meta name="side" content="home">
 <meta name="player" content="ja">
 <meta name="penalty" content="ja">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="lottie.css">
+<link rel="stylesheet" href="clip.css">
 </head>
 <body>
-<script src="lottie.js"></script>
-<script src="lottie-host.js"></script>
-<script>lottieClip('strafe.json', { wort: 'STRAFE' });</script>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
+<script>wandClip({ wort: 'STRAFE', dauer: 5000, zeichne: strafeBild });</script>
 </body>
 </html>

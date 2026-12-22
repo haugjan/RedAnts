@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Make some Noise».
-     Die Bewegung steht in ruf.json, hier stehen nur Titel, Beschreibung und das
-     Wort. Soll diese Animation ein eigenes Aussehen bekommen, zeigt der Aufruf
-     unten auf eine eigene Lottie-Datei; sonst aendert sich nichts.
-     Die Namen der Platzhalter stehen oben in lottie-host.js. -->
+     Das Bild steht in bilder.js unter rufBild, hier stehen nur Titel,
+     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
+     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
+     Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Make some Noise</title>
-<meta name="description" content="Nur das Wort: der Aufruf gilt der Halle.">
+<meta name="description" content="Nur das Wort, zweizeilig: der Aufruf gilt der Halle.">
 <meta name="side" content="home">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="lottie.css">
+<link rel="stylesheet" href="clip.css">
 </head>
 <body>
-<script src="lottie.js"></script>
-<script src="lottie-host.js"></script>
-<script>lottieClip('ruf.json', { wort: 'MAKE SOME\rNOISE!' });</script>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
+<script>wandClip({ wort: 'MAKE SOME\rNOISE!', dauer: 5600, zeichne: rufBild });</script>
 </body>
 </html>
