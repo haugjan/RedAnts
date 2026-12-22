@@ -20,16 +20,20 @@ Du erstellst produktionsreife **Lottie-JSON-Dateien** (Schema `"v": "5.7.4"`, `"
 * Safe Zone (Pflicht für Texte, Zahlen, Logo, Balken):
   * X: `102` bis `922 px` (max. Breite `820 px`)
   * Y: `63` bis `463 px` (max. Höhe `400 px`)
-  * Grund für die Höhe: die **AXA-Arena** schneidet die Wand unten ab. Sie steht im Code auf 1280 × 628, der Agent skaliert mit `LedWidth / 1024` und fotografiert damit 502 von 576 Zeilen. Unter `500 px` gehört dort nichts, was zählt. Die **WIN4 Stratos** zeigt dagegen alle 576 Zeilen, unverzerrt und unbeschnitten (an der Wand nachgemessen am 22.12.2026). Die früher genannten 526 kamen von den alten Stream-Overlays der Stratos, denen unten 50 Zeilen fehlten; das war ein Fehler der Halle.
+  * **WIN4 Stratos, gemessen am 22.12.2026:** zeigt alle 576 Zeilen, unverzerrt und unbeschnitten. Die früher genannten 526 kamen von den alten Stream-Overlays, denen unten 50 Zeilen fehlten; das war ein Fehler der Halle, kein Mass der Wand.
+  * **AXA-Arena, nicht gemessen:** im Code stehen 1280 × 628, und daraus rechnet der Agent mit `LedWidth / 1024` einen Ausschnitt von 502 der 576 Zeilen. Diese 628 sind eine Codezahl, keine Hallenzahl: in der AXA ist weder Wand noch Bande je ausgemessen worden. Die Safe Zone bis `463 px` hält deshalb Abstand, bis jemand dort steht und nachmisst.
   * In Arbeit: die Stratos kann den Screen auch mit überdecktem Scoreboard fahren, dann ist die Fläche `1024 × 768`. Der Agent kennt das noch nicht, `ClipRenderer` steht fest auf 576.
+  * **Läuft die Bande mit, gehören die untersten 192 Zeilen der Wand gestalterisch zur Bande** und nicht zur Wand: sie sind das mittlere Stück der durchgehenden Linie durch die Halle. Technisch bleibt die Wand 576 hoch, der Fuss muss sich nur an der Bande orientieren. Eine reine Wandanimation darf die volle Höhe nutzen.
 
 ### LED-Bande (Kachel)
 * Auflösung: `"w": 1152, "h": 192`, `"fr": 30`. **Keine Hallengrösse.** Eine Bande hat keine Länge, also bekommt sie keine: gestaltet wird eine Kachel, und `lottie-host.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Segmentgrenzen hinweg durchgezählt.
 
 | Halle | Segment | Segmente | Band | Kachel skaliert | Kacheln |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| WIN4 Stratos | 2304 × 192 | 4 | 9216 × 192 | 1152 | 8 (genau) |
-| AXA Arena | 960 × 90 | 6 | 5760 × 90 | 540 | 10.67 |
+| WIN4 Stratos | 2304 × 192 | 4 | 10240 × 192 | 1152 | 8.9 |
+| AXA Arena (ungemessen) | 960 × 90 | 6 | 5760 × 90 | 540 | 10.67 |
+
+* **Die vier Elemente der Stratos hängen nicht am Stück.** Zwei links und zwei rechts vom Screen, und der Fuss des Screens läuft nahtlos dazwischen: `Bande 1 | Bande 2 | Screen-Fuss 1024 | Bande 3 | Bande 4`. Der durchgehende Streifen ist damit 10240 lang. Wo das in der Faltung steht: `BAND_LAGE` in `lottie-host.js`, an einer Stelle und umkehrbar. Noch nicht abgelesen ist, welcher Transportblock auf welchem Element landet.
 
 * **Nahtlos ist Pflicht.** Die letzte Kachel wird angeschnitten; das darf man nicht sehen. Praktisch heisst das: zwei Felder zu `576 px` mit dem Wort je in der Mitte, Trennzeichen auf `x = 0`, `576` und `1152`. Das auf `0` zeigt seine rechte Hälfte, das auf `1152` seine linke, auf dem Band ergeben sie eines.
 * **Keine Wischer und keine Bewegung über die Kachelgrenze.** Ein Wischer liefe in jeder Kachel gleichzeitig und zerlegte das Band in Abschnitte, statt es als einen Streifen zu zeigen. Harte Schnitte, Blitze und Grössenwechsel wirken dagegen über die ganze Bande gleich und sind erwünscht.

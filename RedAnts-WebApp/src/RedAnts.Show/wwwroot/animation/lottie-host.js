@@ -203,28 +203,64 @@ function lottieClip(datei, o) {
   })().catch(fehler);
 }
 
+/* Wo die Bandenelemente in der Halle haengen.
+   --------------------------------------------------------------------------
+   Das Transportbild stapelt die Elemente untereinander, in der Halle haengen
+   sie nebeneinander. Welcher Block wohin gehoert, steht hier und nur hier.
+
+   WIN4 Stratos: zwei Elemente links, zwei rechts vom Screen, und der Fuss des
+   Screens laeuft nahtlos dazwischen. Der durchgehende Streifen ist damit
+   10240 lang und nicht 9216:
+
+     Bande 1 | Bande 2 | Screen-Fuss | Bande 3 | Bande 4
+      2304      2304        1024        2304      2304
+
+   NICHT ABGELESEN: dass der erste 192er-Block des Transportbildes auf dem
+   linken aeusseren Element landet. Das Testbild der Halle beschriftet jeden
+   Streifen mit seiner Nummer; bis das jemand abgelesen hat, ist die Reihenfolge
+   eine begruendete Annahme. Sie umzudrehen heisst, hier BLOECKE zu drehen.
+
+   AXA-Arena: ungemessen. Weder Laenge noch Reihenfolge noch Hoehe sind bestaetigt;
+   die 6 x 960 x 90 im Code sind eine Codezahl, keine Hallenzahl. Ohne Angabe
+   haengen die Elemente am Stueck, was dem heutigen Verhalten entspricht. */
+const BAND_LAGE = {
+  bloecke: null,   // Reihenfolge der Transportbloecke, null = der Reihe nach
+  fuss: 0,         // Breite des Zwischenstuecks (Stratos: 1024)
+  nach: 0,         // nach wie vielen Elementen es liegt (Stratos: 2), 0 = keines
+};
+
+function bandLage(params, opt) {
+  const zahl = (name, fallback) => Number(params.get(name) || opt[name] || fallback);
+  return {
+    bw: zahl('bw', 2304),
+    bh: zahl('bh', 192),
+    bn: zahl('bn', 4),
+    fuss: zahl('bf', BAND_LAGE.fuss),
+    nach: zahl('bs', BAND_LAGE.nach),
+    bloecke: opt.bloecke || BAND_LAGE.bloecke,
+  };
+}
+
 /* Eine Animation fuer die Bande.
    Eine Bande hat keine Laenge, also bekommt sie keine: gestaltet wird eine
    nahtlose Kachel, und hier wird sie so oft nebeneinander gelegt, wie das Band
-   lang ist. Die Halle liefert dazu drei Zahlen: bw × bh je Segment, bn
-   Segmente untereinander, die die Steuerung zu einem langen Streifen aufrollt.
+   lang ist, auf die Bandhoehe skaliert.
 
-     Stratos  4 × 2304 × 192 → Band 9216 × 192, Kachel 1152 → 8 Stueck
-     AXA      6 ×  960 ×  90 → Band 5760 ×  90, Kachel  540 → 10.67 Stueck
+     Stratos  4 x 2304 x 192, Kachel 1152 -> 8 Stueck auf 9216
+     AXA      6 x  960 x  90, Kachel  540 -> 10.67 Stueck auf 5760
 
-   Die Kachel wird auf die Bandhoehe skaliert und ueber die Segmentgrenzen
-   hinweg durchgezaehlt, nicht je Segment neu begonnen: das Band ist ein
-   einziger Streifen, und die Segmente sind nur die Art, wie er versendet wird.
-   Die letzte Kachel darf mitten durchgeschnitten sein, weil ihre beiden Kanten
-   zusammenpassen. */
+   Gezaehlt wird ueber die Elementgrenzen hinweg, nicht je Element neu: das Band
+   ist ein einziger Streifen, und das Stapeln ist nur die Art, wie er versendet
+   wird. Die letzte Kachel darf mitten durchgeschnitten sein, weil ihre beiden
+   Kanten zusammenpassen.
+
+   Was eine Kachel nicht kann: ein einmaliger Effekt ueber die ganze Halle. Dafuer
+   muesste die Datei so lang sein wie das Band, und das waere je Halle eine eigene. */
 function lottieBand(datei, o) {
   (async () => {
     o = o || {};
-    const params = new URLSearchParams(location.search);
-    const opt = window.__band || {};
-    const bw = Number(params.get('bw') || opt.bw || 2304);
-    const bh = Number(params.get('bh') || opt.bh || 192);
-    const bn = Number(params.get('bn') || opt.bn || 4);
+    const lage = bandLage(new URLSearchParams(location.search), window.__band || {});
+    const { bw, bh, bn } = lage;
 
     const daten = await hole(datei, o.wort);
     const kachel = daten.w || 1152, hoch = daten.h || 192;
@@ -236,16 +272,17 @@ function lottieBand(datei, o) {
 
     const felder = [];
     for (let i = 0; i < bn; i++) {
+      const platz = lage.bloecke ? lage.bloecke[i] : i;
+      const beginn = platz * bw + (lage.nach > 0 && platz >= lage.nach ? lage.fuss : 0);
       const reihe = document.createElement('div');
       Object.assign(reihe.style, { position: 'absolute', left: '0', top: (i * bh) + 'px', width: bw + 'px', height: bh + 'px', overflow: 'hidden' });
       box.appendChild(reihe);
-      const erste = Math.floor((i * bw) / breit);
-      for (let n = erste; n * breit < (i + 1) * bw; n++) {
+      for (let n = Math.floor(beginn / breit); n * breit < beginn + bw; n++) {
         const feld = document.createElement('div');
         Object.assign(feld.style, {
           position: 'absolute', left: '0', top: '0', width: kachel + 'px', height: hoch + 'px',
           transformOrigin: '0 0',
-          transform: 'translateX(' + (n * breit - i * bw) + 'px) scale(' + mass + ')',
+          transform: 'translateX(' + (n * breit - beginn) + 'px) scale(' + mass + ')',
         });
         reihe.appendChild(feld);
         felder.push(feld);
