@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Heim».
-     Das Bild steht in bilder.js unter strafeBild, hier stehen nur Titel,
-     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
-     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
-     Was zeichne() bekommt, steht oben in clip.js. -->
+     Wer bestraft wurde. Was daraus folgt, sagt «Boxplay».
+     Das Bild steht in bilder.js unter strafeBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Strafe Heim</title>
-<meta name="description" content="Die bestrafte Spielerin mit dem Strafmass, warnend auf schwarzem Grund.">
+<meta name="description" content="Die bestrafte Spielerin der Red Ants mit ihrem Strafmass.">
 <meta name="side" content="home">
 <meta name="player" content="ja">
 <meta name="penalty" content="ja">
@@ -19,6 +19,12 @@
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
 <script src="bilder.js"></script>
-<script>wandClip({ wort: 'STRAFE', dauer: 5000, zeichne: strafeBild });</script>
+<script>
+wandClip({
+  wort: 'STRAFE',
+  dauer: 5000,
+  zeichne: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM }),
+});
+</script>
 </body>
 </html>

@@ -2,21 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Strafe Gast»: die Strafe der Gegnerinnen, also unser Powerplay.
-
-     Fuenf Szenen nach Jans Vorlage: die Trillerpfeife zittert auf Schwarz,
-     dann STRAFE GEGNER, dann POWERPLAY auf Signalrot, dasselbe mit dem
-     Fokus-Splitter auf Dunkelrot, und am Schluss die bestrafte Spielerin.
-
-     Abweichung von der Vorlage, bewusst: dort steht am Ende das Zeichen auf
-     Weiss. Hier steht die Spielerin, weil dieses Bild neun Sekunden haengt und
-     die Halle dann wissen soll, wer draussen ist. Zurueck zur Vorlage waere
-     die letzte Szene gegen zeichenAufWeiss() zu tauschen.
-
-     Boxplay, also die eigene Strafe, ist noch nicht gebaut; strafe-heim.html
-     laeuft weiter auf strafeBild. -->
+<!-- Animation «Strafe Gast».
+     Wer bestraft wurde. Was daraus folgt, sagt «Powerplay».
+     Das Bild steht in bilder.js unter strafeBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Strafe Gast</title>
-<meta name="description" content="Die Strafe der Gegnerinnen: Trillerpfeife, «Strafe Gegner», Powerplay, zuletzt die bestrafte Spielerin.">
+<meta name="description" content="Die bestrafte Gegnerin mit ihrem Strafmass, im Gast-Bild ohne Rot.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <meta name="penalty" content="ja">
@@ -26,73 +18,12 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
-<script src="pfeife.js"></script>
+<script src="bilder.js"></script>
 <script>
-const S1 = 1200, S2 = 2500, S3 = 3900, S4 = 5200, ENDE = 6800;
-
-// Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
-function anschlag(ms, ab) {
-  const seit = ms - ab;
-  if (seit < 150) return 0.60 + 0.46 * ruhigRaus(seit / 150);
-  if (seit < 270) return 1.06 - 0.06 * ruhigRaus((seit - 150) / 120);
-  return takten(ms, ab, 1.065);
-}
-
 wandClip({
-  wort: 'POWERPLAY',
-  dauer: ENDE,
-  zeichne(ctx, ms, job, W, H) {
-    [S1, S2, S3, S4].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
-
-    if (ms < S1) {
-      flaeche(ctx, F.schwarz, W, H);
-      const auftritt = 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260));
-      pfeife(ctx, W / 2 + 14, H / 2 + 24, auftritt, ms / S1, F.signal);
-    }
-
-    else if (ms < S2) {
-      flaeche(ctx, F.schwarz, W, H);
-      const mass = anschlag(ms, S1);
-      wort(ctx, 'STRAFE', W / 2, H / 2 - 68, 154, F.beige, mass);
-      wort(ctx, 'GEGNER', W / 2, H / 2 + 82, 142, F.weiss, mass);
-    }
-
-    else if (ms < S3) {
-      flaeche(ctx, F.signal, W, H);
-      wort(ctx, job.wort, W / 2, H / 2 + 6, 136, F.weiss, anschlag(ms, S2));
-    }
-
-    else if (ms < S4) {
-      flaeche(ctx, F.dunkel, W, H);
-      const puls = takten(ms, S3, 1.07);
-      const seit = ms - S3;
-      let bruch = 0;
-      if (seit > 120 && seit < 490) bruch = Math.sin(((seit - 120) / 370) * Math.PI);
-      else if (seit > 700 && seit < 1040) bruch = Math.sin(((seit - 700) / 340) * Math.PI) * 0.85;
-
-      [[0, H * 0.41, -68], [H * 0.41, H * 0.60, 82], [H * 0.60, H, -56]].forEach(([y0, y1, dx]) => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, y0, W, y1 - y0);
-        ctx.clip();
-        wort(ctx, job.wort, W / 2 + dx * bruch, H / 2 + 6, 136, F.beige, puls);
-        ctx.restore();
-      });
-    }
-
-    else {
-      flaeche(ctx, F.schwarz, W, H);
-      const linie = 820 * Math.min(1, (ms - S4) / 320);
-      ctx.fillStyle = F.signal;
-      ctx.fillRect(W / 2 - linie / 2, 60, linie, 8);
-      karte(ctx, ms, S4, job, W, H, { farbe: F.weiss, strafe: true });
-    }
-
-    blitz(ctx, ms, S1, W, H);
-    blitz(ctx, ms, S2, W, H);
-    blitz(ctx, ms, S3, W, H);
-    blitz(ctx, ms, S4, W, H);
-  },
+  wort: 'STRAFE',
+  dauer: 5000,
+  zeichne: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: GAST, gast: true }),
 });
 </script>
 </body>

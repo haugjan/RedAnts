@@ -2,20 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Animation «Tor»: der Jubel im Moment des Treffers. Keine Spielerin, denn
-     wer getroffen hat, steht da noch nicht fest; die kommt danach mit
-     «Torschuetzin».
-
-     Vier Szenen nach Jans Vorlage: die Hohlkugel fliegt in die Kamera, der
-     Einschlag mit Kameraruck und Blitz, das Wort auf Dunkelrot, dasselbe in
-     Weiss auf Signalrot mit dem Fokus-Splitter, und am Schluss das Zeichen auf
-     Weiss. Das letzte Bild haelt die Wand neun Sekunden, es muss ruhig sein.
-
-     Die Kugel ist gerechnete 3D, nicht nachgebaut: 26 Loecher nach dem
-     goldenen Winkel, je Bild gedreht und ausgestanzt. Der Kern steht in
-     zeichnen.js, die Zeiten hier. -->
+<!-- Animation «Tor».
+     Fällt in dem Moment, in dem das Tor fällt. Wer getroffen hat, steht da
+     noch nicht fest; das kommt mit «Tor Heim».
+     Das Bild steht in bilder.js unter torBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Tor</title>
-<meta name="description" content="Der Jubel im Moment des Treffers, ohne Spielerin: Hohlkugel, Einschlag, das Wort, das Zeichen.">
+<meta name="description" content="Der Jubel im Moment des Treffers, ohne Spielerin: die Hohlkugel schlägt ein, dann das Wort, dann das Zeichen.">
 <meta name="side" content="home">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
@@ -24,63 +18,12 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
 <script>
-const S1 = 900, S2 = 2500, S3 = 3900, ENDE = 5600;
-
 wandClip({
   wort: 'TOOOR!',
-  dauer: ENDE,
-  zeichne(ctx, ms, job, W, H) {
-    ruck(ctx, ms, S1, W, H);
-
-    if (ms < S1) {
-      flaeche(ctx, F.schwarz, W, H);
-      const p = scharfRein(ms / S1);
-      kugel3d(ctx, W / 2, H / 2 + 24 * (1 - p), 24 + 440 * p, ms * 0.0085, ms * 0.013, F.schwarz);
-    }
-
-    else if (ms < S2) {
-      flaeche(ctx, F.dunkel, W, H);
-      const seit = ms - S1;
-      let mass = takten(ms, S1, 1.08);
-      if (seit < 160) mass = 0.58 + 0.48 * ruhigRaus(seit / 160);
-      else if (seit < 280) mass = 1.06 - 0.06 * ruhigRaus((seit - 160) / 120);
-      wort(ctx, job.wort, W / 2, H / 2 + 10, 228, F.beige, mass);
-    }
-
-    else if (ms < S3) {
-      flaeche(ctx, F.signal, W, H);
-      const seit = ms - S2;
-      const puls = takten(ms, S2, 1.08);
-      let bruch = 0;
-      if (seit >= 140 && seit <= 520) bruch = Math.sin(((seit - 140) / 380) * Math.PI);
-      else if (seit >= 800 && seit <= 1120) bruch = Math.sin(((seit - 800) / 320) * Math.PI) * 0.85;
-
-      const scheiben = [
-        { eck: [[0, 0], [W, 0], [W, H * 0.35], [0, H * 0.45]], dx: -76 * bruch },
-        { eck: [[0, H * 0.45], [W, H * 0.35], [W, H * 0.60], [0, H * 0.69]], dx: 92 * bruch },
-        { eck: [[0, H * 0.69], [W, H * 0.60], [W, H], [0, H]], dx: -68 * bruch },
-      ];
-      scheiben.forEach(s => {
-        ctx.save();
-        ctx.beginPath();
-        s.eck.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-        ctx.closePath();
-        ctx.clip();
-        wort(ctx, job.wort, W / 2 + s.dx, H / 2 + 10, 228, F.weiss, puls);
-        ctx.restore();
-      });
-    }
-
-    else {
-      flaeche(ctx, F.weiss, W, H);
-      const puls = takten(ms, S3, 1.06);
-      if (job.logo) einpassen(ctx, job.logo, W / 2 - 280 * puls, H / 2 - 190 * puls, 560 * puls, 380 * puls, false);
-    }
-
-    blitz(ctx, ms, S1, W, H);
-    blitz(ctx, ms, S3, W, H);
-  },
+  dauer: 5600,
+  zeichne: (ctx, ms, job, W, H) => torBild(ctx, ms, job, W, H, { p: HEIM, ende: 'zeichen' }),
 });
 </script>
 </body>

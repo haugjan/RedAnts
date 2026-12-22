@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Gegentor».
-     Das Bild steht in bilder.js unter sachlichBild, hier stehen nur Titel,
-     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
-     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
-     Was zeichne() bekommt, steht oben in clip.js. -->
+     Zugleich «Tor Gast»: es gibt nur diese eine Animation dafür.
+     Das Bild steht in bilder.js unter torBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Gegentor</title>
-<meta name="description" content="Die Torschützin der Gegnerinnen mit Verein und Logo, neutral in Schwarz und Weiss.">
+<meta name="description" content="Das Tor der Gegnerinnen mit ihrer Schützin. Kein Rot: ein Gegentor ist kein eigener Treffer.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
@@ -18,6 +18,12 @@
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
 <script src="bilder.js"></script>
-<script>wandClip({ wort: 'GEGENTOR', dauer: 5000, zeichne: sachlichBild });</script>
+<script>
+wandClip({
+  wort: 'GEGENTOR',
+  dauer: 5600,
+  zeichne: (ctx, ms, job, W, H) => torBild(ctx, ms, job, W, H, { p: GAST, ende: 'karte', gast: true }),
+});
+</script>
 </body>
 </html>

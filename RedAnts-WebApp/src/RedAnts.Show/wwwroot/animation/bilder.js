@@ -1,161 +1,282 @@
 /* ==========================================================================
-   Die fuenf Bilder, aus denen die Animationen bestehen
+   Die Bilder, aus denen die Animationen bestehen
    --------------------------------------------------------------------------
-   Jede Animation ist eine kurze Seite, die eines dieser Bilder mit ihrem Wort
-   aufruft. Mehrere teilen sich eines, darum steht das Wort in der Seite und
-   nicht hier. Soll eine Animation ein eigenes Aussehen bekommen, schreibt sie
-   ihr zeichne() selbst, wie tor.html es tut.
+   Alle folgen der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am
+   Schnitt, Kameraruck, ein Fokus-Splitter, und am Schluss ein ruhiges Bild,
+   das neun Sekunden auf der Wand haengen bleibt.
 
-     jubelBild     Torschuetzin, Assist, Big Save: Takt und Schnitte wie beim
-                   Tor, am Schluss die Spielerin
-     rufBild       Eigentor, Make some Noise: nur das Wort
-     feierBild     Best Player, Starting Six, Kader der Red Ants: ruhiger
-                   Aufbau, schraege Banderole
-     strafeBild    die eigene Strafe: schwarzer Grund, dunkelroter Kern
-     sachlichBild  alles, was den Gegnerinnen gilt: schwarz, weiss, beige,
-                   kein Rot. Ein Gegentor ist kein eigener Treffer.
-     bandenBild    die Bandenkachel: ein Ticker, der sich nahtlos wiederholt
+   Die fliegende Hohlkugel bleibt den Toren vorbehalten. Bei Kader oder Best
+   Player floege sonst ein Ball ins Bild, der nichts erzaehlt.
 
-   Das letzte Bild jeder Animation bleibt neun Sekunden auf der Wand stehen
-   und muss darum ruhig sein. Alles, was zaehlt, liegt ueber 500, weil die
-   AXA-Arena unten abschneidet.
+   ZWEI PALETTEN
+   -------------
+   Heim traegt Rot, Gast nicht: ein Gegentor ist kein eigener Treffer. Das
+   Gast-Bild holt seinen Schlag aus der Umkehr Schwarz zu Weiss statt aus dem
+   Signalrot.
+
+   DIE FAMILIEN
+   ------------
+     torBild      Tor, Tor Heim, Gegentor: Kugel, Wort, Splitter, Schluss
+     jubelBild    Assist, Big Save: Wort, Zeichen, Splitter, Spielerin
+     listeBild    Best Player, Kader, Starting Six: ruhiger, drei Bilder
+     strafeBild   Strafe Heim, Strafe Gast: die bestrafte Spielerin
+     ansageBild   Powerplay, Boxplay: die Trillerpfeife, ohne Spielerin
+     rufBild      Eigentor, Make some Noise: nur das Wort
+     bandenBild   die Bandenkachel
+
+   Das Wort steht in der Seite, nicht hier, weil sich mehrere Animationen ein
+   Bild teilen. Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet
+   unten ab.
    ========================================================================== */
 
-function jubelBild(ctx, ms, job, W, H) {
-  const S1 = 700, S2 = 1400, S3 = 2100, ENDE = 5600;
+const HEIM = {
+  grund: F.dunkel,
+  laut: F.signal,
+  lautSchrift: F.weiss,
+  schrift: F.beige,
+  banderole: F.signal,
+  linie: F.signal,
+};
+
+const GAST = {
+  grund: F.schwarz,
+  laut: F.weiss,
+  lautSchrift: F.schwarz,
+  schrift: F.weiss,
+  banderole: F.weiss,
+  linie: F.weiss,
+};
+
+// Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
+function anschlag(ms, ab) {
+  const seit = ms - ab;
+  if (seit < 150) return 0.60 + 0.46 * ruhigRaus(seit / 150);
+  if (seit < 270) return 1.06 - 0.06 * ruhigRaus((seit - 150) / 120);
+  return takten(ms, ab, 1.065);
+}
+
+// Das Wort, in drei Streifen zerrissen und wieder zusammengesetzt. Zweimal je
+// Auftritt, damit die Szene nicht stehenbleibt.
+function splitterWort(ctx, text, W, H, ms, ab, groesse, farbe) {
+  const puls = takten(ms, ab, 1.07);
+  const seit = ms - ab;
+  let bruch = 0;
+  if (seit > 120 && seit < 490) bruch = Math.sin(((seit - 120) / 370) * Math.PI);
+  else if (seit > 700 && seit < 1040) bruch = Math.sin(((seit - 700) / 340) * Math.PI) * 0.85;
+
+  [[0, H * 0.41, -68], [H * 0.41, H * 0.60, 82], [H * 0.60, H, -56]].forEach(function (s) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, s[0], W, s[1] - s[0]);
+    ctx.clip();
+    wort(ctx, text, W / 2 + s[2] * bruch, H / 2 + 6, groesse, farbe, puls);
+    ctx.restore();
+  });
+}
+
+// Das Zeichen auf reinem Weiss, ruhig im Takt. Das Schlussbild aller
+// Animationen ohne Spielerin.
+function zeichenBild(ctx, ms, ab, job, W, H) {
+  flaeche(ctx, F.weiss, W, H);
+  const puls = takten(ms, ab, 1.06);
+  if (job.logo) einpassen(ctx, job.logo, W / 2 - 280 * puls, H / 2 - 190 * puls, 560 * puls, 380 * puls, false);
+}
+
+// Eine Linie, die aufzieht. Setzt dem Schlussbild einen Deckel auf.
+function deckel(ctx, ms, ab, W, farbe, y) {
+  const breite = 820 * Math.min(1, Math.max(0, (ms - ab) / 320));
+  if (breite <= 0) return;
+  ctx.fillStyle = farbe;
+  ctx.fillRect(W / 2 - breite / 2, y === undefined ? 60 : y, breite, 8);
+}
+
+/* --------------------------------------------------------------------------
+   Tor, Tor Heim, Gegentor. Die Kugel fliegt in die Kamera, schlaegt ein, und
+   danach traegt das Wort. Dies ist die Vorlage, an der sich alles ausrichtet.
+   -------------------------------------------------------------------------- */
+function torBild(ctx, ms, job, W, H, o) {
+  const p = o.p, S1 = 900, S2 = 2500, S3 = 3900;
+  ruck(ctx, ms, S1, W, H);
+
+  if (ms < S1) {
+    flaeche(ctx, F.schwarz, W, H);
+    const flug = scharfRein(ms / S1);
+    kugel3d(ctx, W / 2, H / 2 + 24 * (1 - flug), 24 + 440 * flug, ms * 0.0085, ms * 0.013, F.schwarz);
+  } else if (ms < S2) {
+    flaeche(ctx, p.grund, W, H);
+    wort(ctx, job.wort, W / 2, H / 2 + 10, 228, p.schrift, anschlag(ms, S1));
+  } else if (ms < S3) {
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, job.wort, W, H, ms, S2, 228, p.lautSchrift);
+  } else if (o.ende === 'karte') {
+    flaeche(ctx, p.grund, W, H);
+    deckel(ctx, ms, S3, W, p.linie);
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
+  } else {
+    zeichenBild(ctx, ms, S3, job, W, H);
+  }
+
+  [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
+}
+
+/* --------------------------------------------------------------------------
+   Assist, Big Save. Derselbe Takt, ohne Kugel: das Wort traegt von Anfang an,
+   dazwischen das Zeichen, am Schluss die Spielerin.
+   -------------------------------------------------------------------------- */
+function jubelBild(ctx, ms, job, W, H, o) {
+  const p = o.p, S1 = 700, S2 = 1600, S3 = 2500;
   ruck(ctx, ms, S1, W, H, 200, 14);
 
   if (ms < S1) {
-    flaeche(ctx, F.dunkel, W, H);
-    wort(ctx, job.wort, W / 2, H / 2 + 10, 196, F.beige, wachsen(ms, 0, 220));
+    flaeche(ctx, p.grund, W, H);
+    wort(ctx, job.wort, W / 2, H / 2 + 10, 200, p.schrift, anschlag(ms, 0));
   } else if (ms < S2) {
-    flaeche(ctx, F.weiss, W, H);
-    const puls = takten(ms, S1, 1.06);
-    if (job.logo) einpassen(ctx, job.logo, W / 2 - 250 * puls, H / 2 - 170 * puls, 500 * puls, 340 * puls, false);
+    zeichenBild(ctx, ms, S1, job, W, H);
   } else if (ms < S3) {
-    flaeche(ctx, F.signal, W, H);
-    wort(ctx, job.wort, W / 2, H / 2 + 10, 212, F.beige, wachsen(ms, S2, 200) * takten(ms, S2, 1.07));
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, job.wort, W, H, ms, S2, 214, p.lautSchrift);
   } else {
-    flaeche(ctx, F.dunkel, W, H);
-    karte(ctx, ms, S3, job, W, H, { werbung: true });
+    flaeche(ctx, p.grund, W, H);
+    deckel(ctx, ms, S3, W, p.linie);
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
   }
 
-  blitz(ctx, ms, S1, W, H);
-  blitz(ctx, ms, S2, W, H);
-  blitz(ctx, ms, S3, W, H);
+  [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
-function rufBild(ctx, ms, job, W, H) {
-  const S1 = 900, S2 = 1800, S3 = 2700, ENDE = 5600;
+/* --------------------------------------------------------------------------
+   Best Player, Kader, Starting Six. Hier wird jemand vorgestellt, nicht
+   gejubelt: ein Schnitt weniger, und die Spielerin steht laenger.
+   -------------------------------------------------------------------------- */
+function listeBild(ctx, ms, job, W, H, o) {
+  const p = o.p, S1 = 900, S2 = 1800;
+  ruck(ctx, ms, S1, W, H, 180, 10);
+
+  if (ms < S1) {
+    flaeche(ctx, p.grund, W, H);
+    const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
+    ctx.save();
+    ctx.translate(W / 2, 236);
+    ctx.rotate(-0.052);
+    ctx.fillStyle = p.banderole;
+    ctx.fillRect(-breite / 2, -72, breite, 144);
+    ctx.restore();
+    wort(ctx, job.wort, W / 2, 258, 88, o.gast ? p.lautSchrift : p.schrift, anschlag(ms, 0));
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 320) / 260));
+    zeile(ctx, job.verein, W / 2, 372, 36, p.schrift, 600);
+    ctx.restore();
+  } else if (ms < S2) {
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
+  } else {
+    flaeche(ctx, p.grund, W, H);
+    deckel(ctx, ms, S2, W, p.linie);
+    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
+  }
+
+  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+}
+
+/* --------------------------------------------------------------------------
+   Strafe Heim, Strafe Gast. Wer bestraft wurde, nicht was daraus folgt; das
+   sagen Boxplay und Powerplay. Warnend: dunkler Kern auf Schwarz.
+   -------------------------------------------------------------------------- */
+function strafeBild(ctx, ms, job, W, H, o) {
+  const p = o.p, S1 = 900, S2 = 1800;
+  ruck(ctx, ms, S1, W, H, 180, 10);
+
+  if (ms < S1) {
+    flaeche(ctx, F.schwarz, W, H);
+    const kern = 430 * Math.min(1, ruhigRaus(ms / 300));
+    ctx.save();
+    if (o.gast) ctx.globalAlpha = 0.12;
+    ctx.fillStyle = o.gast ? F.weiss : F.dunkel;
+    ctx.fillRect(102, 276 - kern / 2, 820, kern);
+    ctx.restore();
+    deckel(ctx, ms, 160, W, p.linie);
+    wort(ctx, job.wort, W / 2, 268, 118, p.schrift, anschlag(ms, 0));
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 320) / 260));
+    zeile(ctx, job.strafe, W / 2, 372, 46, p.schrift, 600);
+    ctx.restore();
+  } else if (ms < S2) {
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
+  } else {
+    flaeche(ctx, F.schwarz, W, H);
+    deckel(ctx, ms, S2, W, p.linie);
+    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true });
+  }
+
+  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+}
+
+/* --------------------------------------------------------------------------
+   Powerplay und Boxplay. Die Ankuendigung, nicht die Spielerin: die
+   Trillerpfeife zittert, dann steht da, wen es trifft und was daraus folgt.
+   Nach Jans Vorlage; das Schlussbild ist das Zeichen auf Weiss.
+   -------------------------------------------------------------------------- */
+function ansageBild(ctx, ms, job, W, H, o) {
+  const p = o.p, S1 = 1200, S2 = 2500, S3 = 3900, S4 = 5200;
+  [S1, S2, S3, S4].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
+
+  if (ms < S1) {
+    flaeche(ctx, F.schwarz, W, H);
+    pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
+  } else if (ms < S2) {
+    flaeche(ctx, F.schwarz, W, H);
+    const mass = anschlag(ms, S1);
+    wort(ctx, o.oben, W / 2, H / 2 - 68, 154, F.beige, mass);
+    wort(ctx, o.unten, W / 2, H / 2 + 82, 142, o.untenFarbe, mass);
+  } else if (ms < S3) {
+    flaeche(ctx, p.laut, W, H);
+    wort(ctx, job.wort, W / 2, H / 2 + 6, 136, p.lautSchrift, anschlag(ms, S2));
+  } else if (ms < S4) {
+    flaeche(ctx, p.grund, W, H);
+    splitterWort(ctx, job.wort, W, H, ms, S3, 136, p.schrift);
+  } else {
+    zeichenBild(ctx, ms, S4, job, W, H);
+  }
+
+  [S1, S2, S3, S4].forEach(t => blitz(ctx, ms, t, W, H));
+}
+
+/* --------------------------------------------------------------------------
+   Eigentor, Make some Noise. Niemand wird gezeigt, das Wort traegt allein.
+   -------------------------------------------------------------------------- */
+function rufBild(ctx, ms, job, W, H, o) {
+  const p = (o && o.p) || HEIM, S1 = 900, S2 = 1800, S3 = 2700;
   ruck(ctx, ms, S1, W, H, 220, 16);
-  const zeilen = String(job.wort || '').split('\r');
+  const zeilen = String(job.wort || '').split(String.fromCharCode(13));
   const setze = (groesse, farbe, mass) => {
     const hoehe = groesse * 1.04;
     zeilen.forEach((z, i) => wort(ctx, z, W / 2, H / 2 + 10 + (i - (zeilen.length - 1) / 2) * hoehe, groesse, farbe, mass));
   };
 
   if (ms < S1) {
-    flaeche(ctx, F.dunkel, W, H);
-    setze(158, F.beige, wachsen(ms, 0, 240));
+    flaeche(ctx, p.grund, W, H);
+    setze(158, p.schrift, anschlag(ms, 0));
   } else if (ms < S2) {
-    flaeche(ctx, F.weiss, W, H);
-    const puls = takten(ms, S1, 1.06);
-    if (job.logo) einpassen(ctx, job.logo, W / 2 - 250 * puls, H / 2 - 170 * puls, 500 * puls, 340 * puls, false);
+    zeichenBild(ctx, ms, S1, job, W, H);
   } else if (ms < S3) {
-    flaeche(ctx, F.signal, W, H);
-    setze(172, F.beige, wachsen(ms, S2, 200) * takten(ms, S2, 1.07));
+    flaeche(ctx, p.laut, W, H);
+    setze(166, p.lautSchrift, takten(ms, S2, 1.07));
   } else {
-    flaeche(ctx, F.dunkel, W, H);
-    const breite = Math.min(820, 820 * Math.min(1, (ms - S3) / 300));
-    ctx.save();
-    ctx.translate(W / 2, 112);
-    ctx.rotate(-0.052);
-    ctx.fillStyle = F.signal;
-    ctx.fillRect(-breite / 2, -8, breite, 16);
-    ctx.restore();
-    setze(180, F.beige, wachsen(ms, S3, 220));
+    flaeche(ctx, p.grund, W, H);
+    deckel(ctx, ms, S3, W, p.linie, 112);
+    setze(176, p.schrift, anschlag(ms, S3));
   }
 
-  blitz(ctx, ms, S1, W, H);
-  blitz(ctx, ms, S2, W, H);
-  blitz(ctx, ms, S3, W, H);
+  [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
-function feierBild(ctx, ms, job, W, H) {
-  const TITEL = 1500, ENDE = 5000;
-  flaeche(ctx, F.dunkel, W, H);
-
-  if (ms < TITEL) {
-    const breite = 820 * Math.min(1, ruhigRaus(ms / 420));
-    ctx.save();
-    ctx.translate(W / 2, 222);
-    ctx.rotate(-0.052);
-    ctx.fillStyle = F.signal;
-    ctx.fillRect(-breite / 2, -70, breite, 140);
-    ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 120) / 220));
-    wort(ctx, job.wort, W / 2, 244, 86, F.beige, 0.9 + 0.1 * ruhigRaus(Math.min(1, ms / 500)));
-    zeile(ctx, job.verein, W / 2, 330, 34, F.beige, 600);
-    ctx.restore();
-  } else {
-    const saum = 1600 * Math.min(1, (ms - TITEL) / 320);
-    ctx.fillStyle = F.signal;
-    ctx.fillRect(W / 2 - saum / 2, 46, saum, 10);
-    karte(ctx, ms, TITEL, job, W, H, { werbung: true });
-  }
-}
-
-function strafeBild(ctx, ms, job, W, H) {
-  const TITEL = 1600, ENDE = 5000;
-  flaeche(ctx, F.schwarz, W, H);
-
-  const kern = 430 * Math.min(1, ruhigRaus(ms / 300));
-  ctx.fillStyle = F.dunkel;
-  ctx.fillRect(102, 276 - kern / 2, 820, kern);
-
-  const linie = 820 * Math.min(1, Math.max(0, (ms - 160) / 320));
-  ctx.fillStyle = F.signal;
-  ctx.fillRect(W / 2 - linie / 2, 60, linie, 8);
-
-  if (ms < TITEL) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, ms / 260);
-    wort(ctx, job.wort, W / 2, 268, 112, F.beige, 0.9 + 0.1 * ruhigRaus(Math.min(1, ms / 480)));
-    zeile(ctx, job.strafe, W / 2, 352, 44, F.beige, 600);
-    ctx.restore();
-  } else {
-    karte(ctx, ms, TITEL, job, W, H, { strafe: true });
-  }
-}
-
-function sachlichBild(ctx, ms, job, W, H) {
-  const TITEL = 1500, ENDE = 5000;
-  flaeche(ctx, F.schwarz, W, H);
-
-  const linie = 820 * Math.min(1, Math.max(0, (ms - 120) / 420));
-  ctx.fillStyle = F.weiss;
-  ctx.fillRect(W / 2 - linie / 2, 150, linie, 6);
-
-  if (ms < TITEL) {
-    // Das Zeichen des Gasts gehoert hierhin, nicht auf die Karte: dort stiesse
-    // es mit dem Wort zusammen, und gesehen hat man es dann schon.
-    if (job.logo) {
-      const m = Math.min(1, Math.max(0, (ms - 300) / 320));
-      if (m > 0) zeichenAufWeiss(ctx, job.logo, W / 2, 300, 300 * m, 200 * m, 1);
-    }
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, ms / 240);
-    wort(ctx, job.wort, W / 2, 104, 92, F.weiss, 0.9 + 0.1 * ruhigRaus(Math.min(1, ms / 500)));
-    zeile(ctx, job.verein, W / 2, 452, 38, F.beige, 600);
-    ctx.restore();
-  } else {
-    karte(ctx, ms, TITEL, job, W, H, { farbe: F.weiss, strafe: !!job.strafe });
-  }
-}
-
+/* --------------------------------------------------------------------------
+   Die Bandenkachel: ein Ticker, der sich nahtlos wiederholt. Keine Wischer,
+   die liefen in jeder Kachel gleichzeitig und zerlegten das Band.
+   -------------------------------------------------------------------------- */
 function bandenBild(ctx, ms, job, W, H) {
-  const S1 = 1870, S2 = 3740, ENDE = 5600;
+  const S1 = 1870, S2 = 3740;
   if (ms < S1) {
     flaeche(ctx, F.dunkel, W, H);
     ticker(ctx, job.wort, W, H, 92, F.beige, ms * 0.08);
@@ -168,6 +289,5 @@ function bandenBild(ctx, ms, job, W, H) {
     ctx.fillRect(0, 10, W, 10);
     ticker(ctx, job.wort, W, H, 98, F.beige, (ms - S2) * 0.05);
   }
-  blitz(ctx, ms, S1, W, H);
-  blitz(ctx, ms, S2, W, H);
+  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
 }

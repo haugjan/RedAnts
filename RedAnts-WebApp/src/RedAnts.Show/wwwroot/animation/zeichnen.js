@@ -61,13 +61,30 @@ function ruck(ctx, ms, ab, W, H, lang, weite) {
   ctx.translate(-W / 2, -H / 2);
 }
 
+// Die Safe Zone ist 820 breit. Was darueber hinausginge, wird kleiner gesetzt,
+// statt am Rand abgeschnitten zu werden: ein langer Vereinsname oder ein langes
+// Ereignis darf das Bild nicht sprengen.
+const SAFE = 820;
+
+function passend(ctx, text, groesse, gewicht, platz) {
+  const breit = platz || SAFE;
+  let g = groesse;
+  ctx.font = gewicht + ' ' + g + 'px Poppins, sans-serif';
+  const gemessen = ctx.measureText(text).width;
+  if (gemessen > breit) {
+    g = Math.floor(g * breit / gemessen);
+    ctx.font = gewicht + ' ' + g + 'px Poppins, sans-serif';
+  }
+  return g;
+}
+
 // Ein Wort, mittig, das beim Auftauchen waechst und auf dem Takt anzieht.
-function wort(ctx, text, x, y, groesse, farbe, mass) {
+function wort(ctx, text, x, y, groesse, farbe, mass, platz) {
   if (!text) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(mass || 1, mass || 1);
-  ctx.font = '900 ' + groesse + 'px Poppins, sans-serif';
+  passend(ctx, text, groesse, 900, platz);
   ctx.fillStyle = farbe;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -75,9 +92,9 @@ function wort(ctx, text, x, y, groesse, farbe, mass) {
   ctx.restore();
 }
 
-function zeile(ctx, text, x, y, groesse, farbe, gewicht) {
+function zeile(ctx, text, x, y, groesse, farbe, gewicht, platz) {
   if (!text) return;
-  ctx.font = (gewicht || 600) + ' ' + groesse + 'px Poppins, sans-serif';
+  passend(ctx, text, groesse, gewicht || 600, platz);
   ctx.fillStyle = farbe;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -131,34 +148,40 @@ function karte(ctx, ms, ab, job, W, H, o) {
 
   ctx.save();
   ctx.globalAlpha = auf(120);
-  wort(ctx, job.wort, 664, 142, 54, ton, wachsen(ms, ab + 120, 220));
+  wort(ctx, job.wort, 664, 142, 54, ton, wachsen(ms, ab + 120, 220), 500);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = auf(260);
-  wort(ctx, job.nummer, 664, 226, 108, ton, wachsen(ms, ab + 260, 220));
+  wort(ctx, job.nummer, 664, 226, 108, ton, wachsen(ms, ab + 260, 220), 500);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = auf(400);
-  zeile(ctx, job.vorname, 664, 300, 36, ton, 600);
+  zeile(ctx, job.vorname, 664, 300, 36, ton, 600, 500);
   ctx.restore();
 
   if (job.nachname) {
-    const breite = Math.min(560, 120 + job.nachname.length * 34);
+    // Die Banderole folgt dem gemessenen Namen, nicht seiner Buchstabenzahl:
+    // «Wyss» und «Brunnschweiler» sind verschieden breit, und ein Name, der
+    // kleiner gesetzt werden musste, bekaeme sonst einen zu langen Balken.
+    passend(ctx, job.nachname, 56, 700, 500);
+    const breite = Math.min(560, ctx.measureText(job.nachname).width + 72);
     ctx.save();
-    ctx.globalAlpha = auf(520);
+    ctx.globalAlpha = auf(520, 260);
     ctx.translate(664, 368);
     ctx.rotate(-0.052);
-    ctx.fillStyle = F.signal;
-    ctx.fillRect(-breite / 2, -46, breite * Math.min(1, auf(520, 300)), 92);
+    ctx.fillStyle = o.banderole || F.signal;
+    // Sie blendet ein, statt zu wachsen: ein wachsender Balken stuende sonst
+    // einen Moment als Kaestchen da, bevor der Name ihn fuellt.
+    ctx.fillRect(-breite / 2, -46, breite, 92);
     ctx.restore();
 
     ctx.save();
     ctx.globalAlpha = auf(600);
     ctx.translate(664, 372);
     ctx.rotate(-0.052);
-    zeile(ctx, job.nachname, 0, 0, 56, ton, 700);
+    zeile(ctx, job.nachname, 0, 0, 56, o.banderole === F.weiss ? F.schwarz : ton, 700, 500);
     ctx.restore();
   }
 
@@ -167,7 +190,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
   if (o.strafe && job.strafe) {
     ctx.save();
     ctx.globalAlpha = auf(740);
-    zeile(ctx, job.strafe, 664, 432, 38, ton, 600);
+    zeile(ctx, job.strafe, 664, 432, 38, ton, 600, 500);
     ctx.restore();
   }
 

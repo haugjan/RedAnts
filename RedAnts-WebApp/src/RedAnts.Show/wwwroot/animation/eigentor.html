@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Eigentor».
-     Das Bild steht in bilder.js unter rufBild, hier stehen nur Titel,
-     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
-     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
-     Was zeichne() bekommt, steht oben in clip.js. -->
+
+     Das Bild steht in bilder.js unter rufBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Eigentor</title>
 <meta name="description" content="Nur das Wort: das Tor gehört keiner Spielerin.">
 <meta name="side" content="home">
@@ -18,6 +18,12 @@
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
 <script src="bilder.js"></script>
-<script>wandClip({ wort: 'EIGENTOR!', dauer: 5600, zeichne: rufBild });</script>
+<script>
+wandClip({
+  wort: 'EIGENTOR!',
+  dauer: 5600,
+  zeichne: (ctx, ms, job, W, H) => rufBild(ctx, ms, job, W, H, { p: HEIM }),
+});
+</script>
 </body>
 </html>

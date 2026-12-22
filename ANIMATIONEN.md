@@ -20,13 +20,35 @@ Geblieben ist, was daran gut war:
 |---|---|
 | `clip.js` | Job laden, Schrift und Bilder holen, Bühne bauen, Dauer und Zeitsprung melden |
 | `zeichnen.js` | Farben, Zeitkurven, wiederkehrende Bilder, die Hohlkugel |
-| `bilder.js` | die fünf Bilder, die sich mehrere Animationen teilen |
-| `tor.html` | schreibt sein Bild selbst, weil es die Hohlkugel mitbringt |
-| die übrigen fünfzehn | je eine kurze Seite, die ein Bild mit ihrem Wort aufruft |
+| `pfeife.js` | die gezeichnete Trillerpfeife der Ankündigungen |
+| `bilder.js` | die Bilder, die sich mehrere Animationen teilen |
+| 19 Seiten | je eine kurze Datei, die ein Bild mit ihrem Wort aufruft |
+
+### Der Satz
+
+Alle folgen der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, ein Fokus-Splitter, ein ruhiges Schlussbild. Die fliegende Hohlkugel bleibt den Toren vorbehalten; bei Kader oder Best Player flöge sonst ein Ball ins Bild, der nichts erzählt.
+
+Heim trägt Rot, Gast nicht: ein Gegentor ist kein eigener Treffer. Das Gast-Bild holt seinen Schlag aus der Umkehr Schwarz zu Weiss.
+
+| Animation | Spielerin | Bild |
+|---|---|---|
+| Tor | nein | `torBild`, Schluss: Zeichen |
+| Tor Heim | ja | `torBild`, Schluss: Spielerin |
+| Gegentor (= Tor Gast) | ja, Gast | `torBild`, Schluss: Spielerin |
+| Assist Heim, Big Save | ja | `jubelBild` |
+| Assist Gast | ja, Gast | `jubelBild` |
+| Best Player, Starting Six, Kader (Heim und Gast) | ja | `listeBild` |
+| Strafe Heim | ja | `strafeBild` |
+| Strafe Gast | ja, Gast | `strafeBild` |
+| Powerplay, Boxplay | nein | `ansageBild`, mit Trillerpfeife |
+| Eigentor, Make some Noise | nein | `rufBild` |
+| Tor (Bande) | — | `bandenBild` |
+
+Powerplay gehört zur Strafe des Gegners, Boxplay zur eigenen. Die beiden sagen, was aus einer Strafe folgt; wer bestraft wurde, zeigen Strafe Gast und Strafe Heim.
 
 ### Zwei Tor-Animationen
 
-`tor` fällt in dem Moment, in dem das Tor fällt, und zeigt darum keine Spielerin: wer getroffen hat, steht da noch nicht fest. `torschuetzin` kommt danach, mit Foto, Nummer und Name. Offen ist, wie das Board die zweite auslöst; `ClipKinds` im Agenten kennt sie noch nicht.
+`tor` fällt in dem Moment, in dem das Tor fällt, und zeigt darum keine Spielerin: wer getroffen hat, steht da noch nicht fest. `tor-heim` kommt danach, mit Foto, Nummer und Name. Offen ist, wie das Board die zweite auslöst: `ClipKinds` im Agenten kennt weder `tor-heim` noch `assist-gast`, `powerplay` oder `boxplay`. Das ist eine bewusste Entscheidung vom 22.12.2026, damit sich am Spieltag nichts ändert, bevor jemand die Reihenfolge festgelegt hat.
 
 ### Eine Datei für beide Hallen
 

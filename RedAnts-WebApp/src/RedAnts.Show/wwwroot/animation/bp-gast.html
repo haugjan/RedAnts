@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Best Player Gast».
-     Das Bild steht in bilder.js unter sachlichBild, hier stehen nur Titel,
-     Beschreibung, Seite und das Wort. Soll diese Animation ein eigenes
-     Aussehen bekommen, schreibt sie ihr zeichne() selbst, wie tor.html.
-     Was zeichne() bekommt, steht oben in clip.js. -->
+
+     Das Bild steht in bilder.js unter listeBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
 <title>Best Player Gast</title>
-<meta name="description" content="Best Player der Gegnerinnen mit Verein und Logo.">
+<meta name="description" content="Best Player der Gegnerinnen, im Gast-Bild ohne Rot.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
@@ -18,6 +18,12 @@
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
 <script src="bilder.js"></script>
-<script>wandClip({ wort: 'BEST PLAYER', dauer: 5000, zeichne: sachlichBild });</script>
+<script>
+wandClip({
+  wort: 'BEST PLAYER',
+  dauer: 5000,
+  zeichne: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: GAST, gast: true }),
+});
+</script>
 </body>
 </html>

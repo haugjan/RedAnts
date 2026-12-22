@@ -15,9 +15,12 @@ public class ShippedClipsTests
         AnimationClips.Find(Shipped, id) ?? throw new InvalidOperationException($"Der Clip {id} fehlt im Paket");
 
     // «tor» faellt in dem Moment, in dem das Tor faellt: da steht noch nicht fest, wer
-    // getroffen hat. Die Spielerin kommt danach mit «torschuetzin».
+    // getroffen hat. Die Spielerin kommt danach mit «tor-heim». Powerplay und Boxplay
+    // sagen, was aus einer Strafe folgt, und zeigen darum auch niemanden.
     [Theory]
     [InlineData("tor")]
+    [InlineData("powerplay")]
+    [InlineData("boxplay")]
     [InlineData("eigentor")]
     [InlineData("noise")]
     public void A_clip_that_belongs_to_nobody_speaks_for_the_club(string id)
@@ -26,8 +29,9 @@ public class ShippedClipsTests
     }
 
     [Theory]
-    [InlineData("torschuetzin")]
+    [InlineData("tor-heim")]
     [InlineData("assist")]
+    [InlineData("assist-gast")]
     [InlineData("bigsave")]
     [InlineData("bp-heim")]
     [InlineData("strafe-heim")]
@@ -45,8 +49,9 @@ public class ShippedClipsTests
 
     [Theory]
     [InlineData("gegentor", false)]
+    [InlineData("assist-gast", false)]
     [InlineData("strafe-gast", false)]
-    [InlineData("torschuetzin", true)]
+    [InlineData("tor-heim", true)]
     [InlineData("strafe-heim", true)]
     public void Every_clip_knows_which_side_it_belongs_to(string id, bool home)
     {

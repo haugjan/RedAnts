@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Assist Gast».
+
+     Das Bild steht in bilder.js unter jubelBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
+     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+<title>Assist Gast</title>
+<meta name="description" content="Der Assist der Gegnerinnen, im Gast-Bild ohne Rot.">
+<meta name="side" content="away">
+<meta name="player" content="ja">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="clip.css">
+</head>
+<body>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="bilder.js"></script>
+<script>
+wandClip({
+  wort: 'ASSIST',
+  dauer: 5600,
+  zeichne: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: GAST, gast: true }),
+});
+</script>
+</body>
+</html>
