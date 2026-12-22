@@ -140,8 +140,11 @@ function clipMelde(zeichneBild, dauer) {
   window.clipSeek = ms => zeichneBild(Math.max(0, Math.min(ms, dauer)));
   window.clipSeek(0);
   if (clipVorschau()) {
+    // requestAnimationFrame meldet die Zeit des Bildbeginns, und die kann vor
+    // dem performance.now() von eben liegen. Ohne clipSeek, das abfaengt, kaeme
+    // das erste Vorschaubild mit negativer Zeit an.
     const start = performance.now();
-    const lauf = jetzt => { zeichneBild((jetzt - start) % dauer); requestAnimationFrame(lauf); };
+    const lauf = jetzt => { window.clipSeek(Math.max(0, jetzt - start) % dauer); requestAnimationFrame(lauf); };
     requestAnimationFrame(lauf);
   }
   window.clip = { ready: true, duration: dauer };

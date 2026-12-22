@@ -154,14 +154,21 @@ function listeBild(ctx, ms, job, W, H, o) {
 
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
-    const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
-    ctx.save();
-    ctx.translate(W / 2, 236);
-    ctx.rotate(-0.052);
-    ctx.fillStyle = p.banderole;
-    ctx.fillRect(-breite / 2, -72, breite, 144);
-    ctx.restore();
-    wort(ctx, job.wort, W / 2, 258, 88, o.gast ? p.lautSchrift : p.schrift, anschlag(ms, 0));
+    // Die Banderole traegt nur das Heim-Bild. Auf Schwarz braucht es keine:
+    // dort steht die Schrift selbst, und eine weisse Flaeche mit schwarzem Wort
+    // waere genau so lange unlesbar, wie sie noch waechst.
+    if (!o.gast) {
+      const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
+      ctx.save();
+      ctx.translate(W / 2, 236);
+      ctx.rotate(-0.052);
+      ctx.fillStyle = p.banderole;
+      ctx.fillRect(-breite / 2, -72, breite, 144);
+      ctx.restore();
+    } else {
+      deckel(ctx, ms, 0, W, p.linie, 150);
+    }
+    wort(ctx, job.wort, W / 2, 258, 88, p.schrift, anschlag(ms, 0));
     ctx.save();
     ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 320) / 260));
     zeile(ctx, job.verein, W / 2, 372, 36, p.schrift, 600);

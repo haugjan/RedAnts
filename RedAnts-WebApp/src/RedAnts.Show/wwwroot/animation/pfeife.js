@@ -22,7 +22,9 @@ function pfeife(ctx, cx, cy, scale, vibratePhase, akzent) {
   ctx.scale(scale, scale);
 
   // Schallwellen-Bögen aus dem Luftaustritts-Fenster oben
-  const waveT = (vibratePhase * 3.4) % 1;
+  // Der Rest von % behaelt in JavaScript das Vorzeichen, und ein negativer
+  // Anteil ergaebe einen negativen Radius. Darum erst nach vorne holen.
+  const waveT = ((vibratePhase * 3.4) % 1 + 1) % 1;
   for (let i = 0; i < 4; i++) {
     const p = (waveT + i * 0.25) % 1;
     const r = 34 + p * 185;
