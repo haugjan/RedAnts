@@ -38,6 +38,7 @@ public class ShippedClipsTests
     [InlineData("six-heim")]
     [InlineData("kader-heim")]
     [InlineData("gegentor")]
+    [InlineData("werbung")]
     [InlineData("bp-gast")]
     [InlineData("strafe-gast")]
     [InlineData("six-gast")]
@@ -70,6 +71,7 @@ public class ShippedClipsTests
     [InlineData("strafe-heim", AnimationClip.WallHeight)]
     [InlineData("kader-heim", AnimationClip.WallHeight)]
     [InlineData("gegentor", AnimationClip.WallHeight)]
+    [InlineData("werbung", AnimationClip.WallHeight)]
     public void Every_clip_says_how_high_its_wall_is(string id, int height)
     {
         Assert.Equal(height, Clip(id).Height);

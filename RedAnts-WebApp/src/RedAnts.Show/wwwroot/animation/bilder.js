@@ -371,6 +371,19 @@ function ansageBild(ctx, ms, job, W, H, o) {
 }
 
 /* --------------------------------------------------------------------------
+   Werbung. Eine Spielerin steht acht Sekunden still, damit ihre Sponsoren
+   gelesen werden koennen: kein Name, keine Nummer, kein Anlass, kein Schnitt.
+   Hier geht es nicht um sie, sondern um die Logos neben ihr, und ein Bild, das
+   waehrend des Spiels laeuft, darf von diesem nicht ablenken.
+   -------------------------------------------------------------------------- */
+function werbungBild(ctx, ms, job, W, H, o) {
+  const p = (o && o.p) || HEIM;
+  flaeche(ctx, p.grund, W, H);
+  // Der Auftritt liegt vor der Zeit null: das erste Bild steht schon fertig da.
+  karte(ctx, ms, -1000, job, W, H, { farbe: p.schrift, werbung: true, ohneName: true });
+}
+
+/* --------------------------------------------------------------------------
    Eigentor, Make some Noise. Niemand wird gezeigt, das Wort traegt allein,
    bei Noise begleitet von Schallwellen.
    -------------------------------------------------------------------------- */
@@ -429,6 +442,24 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
     ctx.fillStyle = grund;
     ctx.fillRect(0, 0, W, H);
     ticker(ctx, text, W, H, H * 0.48, GRAU.titel, ms * 0.03, GRAU.text);
+    return;
+  }
+
+  // Waehrend des Spiels soll die Bande nicht schneiden. Dann traegt sie nur die
+  // Logos, ruhig und ohne Takt, und der Grund bleibt stehen.
+  if (o.ruhig) {
+    flaeche(ctx, HEIM.grund, W, H);
+    ctx.fillStyle = HEIM.linie;
+    ctx.fillRect(0, 0, W, 8);
+    ctx.fillRect(0, H - 8, W, 8);
+    const logos = job.sponsoren;
+    if (logos.length) for (let i = 0; i < 2; i++) {
+      const mitte = i * 576 + 288, breit = 576 - 160, hochP = H * 0.74;
+      const feldNr = Math.round((lage ? lage.x : 0) / 576) + i;
+      if (ganzDa(lage, mitte, breit)) {
+        platte(ctx, mitte - breit / 2, (H - hochP) / 2, breit, hochP, 1, logos[feldNr % logos.length]);
+      }
+    }
     return;
   }
 

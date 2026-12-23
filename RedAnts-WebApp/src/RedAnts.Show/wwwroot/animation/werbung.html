@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Werbung».
+     Laeuft waehrend des Spiels, als Schlaufe ueber die Spielerinnen. Sie steht
+     acht Sekunden still, damit ihre Sponsoren gelesen werden koennen, und zeigt
+     weder Namen noch Nummer: wer sie ist, steht hier nicht zur Debatte, die
+     Logos schon. Kein Schnitt, kein Blitz, kein Puls; das Spiel laeuft daneben
+     weiter und eine zuckende Wand zoege den Blick vom Feld weg.
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen.
+     Was zeichne() bekommt, steht oben in clip.js. -->
+<title>Werbung · mit Spielerin</title>
+<meta name="description" content="Eine Spielerin und ihre Sponsoren, acht Sekunden ruhig stehend, ohne Namen und Nummer. Für die Schlaufe während des Spiels.">
+<meta name="side" content="home">
+<meta name="height" content="576">
+<meta name="player" content="ja">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="clip.css">
+</head>
+<body>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
+<script src="bilder.js"></script>
+<script>
+hallenClip({
+  wort: '',
+  dauer: 8000,
+  hoch: 576,
+  wand: (ctx, ms, job, W, H) => werbungBild(ctx, ms, job, W, H, { p: HEIM }),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: '', werbung: true, ruhig: true }, lage),
+});
+</script>
+</body>
+</html>

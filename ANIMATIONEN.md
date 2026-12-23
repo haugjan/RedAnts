@@ -86,8 +86,9 @@ Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze
 | Strafe Gast Vollbild, Strafe Heim Vollbild | nein | `ansageBild` mit Trillerpfeife, Dateien `powerplay.html` und `boxplay.html` |
 | Eigentor | nein | `torBild`, Schluss: Zeichen mit Ringen |
 | Make some Noise | nein | `rufBild` mit Schallwellen |
+| Werbung | ja | `werbungBild`: Portrait und Sponsoren, 8 s ruhig, ohne Namen und Nummer |
 
-**Die Bande steckt in derselben Datei** und ist kein eigener Clip mehr. Bei uns schneidet sie auf demselben Takt wie die Wand, mit Blitz, Puls und einem hellen Block, der über den Streifen jagt; die Gast-Kacheln bleiben grau und ruhig wie ihre Tafel. Macht 18 Animationen statt 36.
+**Die Bande steckt in derselben Datei** und ist kein eigener Clip mehr. Bei uns schneidet sie auf demselben Takt wie die Wand, mit Blitz, Puls und einem hellen Block, der über den Streifen jagt; die Gast-Kacheln bleiben grau und ruhig wie ihre Tafel. Macht 19 Animationen statt 38.
 
 ### Zwei Tor-Animationen
 

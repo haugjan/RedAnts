@@ -98,6 +98,7 @@ Aus `bilder.js` die Bilder, die sich mehrere Animationen teilen, dazu die beiden
 | `listeBild` | Best Player, Starting Six, Kader | ruhiger, ein Schnitt weniger |
 | `strafeBild` | Strafe Heim, Strafe Gast | wer bestraft wurde |
 | `ansageBild` | Strafe Gast Vollbild, Strafe Heim Vollbild | Trillerpfeife, ohne Spielerin |
+| `werbungBild` | Werbung | Portrait und Sponsoren, 8 s ruhig, kein Name, kein Schnitt |
 | `rufBild` | Eigentor, Make some Noise | nur das Wort |
 | `bandenBild` | die Bandenkachel | Ticker, nahtlos |
 

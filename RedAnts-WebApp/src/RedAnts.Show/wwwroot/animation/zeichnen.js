@@ -187,7 +187,9 @@ function karte(ctx, ms, ab, job, W, H, o) {
   const linksB = rechts ? spalteX - rand * 2 : W - rand * 2;
   const mitte = rechts ? rand + linksB / 2 : W / 2;
 
-  const nameH = hoch * 0.27;
+  // Ohne Namen gehoert die ganze Hoehe dem Portrait: so steht die Werbung
+  // neben einer Spielerin, die man ansieht, und nicht neben einem Ausweis.
+  const nameH = o.ohneName ? 0 : hoch * 0.27;
   const fotoHoch = hoch - nameH;
 
   if (job.foto) {
@@ -202,7 +204,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
     }
   }
 
-  [job.vorname, job.nachname].forEach((text, i) => {
+  if (!o.ohneName) [job.vorname, job.nachname].forEach((text, i) => {
     ctx.save();
     ctx.globalAlpha = auf(260 + i * 140);
     zeile(ctx, text, mitte, bis - nameH + nameH * (0.27 + i * 0.46), nameH * 0.4, ton, 800, linksB);
