@@ -134,87 +134,105 @@ function zeichenAufWeiss(ctx, bild, cx, cy, breit, hoch, mass) {
   ctx.restore();
 }
 
-// Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
-// Alle Masse haengen an der Hoehe, denn die nutzbare Wand ist nicht immer
-// gleich hoch: laeuft die Bande mit, gehoert ihr der Fuss, und oben bleiben
-// 384 statt 576.
-// Das Foto steht auf o.boden, der Grundlinie des Bildes, in dem die Karte
-// liegt: voreingestellt der Fuss der Wand, bei der Strafe die Unterkante
-// ihres Kastens. So verschwindet der Schnitt am unteren Bildrand dort, wo
-// ohnehin die Farbe wechselt, statt frei in der Flaeche zu stehen.
+// Eine weisse Platte mit runden Ecken. Ein Sponsorenlogo steht nur darauf, nie
+// direkt auf dem Rot: nur so bleibt es in seinen eigenen Farben lesbar.
+function platte(ctx, x, y, breit, hoch, mass, bild) {
+  const m = mass === undefined ? 1 : mass;
+  if (m <= 0) return;
+  ctx.save();
+  ctx.translate(x + breit / 2, y + hoch / 2);
+  ctx.scale(m, m);
+  ctx.fillStyle = F.weiss;
+  ctx.beginPath();
+  ctx.roundRect(-breit / 2, -hoch / 2, breit, hoch, hoch * 0.17);
+  ctx.fill();
+  const luft = hoch * 0.13;
+  if (bild) einpassen(ctx, bild, -breit / 2 + luft, -hoch / 2 + luft, breit - luft * 2, hoch - luft * 2, false);
+  ctx.restore();
+}
+
+// Das Bild, das am Schluss stehenbleibt:
+//
+//   links   das Portrait, so gross wie die Spalte es zulaesst, darunter der Name
+//   rechts  die Sponsoren, je auf einer weissen Platte
+//
+// Die rechte Spalte ist reserviert. Sie behaelt ihre Breite, auch wenn eine
+// Spielerin nur einen Sponsor mitbringt: der Stapel rueckt dann in die Mitte,
+// damit jedes Logo ueberall gleich gross erscheint. Bringt sie gar keinen mit,
+// ruecken Portrait und Name in die Bildmitte, statt eine leere Spalte zu
+// bewachen. Bei einer Strafe steht dort das Strafmass.
+//
+// Alle Masse haengen an von/bis, dem nutzbaren Streifen: die Wand ist einmal
+// 576 und einmal 768 hoch, und bei der Strafe liegt die Karte in einem Kasten,
+// der nicht die ganze Wand ist.
 function karte(ctx, ms, ab, job, W, H, o) {
   o = o || {};
   const ton = o.farbe || F.beige;
-  const k = H / 576;
   const auf = (verzug, dauer) => Math.min(1, Math.max(0, (ms - ab - verzug) / (dauer || 180)));
-  const spalte = 500 * k;
+  const von = o.von === undefined ? H * 0.045 : o.von;
+  const bis = o.bis === undefined ? H - H * 0.045 : o.bis;
+  const hoch = bis - von;
+
+  const werbung = o.werbung ? job.sponsoren.slice(0, 3) : [];
+  const strafe = o.strafe && job.strafe ? job.strafe : '';
+  const rechts = werbung.length > 0 || strafe.length > 0;
+
+  const rand = W * 0.04;
+  const spalteB = W * 0.435;
+  const spalteX = W - rand - spalteB;
+  const linksB = rechts ? spalteX - rand * 2 : W - rand * 2;
+  const mitte = rechts ? rand + linksB / 2 : W / 2;
+
+  const kickerH = hoch * 0.085;
+  const nameH = hoch * 0.27;
+  const fotoHoch = hoch - kickerH - nameH;
+
+  ctx.save();
+  ctx.globalAlpha = auf(0);
+  zeile(ctx, [job.wort, job.nummer].filter(Boolean).join('   '), mitte, von + kickerH * 0.45,
+    kickerH * 0.6, ton, 700, linksB);
+  ctx.restore();
 
   if (job.foto) {
-    const m = wachsen(ms, ab, 260);
+    const m = wachsen(ms, ab + 60, 260);
     if (m > 0) {
       ctx.save();
-      ctx.globalAlpha = auf(0);
-      ctx.translate(246, o.boden === undefined ? H : o.boden);
+      ctx.globalAlpha = auf(60);
+      ctx.translate(mitte, von + kickerH + fotoHoch);
       ctx.scale(m, m);
-      einpassen(ctx, job.foto, -170 * k, -400 * k, 340 * k, 400 * k, false, 1);
+      einpassen(ctx, job.foto, -linksB / 2, -fotoHoch, linksB, fotoHoch, false, 1);
       ctx.restore();
     }
   }
 
-  ctx.save();
-  ctx.globalAlpha = auf(120);
-  wort(ctx, job.wort, 664, 142 * k, 54 * k, ton, wachsen(ms, ab + 120, 220), spalte);
-  ctx.restore();
-
-  ctx.save();
-  ctx.globalAlpha = auf(260);
-  wort(ctx, job.nummer, 664, 226 * k, 108 * k, ton, wachsen(ms, ab + 260, 220), spalte);
-  ctx.restore();
-
-  ctx.save();
-  ctx.globalAlpha = auf(400);
-  zeile(ctx, job.vorname, 664, 300 * k, 36 * k, ton, 600, spalte);
-  ctx.restore();
-
-  if (job.nachname) {
-    // Die Banderole folgt dem gemessenen Namen, nicht seiner Buchstabenzahl:
-    // «Wyss» und «Brunnschweiler» sind verschieden breit, und ein Name, der
-    // kleiner gesetzt werden musste, bekaeme sonst einen zu langen Balken.
-    passend(ctx, job.nachname, 56 * k, 700, spalte);
-    const breite = Math.min(560, ctx.measureText(job.nachname).width + 72 * k);
+  [job.vorname, job.nachname].forEach((text, i) => {
     ctx.save();
-    ctx.globalAlpha = auf(520, 260);
-    ctx.translate(664, 368 * k);
-    ctx.rotate(-0.052);
-    ctx.fillStyle = o.banderole || F.signal;
-    // Sie blendet ein, statt zu wachsen: ein wachsender Balken stuende sonst
-    // einen Moment als Kaestchen da, bevor der Name ihn fuellt.
-    ctx.fillRect(-breite / 2, -46 * k, breite, 92 * k);
+    ctx.globalAlpha = auf(320 + i * 140);
+    zeile(ctx, text, mitte, bis - nameH + nameH * (0.27 + i * 0.46), nameH * 0.4, ton, 800, linksB);
     ctx.restore();
+  });
 
+  if (strafe) {
+    const plattenH = hoch * 0.33;
+    const oben = von + (hoch - plattenH) / 2;
     ctx.save();
-    ctx.globalAlpha = auf(600);
-    ctx.translate(664, 372 * k);
-    ctx.rotate(-0.052);
-    zeile(ctx, job.nachname, 0, 0, 56 * k, o.banderole === F.weiss ? F.schwarz : ton, 700, spalte);
+    ctx.globalAlpha = auf(560);
+    platte(ctx, spalteX, oben, spalteB, plattenH, wachsen(ms, ab + 560, 240));
+    zeile(ctx, strafe, spalteX + spalteB / 2, oben + plattenH / 2, plattenH * 0.33, F.dunkel, 800, spalteB * 0.8);
     ctx.restore();
+    return;
   }
 
-  // Das Strafmass gehoert nur auf die Strafen; sonst stuende es unter jedem
-  // Best Player, nur weil der Job es mitbringt.
-  if (o.strafe && job.strafe) {
+  // Die Plattenhoehe steht fest, auch bei weniger als drei: drei Logos sollen
+  // nicht kleiner sein als eines.
+  const luecke = hoch * 0.035;
+  const plattenH = (hoch - luecke * 2) / 3;
+  const stapel = werbung.length * plattenH + (werbung.length - 1) * luecke;
+  werbung.forEach((bild, n) => {
     ctx.save();
-    ctx.globalAlpha = auf(740);
-    zeile(ctx, job.strafe, 664, 432 * k, 38 * k, ton, 600, spalte);
-    ctx.restore();
-  }
-
-  // Werbung nur dort, wo sie hingehoert: die Gegnerinnen bringen keine mit,
-  // und unter einer Strafe steht schon das Strafmass.
-  if (o.werbung) job.sponsoren.slice(0, 3).forEach((bild, n) => {
-    ctx.save();
-    ctx.globalAlpha = auf(860 + n * 120);
-    einpassen(ctx, bild, 470 + n * 170, 424 * k, 160, 56 * k, false);
+    ctx.globalAlpha = auf(500 + n * 150);
+    platte(ctx, spalteX, von + (hoch - stapel) / 2 + n * (plattenH + luecke), spalteB, plattenH,
+      wachsen(ms, ab + 500 + n * 150, 240), bild);
     ctx.restore();
   });
 }

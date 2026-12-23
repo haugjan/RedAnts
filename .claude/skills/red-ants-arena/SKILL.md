@@ -13,10 +13,19 @@ Vorher lesen: `clip.js` (der Vertrag und was der Job hergibt), `zeichnen.js` (di
 
 Der Agent hält die Zeit an und spult jedes Einzelbild einzeln vor. Dieselbe Zeit muss darum immer dasselbe Bild ergeben, unabhängig von der Rechnerleistung. Keine `setTimeout`, keine `requestAnimationFrame`-Schleife, kein `Date.now()` in der Zeichnung.
 
+Eine Seite beschreibt **beide Flächen**, denn die Halle führt sie in einem NDI-Bild zusammen und sie müssen auf demselben Takt schneiden:
+
 ```js
-wandClip({ wort: 'TOOOR!', dauer: 5600, zeichne(ctx, ms, job, W, H) { … } });
-bandenClip({ wort: 'TOOOR!', dauer: 5600, zeichne(ctx, ms, job, W, H) { … } });
+hallenClip({
+  wort: 'TOOOR!',
+  dauer: 5600,
+  hoch: 576,
+  wand: (ctx, ms, job, W, H) => …,
+  bande: (ctx, ms, job, W, H, lage) => …,
+});
 ```
+
+`lage` sagt der Kachel, wo sie auf dem durchgehenden Streifen liegt: `lage.x` ihr Anfang, `lage.lang` die ganze Länge, `lage.luecke` das Fenster des Screens. **Immer durchreichen**, sonst läuft kein Effekt über die Halle und die Bande schneidet ihre Worte am Screen an.
 
 `clip.js` erledigt den Rest und setzt `window.clip = { ready: true, duration }` sowie `window.clipSeek`.
 
@@ -39,17 +48,18 @@ Fehlt etwas, ist es leer oder `null`. **Lass die Stelle dann weg**, zeichne kein
 ## 3. Masse
 
 ### Wand
-* `1024 × 576`. Genau der Ausschnitt, den der Agent fotografiert.
+* `1024 × 576` mit eingeblendetem Scoreboard, `1024 × 768` im Vollbild. Welche Höhe eine Animation will, sagt sie mit `hoch`; `?hoch=` sticht.
 * Safe Zone für Texte, Zahlen, Zeichen, Balken: X `102` bis `922`, Y `63` bis `463`.
 * **WIN4 Stratos, gemessen am 22.12.2026:** zeigt alle 576 Zeilen, unverzerrt und unbeschnitten.
 * **AXA-Arena, nicht gemessen:** im Code stehen 1280 × 628, woraus der Agent mit `LedWidth / 1024` einen Ausschnitt von 502 Zeilen rechnet. Das ist eine Codezahl, keine Hallenzahl. Die Safe Zone hält deshalb Abstand.
 * Hintergründe, Blitze und Wischer über die ganze Fläche, nicht nur über die Safe Zone.
-* **Läuft die Bande mit, gehören die untersten 192 Zeilen der Wand gestalterisch zur Bande**: sie sind das mittlere Stück der durchgehenden Linie durch die Halle. Technisch bleibt die Wand 576 hoch. Eine reine Wandanimation darf die volle Höhe nutzen.
+* **Die Wand behält ihre ganze Höhe.** Der Screen steht mitten in der Bandenlinie, aber er gibt dafür keine Zeile ab: die Bande hört links und rechts von ihm auf. Dass die Linie trotzdem durchläuft, machen zwei Dinge, nicht ein reservierter Streifen: beide haben denselben Grund, und die Bande lässt jedes Wort weg, das sonst an der Kante des Screens abbräche (`ganzDa()` in `bilder.js`, gespeist aus `lage.luecke`).
 
 ### Bande
 * Eine **nahtlose Kachel von 1152 × 192**, keine Hallengrösse. `clip.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert.
-* Stratos: 4 × 2304 × 192, Band 10240 lang (zwei Elemente links, zwei rechts vom Screen, dessen Fuss läuft dazwischen), 8 Kacheln. AXA: 6 × 960 × 90, ungemessen.
+* Stratos: 4 × 2304 × 192, Streifen 10240 lang (zwei Elemente links, zwei rechts, dazwischen das 1024 breite Fenster des Screens, auf dem keine Bande steht). AXA: 6 × 960 × 90, ungemessen.
 * **Nahtlos ist Pflicht.** Die letzte Kachel wird angeschnitten. Praktisch: zwei Felder zu `576` mit dem Wort je in der Mitte, Trennzeichen auf `0`, `576` und `1152`.
+* **Die Bande trägt auch die Sponsoren der Spielerin** (`werbung: true`): jedes zweite Feld ist statt des Wortes eine weisse Platte mit einem Logo, ruhig und ohne Takt, denn Werbung soll lesbar bleiben. Welches Logo in ein Feld kommt, hängt an seiner Stelle auf dem Streifen (`lage.x`), nicht an der Kachel, damit in der Halle A, B, C, A nebeneinander stehen und nicht überall dasselbe.
 * **Keine Wischer und keine Bewegung über die Kachelgrenze.** Ein Wischer liefe in jeder Kachel gleichzeitig und zerlegte das Band in Abschnitte. Harte Schnitte, Blitze und Grössenwechsel wirken über die ganze Bande gleich und sind erwünscht.
 
 ## 4. Verbindliche Farben (nur diese 5)
@@ -65,7 +75,8 @@ Fehlt etwas, ist es leer oder `null`. **Lass die Stelle dann weg**, zeichne kein
 ## 5. Verbindliche Gestaltungsregeln
 
 * **Schrift:** immer Poppins, **in der Regel aufrecht, nicht kursiv**. `900` für Emotion (Tor, Sieg, Best Player), `700` und `600` für Sachliches.
-* **Ein Fokus je Bild.** Auf der Wand ein einzelnes starkes Element: Wort, Zahl oder Zeichen. Ticker gehören auf die Bande. Ausnahme ist das Schlussbild, das neun Sekunden steht und darum Foto, Nummer und Name zugleich tragen darf.
+* **Ein Fokus je Bild.** Auf der Wand ein einzelnes starkes Element: Wort, Zahl oder Zeichen. Ticker gehören auf die Bande. Ausnahme ist das Schlussbild, das neun Sekunden steht.
+* **Das Schlussbild mit Spielerin ist geteilt** (`karte()` in `zeichnen.js`): links das Portrait, so gross wie die Spalte es zulässt, darunter der Name auf zwei Zeilen; rechts eine reservierte Spalte mit den Sponsoren, jedes Logo auf einer eigenen weissen Platte mit runden Ecken. Die Spalte behält ihre Breite, auch bei nur einem Logo. Logos stehen nie direkt auf dem Rot.
 * **Das Vereinszeichen nur auf Weiss**, nie direkt auf Rot oder Schwarz. `zeichenAufWeiss()` macht das.
 * **Keine weichen Schatten, kein Glühen.**
 * **Jeder Anlass bekommt sein eigenes Zeichen.** Nicht alles darf gleich aussehen: Stern für Best Player, sechs Punkte für die Startformation, Raster für den Kader, Pfeil für den Assist, Schild für die Parade, Schallwellen für Make some Noise. Die Zeichen stehen in `zeichnen.js` und sind gezeichnet, nicht Bilder.

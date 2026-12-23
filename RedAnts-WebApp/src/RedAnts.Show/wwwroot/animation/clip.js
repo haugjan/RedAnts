@@ -17,8 +17,8 @@
        sich dieselbe Zeit und koennen gar nicht auseinanderlaufen; als zwei
        Clips, die nacheinander starten, schon.
      * Ein Effekt, der ueber die ganze Halle laeuft, braucht ein gemeinsames
-       Koordinatensystem. Der Fuss der Wand ist das mittlere Stueck der Linie,
-       die durch die Halle geht.
+       Koordinatensystem. Jede Kachel weiss durch lage, wo sie auf dem Streifen
+       liegt und wo der Screen ihn unterbricht.
 
    WELCHE FLAECHE GEZEICHNET WIRD
    ------------------------------
@@ -72,16 +72,16 @@ const KACHEL_HOCH = 192;
    Das Transportbild stapelt sie untereinander, in der Halle haengen sie
    nebeneinander. Welcher Block wohin gehoert, steht hier und nur hier.
 
-   WIN4 Stratos: zwei Elemente links, zwei rechts vom Screen, und der Fuss des
-   Screens laeuft nahtlos dazwischen. Der durchgehende Streifen ist damit
-   10240 lang und nicht 9216:
+   WIN4 Stratos: zwei Elemente links, zwei rechts vom Screen. Der Screen steht
+   mitten in der Linie, also ist der Streifen 10240 lang und nicht 9216:
 
-     Bande 1 | Bande 2 | Screen-Fuss | Bande 3 | Bande 4
-      2304      2304        1024        2304      2304
+     Bande 1 | Bande 2 |   Screen   | Bande 3 | Bande 4
+      2304      2304        1024       2304      2304
 
-   Der Screen-Fuss ist kein Zwischenraum, sondern Bande: die untersten Zeilen
-   der Wand sind das mittlere Stueck der Linie, die durch die Halle geht, und
-   werden darum von der Bandenzeichnung gefuellt und nicht von der Wand.
+   Das Fenster des Screens gehoert der Wand und wird von der Bande nicht
+   gezeichnet; die Wand verliert dadurch keine Zeile. Damit die Linie trotzdem
+   durchlaeuft, haben beide denselben Grund, und die Bande laesst jedes Wort
+   aus, das sonst an der Kante des Screens abbricht.
 
    NICHT ABGELESEN: dass der erste Block des Transportbildes auf dem linken
    aeusseren Element landet. Umkehren heisst, hier bloecke zu setzen.
@@ -219,7 +219,11 @@ function bandStapel(ctx, masse, oben, zeichne, ms, job) {
     for (let n = Math.floor(beginn / breit); n * breit < beginn + bw; n++) {
       ctx.save();
       ctx.translate((n * breit - beginn) / mass, 0);
-      zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH, { x: n * KACHEL_BREIT, lang: bandLang(masse) });
+      zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH, {
+        x: n * KACHEL_BREIT,
+        lang: bandLang(masse),
+        luecke: fuss > 0 ? { von: nach * bw, bis: nach * bw + fuss } : null,
+      });
       ctx.restore();
     }
     ctx.restore();
@@ -231,29 +235,6 @@ function bandLang(masse) {
   return masse.bw * masse.bn + (masse.fuss || 0);
 }
 
-/* Der Fuss der Wand: dasselbe Band, an der Stelle, an der es hinter dem Screen
-   durchlaeuft. In der Reihe liegt er nach den Elementen links vom Screen, also
-   bei nach * bw, und ist fuss breit. */
-function bandFuss(ctx, masse, oben, hoch, zeichne, ms, job) {
-  const { bw, nach, fuss } = masse;
-  if (!fuss) return;
-  const mass = hoch / KACHEL_HOCH, breit = KACHEL_BREIT * mass;
-  const beginn = nach * bw;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, oben, WAND_BREIT, hoch);
-  ctx.clip();
-  ctx.translate(0, oben);
-  ctx.scale(mass, mass);
-  for (let n = Math.floor(beginn / breit); n * breit < beginn + WAND_BREIT; n++) {
-    ctx.save();
-    ctx.translate((n * breit - beginn) / mass, 0);
-    zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH, { x: n * KACHEL_BREIT, lang: bandLang(masse) });
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
 /* Eine Animation, die beide Flaechen der Halle beschreibt. */
 function hallenClip(o) {
   (async () => {
@@ -263,19 +244,17 @@ function hallenClip(o) {
     const [job] = await Promise.all([clipJob(), clipSchrift()]);
     job.wort = o.wort || '';
 
-    // Der Fuss der Wand gehoert der Bande. Gestaltbar bleibt oben, was darueber
-    // steht; die untersten bh Zeilen zeichnet die Bande weiter, als Stueck des
-    // Streifens, der zwischen den Elementen links und rechts durchlaeuft.
-    const fussHoch = Math.min(masse.bh, ganz - 120);
-    const wandHoch = ganz - fussHoch;
-    const wandMitFuss = (ctx, ms) => {
+    // Die Wand behaelt ihre ganze Hoehe. Der Streifen laeuft hinter ihr durch:
+    // auf den Elementen links und rechts, und im Fenster des Screens steht das
+    // Bild der Wand. Zusammen liest es sich, weil beide denselben Grund haben
+    // und die Bande die Worte auslaesst, die sonst an der Kante abbrechen.
+    const wandBild = (ctx, ms) => {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, WAND_BREIT, wandHoch);
+      ctx.rect(0, 0, WAND_BREIT, ganz);
       ctx.clip();
-      o.wand(ctx, ms, job, WAND_BREIT, wandHoch);
+      o.wand(ctx, ms, job, WAND_BREIT, ganz);
       ctx.restore();
-      bandFuss(ctx, masse, wandHoch, fussHoch, o.bande, ms, job);
     };
 
     let breit, hoch, male;
@@ -289,13 +268,13 @@ function hallenClip(o) {
       breit = masse.bw;
       hoch = ganz + masse.bh * masse.bn;
       male = (ctx, ms) => {
-        wandMitFuss(ctx, ms);
+        wandBild(ctx, ms);
         bandStapel(ctx, masse, ganz, o.bande, ms, job);
       };
     } else {
       breit = WAND_BREIT;
       hoch = ganz;
-      male = wandMitFuss;
+      male = wandBild;
     }
 
     const ctx = clipBuehne(breit, hoch).getContext('2d');

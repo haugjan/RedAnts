@@ -35,12 +35,17 @@ Geblieben ist, was daran gut war:
 Eine Animation beschreibt deshalb beide Flächen:
 
 ```js
-hallenClip({ wort, dauer, wand(ctx, ms, job, W, H), bande(ctx, ms, job, W, H) })
+hallenClip({ wort, dauer, hoch, wand(ctx, ms, job, W, H), bande(ctx, ms, job, W, H, lage) })
 ```
 
 Welche Fläche gezeichnet wird, wählt der Aufrufer mit `?flaeche=`: `wand` (1024 × 576, Voreinstellung), `bande` (die gestapelten Streifen) oder `halle` (das kombinierte Bild).
 
-**Der Fuss der Wand gehört der Bande.** Die untersten 192 Zeilen sind das mittlere Stück der Linie, die durch die Halle geht, und werden von der Bandenzeichnung gefüllt. Gestaltbar bleibt oben **1024 × 384**; alle Masse der Bilder hängen darum an der Höhe und nicht an festen Zeilen.
+**Die Wand behält ihre ganze Höhe.** Der Screen steht mitten in der Linie, die durch die Halle geht, gibt dafür aber keine Zeile ab: die Bande hört links und rechts von ihm auf. Dass die Linie trotzdem durchläuft, machen zwei Dinge und nicht ein reservierter Streifen:
+
+1. Beide haben denselben Grund, also setzt sich die Farbe über den Screen hinweg fort.
+2. Die Bande lässt jedes Wort und jedes Trennzeichen weg, das sonst an der Kante des Screens abbräche. Jede Kachel bekommt dazu ihre `lage` (`x`, `lang`, `luecke`) und fragt `ganzDa()`.
+
+Alle Masse der Bilder hängen an der Höhe und nicht an festen Zeilen, denn die Wand ist einmal 576 und einmal 768 hoch.
 
 ### Zwei Screen-Hoehen
 
@@ -91,6 +96,13 @@ Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze
 **Bande:** eine Bande hat keine Länge, also bekommt sie keine. Gezeichnet wird eine nahtlose **Kachel von 1152 × 192**, und `clip.js` legt sie so oft nebeneinander, wie das Band lang ist, auf die Bandhöhe der Halle skaliert und über die Elementgrenzen hinweg durchgezählt. Dass die vier Elemente der Stratos nicht am Stück hängen, sondern zwei links und zwei rechts vom Screen mit dessen Fuss dazwischen, steht in `BAND_LAGE` an einer Stelle und lässt sich dort umdrehen.
 
 ## Befund
+
+> Alles ab hier ist die Untersuchung, aus der der heutige Stand hervorgegangen ist. Sie
+> beschreibt die Zeit, als eine Animation aus HTML und CSS bestand (`engine.js`, `band.css`,
+> `--field`, `.glow`) und Wand und Bande zwei Dateien waren. Der Befund gilt, die Mittel nicht
+> mehr: gezeichnet wird heute auf einem Canvas, Wand und Bande stehen in einer Datei, und die
+> Wand gibt der Bande keine Zeile ab. Was davon umgesetzt ist, steht oben unter «Stand».
+
 
 Alle dreizehn Clips wurden lokal Bild für Bild gerendert und durchgesehen. Zwei Dinge stechen heraus.
 

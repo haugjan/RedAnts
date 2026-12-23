@@ -110,8 +110,7 @@ function torBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S2, 228, p.lautSchrift);
   } else if (o.ende === 'karte') {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S3, W, p.linie, 60 * (H / 576));
-    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, werbung: true });
   } else {
     zeichenBild(ctx, ms, S3, job, W, H, p);
   }
@@ -138,8 +137,7 @@ function jubelBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S2, 214, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S3, W, p.linie, 60 * (H / 576));
-    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, werbung: true });
   }
 
   [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
@@ -176,8 +174,7 @@ function listeBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S2, W, p.linie, 60 * (H / 576));
-    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
+    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, werbung: true });
   }
 
   [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
@@ -200,8 +197,7 @@ function strafeBild(ctx, ms, job, W, H, o) {
     const kern = 430 * (H / 576) * Math.min(1, ruhigRaus((ms - S1) / 300));
     ctx.fillStyle = F.dunkel;
     ctx.fillRect(102, H / 2 - kern / 2, 820, kern);
-    deckel(ctx, ms, S1 + 160, W, p.linie, 60 * (H / 576));
-    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true, boden: H / 2 + kern / 2 });
+    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, strafe: true, von: H / 2 - kern / 2 + 20, bis: H / 2 + kern / 2 - 20 });
   } else {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, o.betonung, W, H, ms, S2, 168, p.lautSchrift);
@@ -398,6 +394,15 @@ function rufBild(ctx, ms, job, W, H, o) {
    die liefen in jeder Kachel gleichzeitig und zerlegten das Band.
    Gast-Kacheln bleiben grau und ruhig, wie die Tafel auf der Wand.
    -------------------------------------------------------------------------- */
+// Steht an dieser Stelle des Streifens genug Band, um etwas ganz hinzustellen?
+// Vor und hinter dem Screen hoert die Flaeche auf, und was dort nur halb
+// hinpasst, gehoert nicht hin.
+function ganzDa(lage, inKachel, breit) {
+  if (!lage || !lage.luecke) return true;
+  const links = lage.x + inKachel - breit / 2, rechts = lage.x + inKachel + breit / 2;
+  return rechts <= lage.luecke.von || links >= lage.luecke.bis;
+}
+
 function bandenBild(ctx, ms, job, W, H, o, lage) {
   o = o || {};
   const text = o.wort || job.wort;
@@ -439,27 +444,50 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
   ctx.fillRect(0, 0, W, 8);
   ctx.fillRect(0, H - 8, W, 8);
 
-  // Das Wort steht in jedem Feld und zieht auf jedem Takt an; die beiden
-  // Felder versetzt, damit es ueber den Streifen wandert statt zu stehen.
+  // Das Wort steht in jedem zweiten Feld und zieht auf jedem Takt an. Dazwischen
+  // laufen die Sponsoren der Spielerin: dieselben weissen Platten wie auf der
+  // Wand, aber ruhig, denn Werbung soll lesbar bleiben und nicht mitzucken.
+  // Welches Logo in ein Feld kommt, haengt an seiner Stelle auf dem Streifen,
+  // nicht an der Kachel: so steht in der Halle nebeneinander A, B, C, A.
+  //
+  // Vor dem Screen hoert das Element auf. Was dort hineinragte, waere mitten
+  // durchgeschnitten, und das sieht die Halle. Es bleibt darum ganz weg: der
+  // rote Grund laeuft weiter, nur die Worte und die Platten treten zur Seite.
   const feld = 576;
   const gross = H * (laut ? 0.58 : 0.52);
+  const logos = o.werbung && !o.gast ? job.sponsoren : [];
   for (let i = 0; i < 2; i++) {
+    const mitte = i * feld + feld / 2;
+    const feldNr = Math.round((lage ? lage.x : 0) / feld) + i;
+
+    if (logos.length && feldNr % 2 === 1) {
+      const breit = feld - 160, hochP = H * 0.74;
+      if (ganzDa(lage, mitte, breit)) {
+        platte(ctx, mitte - breit / 2, (H - hochP) / 2, breit, hochP, 1,
+          logos[Math.floor(feldNr / 2) % logos.length]);
+      }
+      continue;
+    }
+
     const puls = takten(ms, n * schnitt + i * 90, 1.09);
     const auf = anschlag(ms, n * schnitt + i * 90);
     ctx.save();
-    ctx.translate(i * feld + feld / 2, H / 2);
+    ctx.translate(mitte, H / 2);
     ctx.scale(auf * puls, auf * puls);
     passend(ctx, text, gross, 900, feld - 120);
-    ctx.fillStyle = laut ? F.weiss : F.beige;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 0, 0);
+    if (ganzDa(lage, mitte, ctx.measureText(text).width * puls)) {
+      ctx.fillStyle = laut ? F.weiss : F.beige;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 0, 0);
+    }
     ctx.restore();
   }
 
   // Die Trennzeichen sitzen auf 0, 576 und 1152, damit die Kachel nahtlos ist.
   ctx.fillStyle = laut ? F.weiss : F.signal;
   for (let x = 0; x <= W; x += feld) {
+    if (!ganzDa(lage, x, H * 0.14)) continue;
     ctx.beginPath();
     ctx.arc(x, H / 2, H * 0.07, 0, Math.PI * 2);
     ctx.fill();

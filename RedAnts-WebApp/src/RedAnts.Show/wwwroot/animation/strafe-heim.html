@@ -26,7 +26,7 @@ hallenClip({
   dauer: 5600,
   hoch: 576,
   wand: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM, betonung: 'BOXPLAY' }),
-  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STRAFE' }),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STRAFE', werbung: true }, lage),
 });
 </script>
 </body>
