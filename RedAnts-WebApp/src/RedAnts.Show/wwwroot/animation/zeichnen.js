@@ -206,7 +206,9 @@ function karte(ctx, ms, ab, job, W, H, o) {
 
 // Der Ticker der Bande: ein Wort alle 576 Pixel, damit die Kachel nahtlos ist.
 function ticker(ctx, text, W, H, groesse, farbe, versatz, punktFarbe) {
-  ctx.font = '900 ' + groesse + 'px Poppins, sans-serif';
+  // Ein Wort je Feld, und es muss hineinpassen: sonst stossen «BEST PLAYER»
+  // und das naechste ohne Luecke aneinander und das Band wird zur Textwand.
+  passend(ctx, text, groesse, 900, 576 - 110);
   ctx.fillStyle = farbe;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
