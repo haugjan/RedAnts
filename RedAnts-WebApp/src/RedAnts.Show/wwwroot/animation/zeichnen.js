@@ -16,8 +16,12 @@
 const F = CLIP_FARBEN;
 const TAKT = 460;
 
-function ruhigRaus(t) { return 1 - Math.pow(1 - t, 3); }
-function scharfRein(t) { return t * t * t; }
+// Beide klemmen auf 0 bis 1. Ohne das liefert eine Zeit vor dem Beginn einen
+// Wert unter null, und was daran haengt, wird zu klein statt gar nicht da zu
+// sein. Jans Vorlage klemmt genauso.
+function imBereich(t) { return Math.max(0, Math.min(1, t)); }
+function ruhigRaus(t) { return 1 - Math.pow(1 - imBereich(t), 3); }
+function scharfRein(t) { const x = imBereich(t); return x * x * x; }
 
 // Auf jedem Takt kurz anziehen und wieder loslassen.
 function takten(ms, ab, hub) {
@@ -129,59 +133,65 @@ function zeichenAufWeiss(ctx, bild, cx, cy, breit, hoch, mass) {
 
 // Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
 // Alles ueber 500, weil die AXA-Arena unten abschneidet.
+// Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
+// Alle Masse haengen an der Hoehe, denn die nutzbare Wand ist nicht immer
+// gleich hoch: laeuft die Bande mit, gehoert ihr der Fuss, und oben bleiben
+// 384 statt 576.
 function karte(ctx, ms, ab, job, W, H, o) {
   o = o || {};
   const ton = o.farbe || F.beige;
+  const k = H / 576;
   const auf = (verzug, dauer) => Math.min(1, Math.max(0, (ms - ab - verzug) / (dauer || 180)));
+  const spalte = 500 * k;
 
   if (job.foto) {
     const m = wachsen(ms, ab, 260);
     if (m > 0) {
       ctx.save();
       ctx.globalAlpha = auf(0);
-      ctx.translate(246, 256);
+      ctx.translate(246, 256 * k);
       ctx.scale(m, m);
-      einpassen(ctx, job.foto, -150, -200, 300, 400, false);
+      einpassen(ctx, job.foto, -150 * k, -200 * k, 300 * k, 400 * k, false);
       ctx.restore();
     }
   }
 
   ctx.save();
   ctx.globalAlpha = auf(120);
-  wort(ctx, job.wort, 664, 142, 54, ton, wachsen(ms, ab + 120, 220), 500);
+  wort(ctx, job.wort, 664, 142 * k, 54 * k, ton, wachsen(ms, ab + 120, 220), spalte);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = auf(260);
-  wort(ctx, job.nummer, 664, 226, 108, ton, wachsen(ms, ab + 260, 220), 500);
+  wort(ctx, job.nummer, 664, 226 * k, 108 * k, ton, wachsen(ms, ab + 260, 220), spalte);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = auf(400);
-  zeile(ctx, job.vorname, 664, 300, 36, ton, 600, 500);
+  zeile(ctx, job.vorname, 664, 300 * k, 36 * k, ton, 600, spalte);
   ctx.restore();
 
   if (job.nachname) {
     // Die Banderole folgt dem gemessenen Namen, nicht seiner Buchstabenzahl:
     // «Wyss» und «Brunnschweiler» sind verschieden breit, und ein Name, der
     // kleiner gesetzt werden musste, bekaeme sonst einen zu langen Balken.
-    passend(ctx, job.nachname, 56, 700, 500);
-    const breite = Math.min(560, ctx.measureText(job.nachname).width + 72);
+    passend(ctx, job.nachname, 56 * k, 700, spalte);
+    const breite = Math.min(560, ctx.measureText(job.nachname).width + 72 * k);
     ctx.save();
     ctx.globalAlpha = auf(520, 260);
-    ctx.translate(664, 368);
+    ctx.translate(664, 368 * k);
     ctx.rotate(-0.052);
     ctx.fillStyle = o.banderole || F.signal;
     // Sie blendet ein, statt zu wachsen: ein wachsender Balken stuende sonst
     // einen Moment als Kaestchen da, bevor der Name ihn fuellt.
-    ctx.fillRect(-breite / 2, -46, breite, 92);
+    ctx.fillRect(-breite / 2, -46 * k, breite, 92 * k);
     ctx.restore();
 
     ctx.save();
     ctx.globalAlpha = auf(600);
-    ctx.translate(664, 372);
+    ctx.translate(664, 372 * k);
     ctx.rotate(-0.052);
-    zeile(ctx, job.nachname, 0, 0, 56, o.banderole === F.weiss ? F.schwarz : ton, 700, 500);
+    zeile(ctx, job.nachname, 0, 0, 56 * k, o.banderole === F.weiss ? F.schwarz : ton, 700, spalte);
     ctx.restore();
   }
 
@@ -190,7 +200,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
   if (o.strafe && job.strafe) {
     ctx.save();
     ctx.globalAlpha = auf(740);
-    zeile(ctx, job.strafe, 664, 432, 38, ton, 600, 500);
+    zeile(ctx, job.strafe, 664, 432 * k, 38 * k, ton, 600, spalte);
     ctx.restore();
   }
 
@@ -199,7 +209,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
   if (o.werbung) job.sponsoren.slice(0, 3).forEach((bild, n) => {
     ctx.save();
     ctx.globalAlpha = auf(860 + n * 120);
-    einpassen(ctx, bild, 470 + n * 170, 424, 160, 56, false);
+    einpassen(ctx, bild, 470 + n * 170, 424 * k, 160, 56 * k, false);
     ctx.restore();
   });
 }

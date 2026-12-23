@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Kader Gast».
-     Das Bild steht in bilder.js unter gastBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Kader Gast</title>
 <meta name="description" content="Die alte graue Tafel der Gegnerinnen, ruhig aufgebaut: Verein, Titel, Nummer und Name.">
 <meta name="side" content="away">
@@ -18,10 +19,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'KADER',
   dauer: 5000,
-  zeichne: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
+  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'KADER' }),
 });
 </script>
 </body>

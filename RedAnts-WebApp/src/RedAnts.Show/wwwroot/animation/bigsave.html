@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Big Save».
-     Das Bild steht in bilder.js unter jubelBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Big Save</title>
 <meta name="description" content="Die Parade, mit dem Schild, an dem der Ball abprallt.">
 <meta name="side" content="home">
@@ -18,10 +19,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'BIG SAVE!',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: schild }),
+  wand: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: schild }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'BIG SAVE!' }),
 });
 </script>
 </body>

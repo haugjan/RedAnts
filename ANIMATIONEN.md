@@ -24,6 +24,24 @@ Geblieben ist, was daran gut war:
 | `bilder.js` | die Bilder, die sich mehrere Animationen teilen |
 | 19 Seiten | je eine kurze Datei, die ein Bild mit ihrem Wort aufruft |
 
+### Wand und Bande sind eine Animation
+
+**Sie gehören zusammen und stehen darum in einer Datei.** Drei Gründe:
+
+1. **Die Halle führt sie zusammen.** Die WIN4 Stratos bekommt ein einziges NDI-Bild: oben links der Screen, rechts daneben schwarz, darunter die vier Bandenstreifen. Zwei Dateien müssten erst wieder zusammengesetzt werden, und genau das will der komprimierte Weg vermeiden, weil er H.264 sonst nicht mehr undekodiert durchreichen kann.
+2. **Sie müssen auf demselben Takt schneiden.** Aus einer Datei teilen sie sich dieselbe Zeit und können gar nicht auseinanderlaufen; als zwei Clips, die nacheinander starten, schon.
+3. **Ein Effekt über die ganze Halle braucht ein gemeinsames Koordinatensystem.**
+
+Eine Animation beschreibt deshalb beide Flächen:
+
+```js
+hallenClip({ wort, dauer, wand(ctx, ms, job, W, H), bande(ctx, ms, job, W, H) })
+```
+
+Welche Fläche gezeichnet wird, wählt der Aufrufer mit `?flaeche=`: `wand` (1024 × 576, Voreinstellung), `bande` (die gestapelten Streifen) oder `halle` (das kombinierte Bild).
+
+**Der Fuss der Wand gehört der Bande.** Die untersten 192 Zeilen sind das mittlere Stück der Linie, die durch die Halle geht, und werden von der Bandenzeichnung gefüllt. Gestaltbar bleibt oben **1024 × 384**; alle Masse der Bilder hängen darum an der Höhe und nicht an festen Zeilen.
+
 ### Der Satz
 
 Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, Fokus-Splitter, ein ruhiges Schlussbild. Jeder Anlass bekommt dabei **sein eigenes Zeichen**, damit nicht alles gleich aussieht: ein Stern für Best Player, sechs Punkte für die Startformation, ein Raster für den Kader, ein Pfeil für den Assist, ein Schild für die Parade, Schallwellen für Make some Noise. Die fliegende Hohlkugel bleibt den eigenen Toren.
@@ -45,7 +63,7 @@ Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze
 | Powerplay, Boxplay allein | nein | `ansageBild` mit Trillerpfeife |
 | Eigentor, Make some Noise | nein | `rufBild` |
 
-**Jede Animation hat ihre Bandenkachel** unter demselben Namen mit `-bande`: das Wort als Ticker, nahtlos wiederholt, die Gast-Kacheln grau und ruhig wie ihre Tafel. Macht 18 Wandanimationen und 18 Bandenkacheln.
+**Die Bande steckt in derselben Datei** und ist kein eigener Clip mehr. Bei uns schneidet sie auf demselben Takt wie die Wand, mit Blitz, Puls und einem hellen Block, der über den Streifen jagt; die Gast-Kacheln bleiben grau und ruhig wie ihre Tafel. Macht 18 Animationen statt 36.
 
 ### Zwei Tor-Animationen
 

@@ -1,14 +1,34 @@
 /* ==========================================================================
-   Eine Animation ist eine Seite, die ein Bild zu einer Zeit zeichnet
+   Eine Animation ist eine Seite, die die Halle zu einer Zeit zeichnet
    --------------------------------------------------------------------------
    Der Agent haelt die Zeit an und spult jedes Einzelbild einzeln vor. Eine
-   Animation muss deshalb nicht laufen koennen, sondern nur antworten:
+   Animation muss deshalb nicht laufen koennen, sondern nur antworten. Sie
+   beschreibt beide Flaechen der Halle in einer Datei:
 
-     zeichne(ctx, ms, job, W, H)
+     hallenClip({ wort, dauer, wand(ctx, ms, job, W, H), bande(ctx, ms, job, W, H) })
 
-   Dieselbe Zeit ergibt immer dasselbe Bild, unabhaengig davon, wie schnell
-   der Rechner ist. Alles andere, Job laden, Schrift holen, Bilder holen,
-   Buehne bauen, Zeit melden, macht diese Datei.
+   Beide gehoeren zusammen und nicht in zwei Dateien. Drei Gruende:
+
+     * Die Halle fuehrt sie zusammen. Die WIN4 Stratos bekommt ein einziges
+       NDI-Bild: oben links der Screen, rechts daneben schwarz, darunter die
+       vier Bandenstreifen. Zwei Dateien muessten erst wieder zusammengesetzt
+       werden, und genau das will der komprimierte Weg vermeiden.
+     * Sie muessen auf demselben Takt schneiden. Aus einer Datei teilen sie
+       sich dieselbe Zeit und koennen gar nicht auseinanderlaufen; als zwei
+       Clips, die nacheinander starten, schon.
+     * Ein Effekt, der ueber die ganze Halle laeuft, braucht ein gemeinsames
+       Koordinatensystem. Der Fuss der Wand ist das mittlere Stueck der Linie,
+       die durch die Halle geht.
+
+   WELCHE FLAECHE GEZEICHNET WIRD
+   ------------------------------
+   Der Aufrufer waehlt sie mit ?flaeche=
+
+     wand    1024 x 576, der Ausschnitt, den der Agent heute fotografiert.
+             Voreinstellung.
+     bande   bw x (bh * bn), die gestapelten Streifen der Halle.
+     halle   das kombinierte Bild: 2304 breit, oben links die Wand, rechts
+             daneben schwarz, ab der Wandhoehe die Streifen.
 
    DER VERTRAG MIT DEM AGENTEN
    ---------------------------
@@ -16,8 +36,7 @@
      window.clipSeek = ms => <dieses Bild zeichnen>
 
    clipSeek gibt es, weil eine Animation mit eigener Uhr nicht in
-   document.getAnimations() steht. Der Agent ruft beides auf, wer nur das eine
-   kennt, ignoriert das andere.
+   document.getAnimations() steht. Der Agent ruft beides auf.
 
    DER JOB
    -------
@@ -31,15 +50,6 @@
 
    Fehlt etwas, ist es leer oder null. Eine Animation prueft das selbst und
    laesst die Stelle weg, statt einen Platzhalter zu zeichnen.
-
-   DIE FLAECHEN
-   ------------
-     Wand   wandClip(...)   1024 x 576. Das ist der Ausschnitt, den der Agent
-            fotografiert. Die WIN4 Stratos zeigt alle 576 Zeilen, die
-            AXA-Arena die oberen rund 500, unverzerrt, weil 1024 x 502 genau
-            ihr Verhaeltnis ist. Eine Datei reicht fuer beide Hallen.
-     Bande  bandenClip(...) eine nahtlose Kachel, die so oft nebeneinander
-            gelegt wird, wie das Band lang ist. Siehe BAND_LAGE.
    ========================================================================== */
 
 const CLIP_FARBEN = {
@@ -49,6 +59,11 @@ const CLIP_FARBEN = {
   schwarz: '#000000',
   weiss: '#FFFFFF',
 };
+
+const WAND_BREIT = 1024;
+const WAND_HOCH = 576;
+const KACHEL_BREIT = 1152;
+const KACHEL_HOCH = 192;
 
 /* Wo die Bandenelemente in der Halle haengen.
    Das Transportbild stapelt sie untereinander, in der Halle haengen sie
@@ -61,11 +76,15 @@ const CLIP_FARBEN = {
      Bande 1 | Bande 2 | Screen-Fuss | Bande 3 | Bande 4
       2304      2304        1024        2304      2304
 
+   Der Screen-Fuss ist kein Zwischenraum, sondern Bande: die untersten Zeilen
+   der Wand sind das mittlere Stueck der Linie, die durch die Halle geht, und
+   werden darum von der Bandenzeichnung gefuellt und nicht von der Wand.
+
    NICHT ABGELESEN: dass der erste Block des Transportbildes auf dem linken
    aeusseren Element landet. Umkehren heisst, hier bloecke zu setzen.
 
-   AXA-Arena: ungemessen. Ohne Angabe haengen die Elemente am Stueck. */
-const BAND_LAGE = { bloecke: null, fuss: 0, nach: 0 };
+   AXA-Arena: ungemessen; dort stehen dieselben Werte, bis jemand nachmisst. */
+const BAND_LAGE = { bloecke: null, fuss: 1024, nach: 2 };
 
 function clipParams() {
   return new URLSearchParams(location.search);
@@ -73,6 +92,24 @@ function clipParams() {
 
 function clipVorschau() {
   return clipParams().has('preview') || window.__preview === true;
+}
+
+function clipFlaeche() {
+  const p = clipParams();
+  return p.get('flaeche') || (window.__band ? 'bande' : 'wand');
+}
+
+function clipBandMasse() {
+  const p = clipParams(), opt = window.__band || {};
+  const zahl = (name, fallback) => Number(p.get(name) || opt[name] || fallback);
+  return {
+    bw: zahl('bw', 2304),
+    bh: zahl('bh', 192),
+    bn: zahl('bn', 4),
+    fuss: zahl('bf', BAND_LAGE.fuss),
+    nach: zahl('bs', BAND_LAGE.nach),
+    bloecke: opt.bloecke || BAND_LAGE.bloecke,
+  };
 }
 
 async function clipJob() {
@@ -111,7 +148,7 @@ function ladeBild(quelle) {
 // Poppins noch nicht da ist, steht der Text falsch im Raum. document.fonts.ready
 // wartet nur auf das, was die Seite schon angefordert hat.
 async function clipSchrift() {
-  const schnitte = ['900 100px Poppins', '700 100px Poppins', '600 100px Poppins'];
+  const schnitte = ['900 100px Poppins', '700 100px Poppins', '600 100px Poppins', '500 100px Poppins', '300 100px Poppins'];
   try { await Promise.all(schnitte.map(s => document.fonts.load(s))); } catch (e) { /* dann eben ohne */ }
   await document.fonts.ready;
 }
@@ -154,25 +191,7 @@ function clipFehler(e) {
   window.clip = { ready: false, error: String(e && e.stack || e) };
 }
 
-/* Eine Animation fuer die Wand. */
-function wandClip(o) {
-  (async () => {
-    const breit = o.breite || 1024, hoch = o.hoehe || 576;
-    const [job] = await Promise.all([clipJob(), clipSchrift()]);
-    job.wort = o.wort || '';
-    const ctx = clipBuehne(breit, hoch).getContext('2d');
-    clipMelde(ms => {
-      ctx.save();
-      ctx.clearRect(0, 0, breit, hoch);
-      o.zeichne(ctx, ms, job, breit, hoch);
-      ctx.restore();
-    }, o.dauer);
-  })().catch(clipFehler);
-}
-
-/* Eine Animation fuer die Bande.
-   Eine Bande hat keine Laenge, also bekommt sie keine: gezeichnet wird eine
-   nahtlose Kachel, und hier wird sie so oft nebeneinander gelegt, wie das Band
+/* Die Bande: eine nahtlose Kachel, so oft nebeneinander gelegt, wie das Band
    lang ist, auf die Bandhoehe der Halle skaliert.
 
      Stratos  4 x 2304 x 192, Kachel 1152 -> 8 Stueck auf 9216
@@ -182,41 +201,99 @@ function wandClip(o) {
    ist ein einziger Streifen, und das Stapeln ist nur die Art, wie er versendet
    wird. Die letzte Kachel darf mitten durchgeschnitten sein, weil ihre beiden
    Kanten zusammenpassen. */
-function bandenClip(o) {
+function bandStapel(ctx, masse, oben, zeichne, ms, job) {
+  const { bw, bh, bn, fuss, nach, bloecke } = masse;
+  const mass = bh / KACHEL_HOCH, breit = KACHEL_BREIT * mass;
+  for (let i = 0; i < bn; i++) {
+    const platz = bloecke ? bloecke[i] : i;
+    const beginn = platz * bw + (nach > 0 && platz >= nach ? fuss : 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, oben + i * bh, bw, bh);
+    ctx.clip();
+    ctx.translate(0, oben + i * bh);
+    ctx.scale(mass, mass);
+    for (let n = Math.floor(beginn / breit); n * breit < beginn + bw; n++) {
+      ctx.save();
+      ctx.translate((n * breit - beginn) / mass, 0);
+      zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+/* Der Fuss der Wand: dasselbe Band, an der Stelle, an der es hinter dem Screen
+   durchlaeuft. In der Reihe liegt er nach den Elementen links vom Screen, also
+   bei nach * bw, und ist fuss breit. */
+function bandFuss(ctx, masse, oben, hoch, zeichne, ms, job) {
+  const { bw, nach, fuss } = masse;
+  if (!fuss) return;
+  const mass = hoch / KACHEL_HOCH, breit = KACHEL_BREIT * mass;
+  const beginn = nach * bw;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, oben, WAND_BREIT, hoch);
+  ctx.clip();
+  ctx.translate(0, oben);
+  ctx.scale(mass, mass);
+  for (let n = Math.floor(beginn / breit); n * breit < beginn + WAND_BREIT; n++) {
+    ctx.save();
+    ctx.translate((n * breit - beginn) / mass, 0);
+    zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* Eine Animation, die beide Flaechen der Halle beschreibt. */
+function hallenClip(o) {
   (async () => {
-    const p = clipParams(), opt = window.__band || {};
-    const zahl = (name, fallback) => Number(p.get(name) || opt[name] || fallback);
-    const bw = zahl('bw', 2304), bh = zahl('bh', 192), bn = zahl('bn', 4);
-    const fuss = zahl('bf', BAND_LAGE.fuss), nach = zahl('bs', BAND_LAGE.nach);
-    const bloecke = opt.bloecke || BAND_LAGE.bloecke;
-
-    const kw = o.breite || 1152, kh = o.hoehe || 192;
-    const mass = bh / kh, breit = kw * mass;
-
+    const flaeche = clipFlaeche();
+    const masse = clipBandMasse();
     const [job] = await Promise.all([clipJob(), clipSchrift()]);
     job.wort = o.wort || '';
-    const ctx = clipBuehne(bw, bh * bn).getContext('2d');
 
+    // Der Fuss der Wand gehoert der Bande. Gestaltbar bleibt oben, was darueber
+    // steht; die untersten bh Zeilen zeichnet die Bande weiter, als Stueck des
+    // Streifens, der zwischen den Elementen links und rechts durchlaeuft.
+    const fussHoch = Math.min(masse.bh, WAND_HOCH - 120);
+    const wandHoch = WAND_HOCH - fussHoch;
+    const wandMitFuss = (ctx, ms) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, WAND_BREIT, wandHoch);
+      ctx.clip();
+      o.wand(ctx, ms, job, WAND_BREIT, wandHoch);
+      ctx.restore();
+      bandFuss(ctx, masse, wandHoch, fussHoch, o.bande, ms, job);
+    };
+
+    let breit, hoch, male;
+    if (flaeche === 'bande') {
+      breit = masse.bw;
+      hoch = masse.bh * masse.bn;
+      male = (ctx, ms) => bandStapel(ctx, masse, 0, o.bande, ms, job);
+    } else if (flaeche === 'halle') {
+      // Das kombinierte Bild der Halle: die Wand oben links, rechts daneben
+      // bleibt es schwarz, ab der Wandhoehe liegen die vier Streifen.
+      breit = masse.bw;
+      hoch = WAND_HOCH + masse.bh * masse.bn;
+      male = (ctx, ms) => {
+        wandMitFuss(ctx, ms);
+        bandStapel(ctx, masse, WAND_HOCH, o.bande, ms, job);
+      };
+    } else {
+      breit = WAND_BREIT;
+      hoch = WAND_HOCH;
+      male = wandMitFuss;
+    }
+
+    const ctx = clipBuehne(breit, hoch).getContext('2d');
     clipMelde(ms => {
       ctx.save();
-      ctx.clearRect(0, 0, bw, bh * bn);
-      for (let i = 0; i < bn; i++) {
-        const platz = bloecke ? bloecke[i] : i;
-        const beginn = platz * bw + (nach > 0 && platz >= nach ? fuss : 0);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, i * bh, bw, bh);
-        ctx.clip();
-        ctx.translate(0, i * bh);
-        ctx.scale(mass, mass);
-        for (let n = Math.floor(beginn / breit); n * breit < beginn + bw; n++) {
-          ctx.save();
-          ctx.translate((n * breit - beginn) / mass, 0);
-          o.zeichne(ctx, ms, job, kw, kh);
-          ctx.restore();
-        }
-        ctx.restore();
-      }
+      ctx.clearRect(0, 0, breit, hoch);
+      male(ctx, ms);
       ctx.restore();
     }, o.dauer);
   })().catch(clipFehler);

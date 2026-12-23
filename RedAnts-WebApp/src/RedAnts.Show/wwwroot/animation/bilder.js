@@ -52,6 +52,7 @@ const GRAU = {
 // Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
 function anschlag(ms, ab) {
   const seit = ms - ab;
+  if (seit < 0) return 0.60;
   if (seit < 150) return 0.60 + 0.46 * ruhigRaus(seit / 150);
   if (seit < 270) return 1.06 - 0.06 * ruhigRaus((seit - 150) / 120);
   return takten(ms, ab, 1.065);
@@ -109,7 +110,7 @@ function torBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S2, 228, p.lautSchrift);
   } else if (o.ende === 'karte') {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S3, W, p.linie);
+    deckel(ctx, ms, S3, W, p.linie, 60 * (H / 576));
     karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   } else {
     zeichenBild(ctx, ms, S3, job, W, H, p);
@@ -137,7 +138,7 @@ function jubelBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S2, 214, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S3, W, p.linie);
+    deckel(ctx, ms, S3, W, p.linie, 60 * (H / 576));
     karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   }
 
@@ -153,20 +154,21 @@ function listeBild(ctx, ms, job, W, H, o) {
   const p = o.p, S1 = 1100, S2 = 2000;
   ruck(ctx, ms, S1, W, H, 180, 10);
 
+  const k = H / 576;
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
     const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
     ctx.save();
-    ctx.translate(W / 2, 250);
+    ctx.translate(W / 2, 250 * k);
     ctx.rotate(-0.052);
     ctx.fillStyle = p.banderole;
-    ctx.fillRect(-breite / 2, -66, breite, 132);
+    ctx.fillRect(-breite / 2, -66 * k, breite, 132 * k);
     ctx.restore();
-    wort(ctx, job.wort, W / 2, 268, 82, p.schrift, anschlag(ms, 0), 700);
+    wort(ctx, job.wort, W / 2, 268 * k, 82 * k, p.schrift, anschlag(ms, 0), 700);
     if (o.zeichen) {
       ctx.save();
       ctx.globalAlpha = blende(ms, 260, 300);
-      o.zeichen(ctx, W / 2, 414, 54, p.schrift, Math.max(0, (ms - 260) / 700));
+      o.zeichen(ctx, W / 2, 414 * k, 54 * k, p.schrift, Math.max(0, (ms - 260) / 700));
       ctx.restore();
     }
   } else if (ms < S2) {
@@ -174,7 +176,7 @@ function listeBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S2, W, p.linie);
+    deckel(ctx, ms, S2, W, p.linie, 60 * (H / 576));
     karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   }
 
@@ -195,10 +197,10 @@ function strafeBild(ctx, ms, job, W, H, o) {
     pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
     flaeche(ctx, F.schwarz, W, H);
-    const kern = 430 * Math.min(1, ruhigRaus((ms - S1) / 300));
+    const kern = 430 * (H / 576) * Math.min(1, ruhigRaus((ms - S1) / 300));
     ctx.fillStyle = F.dunkel;
-    ctx.fillRect(102, 276 - kern / 2, 820, kern);
-    deckel(ctx, ms, S1 + 160, W, p.linie);
+    ctx.fillRect(102, H / 2 - kern / 2, 820, kern);
+    deckel(ctx, ms, S1 + 160, W, p.linie, 60 * (H / 576));
     karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true });
   } else {
     flaeche(ctx, p.laut, W, H);
@@ -239,6 +241,7 @@ function gastBild(ctx, ms, job, W, H, o) {
     return;
   }
 
+  const k = H / 576;
   const grund = ctx.createLinearGradient(0, 0, 0, H);
   grund.addColorStop(0, GRAU.obenGrund);
   grund.addColorStop(1, GRAU.untenGrund);
@@ -259,14 +262,14 @@ function gastBild(ctx, ms, job, W, H, o) {
   if (job.foto) {
     ctx.save();
     ctx.globalAlpha = blende(ms, 240, 520);
-    einpassen(ctx, job.foto, W - 470, H - 460, 460, 460, false);
+    einpassen(ctx, job.foto, W - 470, H - 460 * k, 460, 460 * k, false);
     ctx.restore();
   }
 
   if (job.logo) {
     ctx.save();
     ctx.globalAlpha = blende(ms, 160, 360);
-    einpassen(ctx, job.logo, 40, 34, 110, 104, false);
+    einpassen(ctx, job.logo, 40, 34 * k, 110, 104 * k, false);
     ctx.restore();
   }
 
@@ -276,8 +279,8 @@ function gastBild(ctx, ms, job, W, H, o) {
   ctx.save();
   ctx.globalAlpha = blende(ms, 240, 360);
   ctx.fillStyle = GRAU.text;
-  passend(ctx, (job.verein || '').toUpperCase(), 24, 600, 340);
-  ctx.fillText((job.verein || '').toUpperCase(), 166, 62);
+  passend(ctx, (job.verein || '').toUpperCase(), 24 * k, 600, 340);
+  ctx.fillText((job.verein || '').toUpperCase(), 166, 62 * k);
   ctx.restore();
 
   // Der Titel endet vor dem Panel, wie im alten Layout: 460 statt der ganzen
@@ -285,44 +288,44 @@ function gastBild(ctx, ms, job, W, H, o) {
   ctx.save();
   ctx.globalAlpha = blende(ms, 420, 420);
   ctx.fillStyle = GRAU.titel;
-  passend(ctx, job.wort, 120, 300, 460);
-  ctx.fillText(job.wort, 34, 160);
+  passend(ctx, job.wort, 120 * k, 300, 460);
+  ctx.fillText(job.wort, 34, 160 * k);
   ctx.restore();
 
   const strich = 60 * blende(ms, 760, 300);
   if (strich > 0) {
     ctx.fillStyle = GRAU.text;
-    ctx.fillRect(40, 336, strich, 4);
+    ctx.fillRect(40, 336 * k, strich, 4);
   }
 
   if (job.strafe) {
     ctx.save();
     ctx.globalAlpha = blende(ms, 860, 300);
-    ctx.font = '500 30px Poppins, sans-serif';
+    ctx.font = '500 ' + (30 * k) + 'px Poppins, sans-serif';
     ctx.fillStyle = GRAU.text;
-    ctx.fillText(job.strafe, 116, 318);
+    ctx.fillText(job.strafe, 116, 318 * k);
     ctx.restore();
   }
 
   ctx.save();
   ctx.globalAlpha = blende(ms, 980, 300);
-  ctx.font = '400 44px Poppins, sans-serif';
+  ctx.font = '400 ' + (44 * k) + 'px Poppins, sans-serif';
   ctx.fillStyle = GRAU.titel;
-  ctx.fillText(job.nummer, 40, 356);
+  ctx.fillText(job.nummer, 40, 356 * k);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = blende(ms, 1140, 300);
   ctx.fillStyle = GRAU.text;
-  passend(ctx, (job.vorname || '').toUpperCase(), 30, 500, 470);
-  ctx.fillText((job.vorname || '').toUpperCase(), 40, 418);
+  passend(ctx, (job.vorname || '').toUpperCase(), 30 * k, 500, 470);
+  ctx.fillText((job.vorname || '').toUpperCase(), 40, 418 * k);
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = blende(ms, 1280, 300);
   ctx.fillStyle = GRAU.name;
-  passend(ctx, (job.nachname || '').toUpperCase(), 54, 600, 470);
-  ctx.fillText((job.nachname || '').toUpperCase(), 38, 452);
+  passend(ctx, (job.nachname || '').toUpperCase(), 54 * k, 600, 470);
+  ctx.fillText((job.nachname || '').toUpperCase(), 38, 452 * k);
   ctx.restore();
 
   ctx.textAlign = 'center';
@@ -382,7 +385,7 @@ function rufBild(ctx, ms, job, W, H, o) {
     setze(166, p.lautSchrift, takten(ms, S2, 1.07));
   } else {
     flaeche(ctx, p.grund, W, H);
-    deckel(ctx, ms, S3, W, p.linie, 112);
+    deckel(ctx, ms, S3, W, p.linie, 112 * (H / 576));
     if (o && o.zeichen) o.zeichen(ctx, W / 2, H / 2, 250, p.linie, Math.max(0, (ms - S3) / 1200));
     setze(176, p.schrift, anschlag(ms, S3));
   }
@@ -396,27 +399,77 @@ function rufBild(ctx, ms, job, W, H, o) {
    Gast-Kacheln bleiben grau und ruhig, wie die Tafel auf der Wand.
    -------------------------------------------------------------------------- */
 function bandenBild(ctx, ms, job, W, H, o) {
-  const gast = o && o.gast, S1 = 1870, S2 = 3740;
-  if (gast) {
+  o = o || {};
+  const text = o.wort || job.wort;
+
+  // Die Gegnerinnen bleiben auch hier ruhig: graue Tafel, ein Ticker, sonst
+  // nichts. Alles andere waere lauter als ihre Wand.
+  if (o.gast) {
     const grund = ctx.createLinearGradient(0, 0, 0, H);
     grund.addColorStop(0, GRAU.obenGrund);
     grund.addColorStop(1, GRAU.untenGrund);
     ctx.fillStyle = grund;
     ctx.fillRect(0, 0, W, H);
-    ticker(ctx, job.wort, W, H, 92, GRAU.titel, ms * 0.03, GRAU.text);
+    ticker(ctx, text, W, H, H * 0.48, GRAU.titel, ms * 0.03, GRAU.text);
     return;
   }
-  if (ms < S1) {
-    flaeche(ctx, F.dunkel, W, H);
-    ticker(ctx, job.wort, W, H, 92, F.beige, ms * 0.08);
-  } else if (ms < S2) {
-    flaeche(ctx, F.signal, W, H);
-    ticker(ctx, job.wort, W, H, 104, F.beige, -(ms - S1) * 0.09);
-  } else {
-    flaeche(ctx, F.dunkel, W, H);
-    ctx.fillStyle = F.signal;
-    ctx.fillRect(0, 10, W, 10);
-    ticker(ctx, job.wort, W, H, 98, F.beige, (ms - S2) * 0.05);
+
+  // Bei uns schneidet die Bande auf demselben Takt wie die Wand: alle zwei
+  // Takte ein harter Wechsel, dazu ein Blitz und ein heller Block, der ueber
+  // den Streifen jagt. Kein Wischer, der liefe in jeder Kachel gleichzeitig.
+  const schnitt = TAKT * 2;
+  const n = Math.floor(ms / schnitt);
+  const seit = ms - n * schnitt;
+  const laut = n % 2 === 1;
+
+  flaeche(ctx, laut ? F.signal : F.dunkel, W, H);
+
+  // Der Jaeger: ein heller Block, der von links nach rechts durch die Kachel
+  // laeuft. Weil jede Kachel ihn gleichzeitig zeigt, jagen auf dem Band
+  // mehrere nebeneinander, und das liest sich ueber die ganze Halle.
+  const jagd = ((ms % (TAKT * 4)) / (TAKT * 4)) * (W + 420) - 210;
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = F.beige;
+  ctx.fillRect(jagd, 0, 210, H);
+  ctx.restore();
+
+  // Saum oben und unten, damit der Streifen eine Kante hat.
+  ctx.fillStyle = laut ? F.beige : F.signal;
+  ctx.fillRect(0, 0, W, 8);
+  ctx.fillRect(0, H - 8, W, 8);
+
+  // Das Wort steht in jedem Feld und zieht auf jedem Takt an; die beiden
+  // Felder versetzt, damit es ueber den Streifen wandert statt zu stehen.
+  const feld = 576;
+  const gross = H * (laut ? 0.58 : 0.52);
+  for (let i = 0; i < 2; i++) {
+    const puls = takten(ms, n * schnitt + i * 90, 1.09);
+    const auf = anschlag(ms, n * schnitt + i * 90);
+    ctx.save();
+    ctx.translate(i * feld + feld / 2, H / 2);
+    ctx.scale(auf * puls, auf * puls);
+    passend(ctx, text, gross, 900, feld - 120);
+    ctx.fillStyle = laut ? F.weiss : F.beige;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
   }
-  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+
+  // Die Trennzeichen sitzen auf 0, 576 und 1152, damit die Kachel nahtlos ist.
+  ctx.fillStyle = laut ? F.weiss : F.signal;
+  for (let x = 0; x <= W; x += feld) {
+    ctx.beginPath();
+    ctx.arc(x, H / 2, H * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Der Blitz gehoert zum Schnitt, und vor dem ersten Bild wurde nichts
+  // geschnitten: sonst faengt die Bande weiss an, und genau das fotografiert
+  // der Agent als erstes Bild.
+  if (n > 0 && seit < 70) {
+    ctx.fillStyle = 'rgba(255,255,255,' + (1 - seit / 70).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
 }

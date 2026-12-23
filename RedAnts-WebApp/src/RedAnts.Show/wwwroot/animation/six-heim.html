@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Starting Six Heim».
-     Das Bild steht in bilder.js unter listeBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Starting Six Heim</title>
 <meta name="description" content="Eine Spielerin der Startformation, mit den sechs Punkten der Aufstellung.">
 <meta name="side" content="home">
@@ -18,10 +19,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'STARTING SIX',
   dauer: 5000,
-  zeichne: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: sechs }),
+  wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: sechs }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STARTING SIX' }),
 });
 </script>
 </body>

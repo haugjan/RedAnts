@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <!-- Animation «Strafe Heim».
      Was daraus folgt, steht am Schluss: Boxplay.
-     Das Bild steht in bilder.js unter strafeBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Heim</title>
 <meta name="description" content="Trillerpfeife, die bestrafte Spielerin mit ihrem Strafmass, und zuletzt gross: Boxplay.">
 <meta name="side" content="home">
@@ -20,10 +21,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'STRAFE',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM, betonung: 'BOXPLAY' }),
+  wand: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM, betonung: 'BOXPLAY' }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STRAFE' }),
 });
 </script>
 </body>

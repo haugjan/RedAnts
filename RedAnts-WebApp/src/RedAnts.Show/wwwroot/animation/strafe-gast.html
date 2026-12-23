@@ -5,8 +5,9 @@
 <!-- Animation «Strafe Gast».
      Was daraus folgt, gehört uns, darum steht Powerplay am Schluss im
      Vereinsrot und nicht mehr auf der grauen Tafel.
-     Das Bild steht in bilder.js unter gastBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Gast</title>
 <meta name="description" content="Die bestrafte Gegnerin auf der grauen Tafel, und zuletzt gross, worauf es ankommt: Powerplay.">
 <meta name="side" content="away">
@@ -21,10 +22,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'STRAFE',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, { betonung: 'POWERPLAY' }),
+  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, { betonung: 'POWERPLAY' }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'STRAFE' }),
 });
 </script>
 </body>

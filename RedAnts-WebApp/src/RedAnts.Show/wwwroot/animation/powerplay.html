@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <!-- Animation «Powerplay».
      Die Ankündigung allein. Wer bestraft wurde, zeigt «Strafe Gast».
-     Das Bild steht in bilder.js unter ansageBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
+     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
+     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     was zeichne() bekommt, steht oben in clip.js. -->
 <title>Powerplay</title>
 <meta name="description" content="Die Strafe der Gegnerinnen und was daraus folgt, ohne Spielerin: Trillerpfeife, «Strafe Gegner», Powerplay.">
 <meta name="side" content="away">
@@ -20,10 +21,11 @@
 <script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
-wandClip({
+hallenClip({
   wort: 'POWERPLAY',
   dauer: 6800,
-  zeichne: (ctx, ms, job, W, H) => ansageBild(ctx, ms, job, W, H, { p: HEIM, oben: 'STRAFE', unten: 'GEGNER', untenFarbe: F.weiss }),
+  wand: (ctx, ms, job, W, H) => ansageBild(ctx, ms, job, W, H, { p: HEIM, oben: 'STRAFE', unten: 'GEGNER', untenFarbe: F.weiss }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'POWERPLAY' }),
 });
 </script>
 </body>
