@@ -95,7 +95,13 @@ function deckel(ctx, ms, ab, W, farbe, y) {
    traegt das Wort. Dies ist die Vorlage, an der sich alles Eigene ausrichtet.
    -------------------------------------------------------------------------- */
 function torBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 900, S2 = 2500, S3 = 3900;
+  // Mit Spielerin wird die Einleitung kurz gehalten: wer getroffen hat, ist das,
+  // worauf die Halle wartet. Ohne Spielerin traegt das Wort laenger, denn danach
+  // kommt nur noch das Zeichen.
+  const p = o.p, karteFolgt = o.ende === 'karte';
+  const S1 = karteFolgt ? 600 : 900;
+  const S2 = karteFolgt ? 1400 : 2500;
+  const S3 = karteFolgt ? 2000 : 3900;
   ruck(ctx, ms, S1, W, H);
 
   if (ms < S1) {
@@ -123,7 +129,7 @@ function torBild(ctx, ms, job, W, H, o) {
    Pfeil, der nachsetzt, oder ein Schild, an dem der Ball abprallt.
    -------------------------------------------------------------------------- */
 function jubelBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 900, S2 = 1800, S3 = 2700;
+  const p = o.p, S1 = 500, S2 = 1200, S3 = 1700;
   ruck(ctx, ms, S1, W, H, 200, 14);
 
   if (ms < S1) {
@@ -149,8 +155,12 @@ function jubelBild(ctx, ms, job, W, H, o) {
    Wort, und die Spielerin steht laenger.
    -------------------------------------------------------------------------- */
 function listeBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 1100, S2 = 2000;
-  ruck(ctx, ms, S1, W, H, 180, 10);
+  // Kader und Starting Six stellen eine Spielerin nach der anderen vor. Eine
+  // Einleitung vor jeder waere beim dritten Mal eine Wartezeit, also faellt sie
+  // dort weg und die Karte steht vom ersten Bild an.
+  const p = o.p, sofort = o.sofort === true;
+  const S1 = sofort ? 0 : 1100, S2 = sofort ? 0 : 2000;
+  if (!sofort) ruck(ctx, ms, S1, W, H, 180, 10);
 
   const k = H / 576;
   if (ms < S1) {
@@ -174,10 +184,12 @@ function listeBild(ctx, ms, job, W, H, o) {
     splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
-    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, werbung: true });
+    // Sofort heisst sofort: die Karte beginnt ihren Auftritt vor dem ersten Bild,
+    // damit das erste Bild schon die Spielerin zeigt und nicht eine leere Flaeche.
+    karte(ctx, ms, sofort ? -1000 : S2, job, W, H, { farbe: p.schrift, werbung: true });
   }
 
-  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+  [S1, S2].filter(t => t > 0).forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
@@ -185,7 +197,7 @@ function listeBild(ctx, ms, job, W, H, o) {
    das, worauf es der Halle ankommt: Boxplay.
    -------------------------------------------------------------------------- */
 function strafeBild(ctx, ms, job, W, H, o) {
-  const S1 = 1300, S2 = 3400, ENDE = 5600;
+  const S1 = 800, S2 = 3400, ENDE = 5600;
   [S1, S2].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
   const p = o.p;
 
@@ -262,7 +274,9 @@ function gastBild(ctx, ms, job, W, H, o) {
     ctx.restore();
   }
 
-  if (job.logo) {
+  // Bei ihrer Strafe bleibt ihr Zeichen weg. Die Ankuendigung gehoert uns, und
+  // ein Vereinslogo waere an dieser Stelle Werbung fuer die Falsche.
+  if (job.logo && !o.betonung) {
     ctx.save();
     ctx.globalAlpha = blende(ms, 160, 360);
     einpassen(ctx, job.logo, 40, 34 * k, 110, 104 * k, false);
@@ -350,6 +364,10 @@ function ansageBild(ctx, ms, job, W, H, o) {
   } else if (ms < S4) {
     flaeche(ctx, p.grund, W, H);
     splitterWort(ctx, job.wort, W, H, ms, S3, 136, p.schrift);
+  } else if (o.ohneZeichen) {
+    flaeche(ctx, p.grund, W, H);
+    ringe(ctx, ms, S4, W, H, p);
+    wort(ctx, job.wort, W / 2, H / 2 + 6, 150, p.schrift, takten(ms, S4, 1.05));
   } else {
     zeichenBild(ctx, ms, S4, job, W, H, p);
   }

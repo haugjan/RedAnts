@@ -595,23 +595,26 @@ function wellen(ctx, cx, cy, r, farbe, phase) {
 // Das Zeichen auf einer weissen Platte mit runden Ecken, und ein Ring, der
 // auf jedem Takt nach aussen laeuft. Das Schlussbild der Animationen ohne
 // Spielerin.
+// Ringe, die auf jedem Takt nach aussen laufen. Der ruhige Grund fuer ein
+// Schlussbild, das stehenbleibt.
+function ringe(ctx, ms, ab, W, H, p) {
+  const seit = Math.max(0, ms - ab);
+  for (let i = 0; i < 2; i++) {
+    const lauf = ((seit + i * TAKT) % (TAKT * 2)) / (TAKT * 2);
+    ctx.save();
+    ctx.globalAlpha = (1 - lauf) * 0.5;
+    ctx.strokeStyle = p.linie;
+    ctx.lineWidth = 10 * (1 - lauf) + 2;
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 190 + lauf * 300, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function zeichenBild(ctx, ms, ab, job, W, H, p) {
-    const pal = p || HEIM;
-    flaeche(ctx, pal.grund, W, H);
-
-    const seit = Math.max(0, ms - ab);
-    for (let i = 0; i < 2; i++) {
-        const lauf = ((seit + i * TAKT) % (TAKT * 2)) / (TAKT * 2);
-        ctx.save();
-        ctx.globalAlpha = (1 - lauf) * 0.5;
-        ctx.strokeStyle = pal.linie;
-        ctx.lineWidth = 10 * (1 - lauf) + 2;
-        ctx.beginPath();
-        ctx.arc(W / 2, H / 2, 190 + lauf * 300, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-    }
-
-    const puls = takten(ms, ab, 1.06);
-    zeichenAufWeiss(ctx, job.logo, W / 2, H / 2, 560, 380, puls);
+  const pal = p || HEIM;
+  flaeche(ctx, pal.grund, W, H);
+  ringe(ctx, ms, ab, W, H, pal);
+  zeichenAufWeiss(ctx, job.logo, W / 2, H / 2, 560, 380, takten(ms, ab, 1.06));
 }

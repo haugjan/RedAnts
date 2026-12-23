@@ -69,6 +69,7 @@
         {
             <div class="an-stage" id="an-stage" style="aspect-ratio: @StageRatio">
                 <iframe src="@url" title="Vorschau" @key="url"></iframe>
+                <span class="an-mode">@StageBadge</span>
             </div>
             <p class="sa-hint">@StageNote</p>
         }
@@ -155,7 +156,9 @@
     .an-controls { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
     .an-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #6e7682; }
     .an-controls .sa-input { min-width: 200px; }
-    .an-stage { width: 100%; max-width: 1024px; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+    .an-stage { position: relative; width: 100%; max-width: 1024px; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+    .an-mode { position: absolute; top: 8px; left: 8px; pointer-events: none; padding: 3px 10px; border-radius: 999px;
+               background: rgba(0,0,0,.62); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
     .an-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
     .an-files { width: 100%; border-collapse: collapse; }
     .an-files th { text-align: left; font-size: 12px; color: #6e7682; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #d8dce2; }
@@ -258,6 +261,17 @@
         AnimationSurfaces.Size(_shownSurface, Selected?.Height ?? AnimationClip.WallHeight);
 
     private string StageRatio => $"{StageSize.Width} / {StageSize.Height}";
+
+    private string StageBadge
+    {
+        get
+        {
+            var hoch = Selected?.Height ?? AnimationClip.WallHeight;
+            var wand = hoch >= AnimationClip.FullHeight ? "Vollbild" : "Mit Scoreboard";
+            var flaeche = AnimationSurfaces.All.First(f => f.Id == _shownSurface).Label;
+            return $"{flaeche} · {wand} · {StageSize.Width} × {StageSize.Height}";
+        }
+    }
 
     private string EditRatio
     {

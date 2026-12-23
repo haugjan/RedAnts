@@ -26,7 +26,7 @@ hallenClip({
   wort: 'POWERPLAY',
   dauer: 6800,
   hoch: 768,
-  wand: (ctx, ms, job, W, H) => ansageBild(ctx, ms, job, W, H, { p: HEIM, oben: 'STRAFE', unten: 'GEGNER', untenFarbe: F.weiss }),
+  wand: (ctx, ms, job, W, H) => ansageBild(ctx, ms, job, W, H, { p: HEIM, oben: 'STRAFE', unten: 'GEGNER', untenFarbe: F.weiss, ohneZeichen: true }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'POWERPLAY' }, lage),
 });
 </script>

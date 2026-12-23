@@ -24,7 +24,7 @@ hallenClip({
   wort: 'KADER',
   dauer: 5000,
   hoch: 576,
-  wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: raster }),
+  wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, sofort: true }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'KADER', werbung: true }, lage),
 });
 </script>
