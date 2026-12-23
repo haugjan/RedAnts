@@ -27,7 +27,7 @@
                 <select class="sa-input" @bind="_clipId">
                     @foreach (var clip in _view.Clips)
                     {
-                        <option value="@clip.Id">@clip.Label</option>
+                        <option value="@clip.Id">@clip.Label@(clip.Height >= AnimationClip.FullHeight ? " · Vollbild" : "")</option>
                     }
                 </select>
             </label>
@@ -54,14 +54,23 @@
                     </select>
                 </label>
             }
+            <label>Fläche
+                <select class="sa-input" @bind="_surface">
+                    @foreach (var (id, label) in AnimationSurfaces.All)
+                    {
+                        <option value="@id">@label</option>
+                    }
+                </select>
+            </label>
             <button class="sa-btn" @onclick="Play" disabled="@(Selected is null)">▶ Vorschau abspielen</button>
             <span class="sa-hint">Mit einer Spielerin aus der Erfassung (zuerst eine mit Foto), Gegnerinnen aus dem ersten Gastverein. «Ohne Foto» ignoriert ihr Foto, unabhängig davon, ob sie eines hinterlegt hat: eigene Spielerinnen zeigen dann wie im echten Clip das Vereinslogo, Gegnerinnen bleiben ohne Bild. «Werbungen» ersetzt die hinterlegten Sponsoren durch 1 bis 3 Beispiellogos, zum Prüfen der Platzierung, unabhängig davon, wie viele die Spielerin wirklich hat.</span>
         </div>
         @if (_previewUrl is { } url)
         {
-            <div class="an-stage" id="an-stage" style="aspect-ratio: 1024 / @(Selected?.Height ?? AnimationClip.WallHeight)">
+            <div class="an-stage" id="an-stage" style="aspect-ratio: @StageRatio">
                 <iframe src="@url" title="Vorschau" @key="url"></iframe>
             </div>
+            <p class="sa-hint">@StageNote</p>
         }
     </div>
 
@@ -123,7 +132,7 @@
             {
                 <div class="an-edit-split">
                     <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft" @bind:event="oninput" @bind:after="OnDraftChangedAsync"></textarea>
-                    <div class="an-stage an-edit-stage" id="an-edit-stage" style="aspect-ratio: 1024 / @EditingClip.Height"></div>
+                    <div class="an-stage an-edit-stage" id="an-edit-stage" style="aspect-ratio: @EditRatio"></div>
                 </div>
                 <p class="sa-hint">Die Vorschau rechts aktualisiert sich automatisch, kurz nachdem du aufhörst zu tippen, mit denselben Reglern (Strafe, Ohne Foto, Werbungen) wie oben.</p>
             }
@@ -175,6 +184,8 @@
     private bool _noPhoto;
     private string _sponsorCount = "";
     private string? _previewUrl;
+    private string _surface = AnimationSurfaces.Wall;
+    private string _shownSurface = AnimationSurfaces.Wall;
     private string? _editing;
     private string _draft = "";
     private string? _confirm;
@@ -243,6 +254,37 @@
         }
     };
 
+    private (int Width, int Height) StageSize =>
+        AnimationSurfaces.Size(_shownSurface, Selected?.Height ?? AnimationClip.WallHeight);
+
+    private string StageRatio => $"{StageSize.Width} / {StageSize.Height}";
+
+    private string EditRatio
+    {
+        get
+        {
+            var (breit, hoch) = AnimationSurfaces.Size(_surface, EditingClip?.Height ?? AnimationClip.WallHeight);
+            return $"{breit} / {hoch}";
+        }
+    }
+
+    private string StageNote
+    {
+        get
+        {
+            var hoch = Selected?.Height ?? AnimationClip.WallHeight;
+            var wand = hoch >= AnimationClip.FullHeight
+                ? $"Vollbild, die Wand deckt das Scoreboard zu: 1024 × {hoch}"
+                : $"Mit eingeblendetem Scoreboard: 1024 × {hoch}";
+            return _shownSurface switch
+            {
+                AnimationSurfaces.Band => $"Die Bande der WIN4 Stratos, {AnimationSurfaces.BandWidth} × {AnimationSurfaces.BandHeight}: die vier Streifen gestapelt, wie der Agent sie sendet. In der Halle hängen sie nebeneinander. Die Wand dazu: {wand}.",
+                AnimationSurfaces.Hall => $"Das Bild, das die Halle bekommt: oben links die Wand ({wand}), rechts daneben schwarz, darunter die vier Bandenstreifen.",
+                _ => wand + ".",
+            };
+        }
+    }
+
     private static string When(AnimationTemplateRow row) =>
         row.UpdatedAt is { } at ? $" am {SwissTime.ToSwiss(at):dd.MM.yyyy HH:mm}" : "";
 
@@ -250,7 +292,8 @@
     {
         if (Selected is not { } clip) return;
         var sponsorCount = int.TryParse(_sponsorCount, out var count) ? count : (int?)null;
-        _previewUrl = AnimationPreviewController.PreviewUrl(clip, _penalty, _view.Version, _noPhoto, sponsorCount);
+        _shownSurface = _surface;
+        _previewUrl = AnimationPreviewController.PreviewUrl(clip, _penalty, _view.Version, _noPhoto, sponsorCount, _surface);
         await JS.InvokeVoidAsync("showAdmin.scrollTo", "an-stage");
     }
 
@@ -298,15 +341,16 @@
         if (EditingClip is not { } clip) return;
         var sponsorCount = int.TryParse(_sponsorCount, out var count) ? count : (int?)null;
         var jobKey = AnimationPreviewController.JobKey(clip, _penalty, _noPhoto, sponsorCount);
-        var html = InjectPreviewHarness(_draft, jobKey);
+        var html = InjectPreviewHarness(_draft, jobKey, _surface);
         try { await JS.InvokeVoidAsync("showAdmin.setEditPreview", "an-edit-stage", html); }
         catch (JSException) { }
     }
 
-    private static string InjectPreviewHarness(string html, string jobKey)
+    private static string InjectPreviewHarness(string html, string jobKey, string surface)
     {
         var harness = $"<base href=\"{AnimationPreviewController.Files}\">"
-            + $"<script>window.__job={System.Text.Json.JsonSerializer.Serialize(jobKey)};window.__preview=true;</script>";
+            + $"<script>window.__job={System.Text.Json.JsonSerializer.Serialize(jobKey)};window.__preview=true;"
+            + $"window.__flaeche={System.Text.Json.JsonSerializer.Serialize(surface)};</script>";
         var index = html.IndexOf("<head>", StringComparison.Ordinal);
         return index >= 0 ? html.Insert(index + "<head>".Length, harness) : harness + html;
     }

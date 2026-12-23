@@ -15,8 +15,10 @@ public sealed class AnimationPreviewController(GetAnimationTemplates.Handler tem
     public static string JobKey(AnimationClip clip, string penalty, bool noPhoto, int? sponsorCount) =>
         $"{clip.Id}:{(clip.Penalty ? penalty : "")}:{(noPhoto ? "1" : "")}:{sponsorCount?.ToString() ?? ""}";
 
-    public static string PreviewUrl(AnimationClip clip, string penalty, string version, bool noPhoto = false, int? sponsorCount = null) =>
-        $"{Files}{clip.File}?job={Uri.EscapeDataString(JobKey(clip, penalty, noPhoto, sponsorCount))}&preview=1&v={version}&t={DateTimeOffset.UtcNow.Ticks}";
+    public static string PreviewUrl(AnimationClip clip, string penalty, string version, bool noPhoto = false, int? sponsorCount = null, string surface = "") =>
+        $"{Files}{clip.File}?job={Uri.EscapeDataString(JobKey(clip, penalty, noPhoto, sponsorCount))}&preview=1&v={version}"
+        + (surface is { Length: > 0 } and not AnimationSurfaces.Wall ? $"&flaeche={surface}" : "")
+        + $"&t={DateTimeOffset.UtcNow.Ticks}";
 
     [HttpGet("files/{name}")]
     public async Task<IActionResult> Template(string name)

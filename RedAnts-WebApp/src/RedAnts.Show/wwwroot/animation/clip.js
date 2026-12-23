@@ -99,7 +99,7 @@ function clipVorschau() {
 
 function clipFlaeche() {
   const p = clipParams();
-  return p.get('flaeche') || (window.__band ? 'bande' : 'wand');
+  return p.get('flaeche') || window.__flaeche || (window.__band ? 'bande' : 'wand');
 }
 
 function clipBandMasse() {

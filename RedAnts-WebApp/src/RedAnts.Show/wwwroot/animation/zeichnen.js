@@ -156,6 +156,10 @@ function platte(ctx, x, y, breit, hoch, mass, bild) {
 //   links   das Portrait, so gross wie die Spalte es zulaesst, darunter der Name
 //   rechts  die Sponsoren, je auf einer weissen Platte
 //
+// Das Ereignis steht nicht noch einmal darauf. Es war die ganze Animation lang gross zu
+// sehen und laeuft als Ticker weiter ueber die Bande; auf der Karte naehme es nur den
+// Platz weg, der dem Portrait gehoert.
+//
 // Die rechte Spalte ist reserviert. Sie behaelt ihre Breite, auch wenn eine
 // Spielerin nur einen Sponsor mitbringt: der Stapel rueckt dann in die Mitte,
 // damit jedes Logo ueberall gleich gross erscheint. Bringt sie gar keinen mit,
@@ -183,22 +187,15 @@ function karte(ctx, ms, ab, job, W, H, o) {
   const linksB = rechts ? spalteX - rand * 2 : W - rand * 2;
   const mitte = rechts ? rand + linksB / 2 : W / 2;
 
-  const kickerH = hoch * 0.085;
   const nameH = hoch * 0.27;
-  const fotoHoch = hoch - kickerH - nameH;
-
-  ctx.save();
-  ctx.globalAlpha = auf(0);
-  zeile(ctx, [job.wort, job.nummer].filter(Boolean).join('   '), mitte, von + kickerH * 0.45,
-    kickerH * 0.6, ton, 700, linksB);
-  ctx.restore();
+  const fotoHoch = hoch - nameH;
 
   if (job.foto) {
-    const m = wachsen(ms, ab + 60, 260);
+    const m = wachsen(ms, ab, 260);
     if (m > 0) {
       ctx.save();
-      ctx.globalAlpha = auf(60);
-      ctx.translate(mitte, von + kickerH + fotoHoch);
+      ctx.globalAlpha = auf(0);
+      ctx.translate(mitte, von + fotoHoch);
       ctx.scale(m, m);
       einpassen(ctx, job.foto, -linksB / 2, -fotoHoch, linksB, fotoHoch, false, 1);
       ctx.restore();
@@ -207,7 +204,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
 
   [job.vorname, job.nachname].forEach((text, i) => {
     ctx.save();
-    ctx.globalAlpha = auf(320 + i * 140);
+    ctx.globalAlpha = auf(260 + i * 140);
     zeile(ctx, text, mitte, bis - nameH + nameH * (0.27 + i * 0.46), nameH * 0.4, ton, 800, linksB);
     ctx.restore();
   });
