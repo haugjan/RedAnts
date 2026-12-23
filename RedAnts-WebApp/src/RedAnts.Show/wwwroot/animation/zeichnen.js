@@ -105,8 +105,11 @@ function zeile(ctx, text, x, y, groesse, farbe, gewicht, platz) {
   ctx.fillText(text, x, y);
 }
 
-// Ein Bild in seinen Kasten, ohne es zu verzerren.
-function einpassen(ctx, bild, x, y, breit, hoch, fuellen) {
+// Ein Bild in seinen Kasten, ohne es zu verzerren. lot sagt, wo es im Kasten
+// haengt: 0 oben, 0.5 mittig, 1 unten. Portraits der Spielerinnen sind einmal
+// knapp hochformatig und einmal ganzkoerperlang; auf dieselbe Grundlinie
+// gestellt stehen beide gleich gut neben dem Namen.
+function einpassen(ctx, bild, x, y, breit, hoch, fuellen, lot) {
   if (!bild) return;
   const mass = fuellen
     ? Math.max(breit / bild.naturalWidth, hoch / bild.naturalHeight)
@@ -114,7 +117,7 @@ function einpassen(ctx, bild, x, y, breit, hoch, fuellen) {
   const b = bild.naturalWidth * mass, h = bild.naturalHeight * mass;
   ctx.save();
   if (fuellen) { ctx.beginPath(); ctx.rect(x, y, breit, hoch); ctx.clip(); }
-  ctx.drawImage(bild, x + (breit - b) / 2, y + (hoch - h) / 2, b, h);
+  ctx.drawImage(bild, x + (breit - b) / 2, y + (hoch - h) * (lot === undefined ? 0.5 : lot), b, h);
   ctx.restore();
 }
 
@@ -132,11 +135,13 @@ function zeichenAufWeiss(ctx, bild, cx, cy, breit, hoch, mass) {
 }
 
 // Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
-// Alles ueber 500, weil die AXA-Arena unten abschneidet.
-// Das Bild, das am Schluss stehenbleibt: Foto links, rechts die Angaben.
 // Alle Masse haengen an der Hoehe, denn die nutzbare Wand ist nicht immer
 // gleich hoch: laeuft die Bande mit, gehoert ihr der Fuss, und oben bleiben
 // 384 statt 576.
+// Das Foto steht auf o.boden, der Grundlinie des Bildes, in dem die Karte
+// liegt: voreingestellt der Fuss der Wand, bei der Strafe die Unterkante
+// ihres Kastens. So verschwindet der Schnitt am unteren Bildrand dort, wo
+// ohnehin die Farbe wechselt, statt frei in der Flaeche zu stehen.
 function karte(ctx, ms, ab, job, W, H, o) {
   o = o || {};
   const ton = o.farbe || F.beige;
@@ -149,9 +154,9 @@ function karte(ctx, ms, ab, job, W, H, o) {
     if (m > 0) {
       ctx.save();
       ctx.globalAlpha = auf(0);
-      ctx.translate(246, 256 * k);
+      ctx.translate(246, o.boden === undefined ? H : o.boden);
       ctx.scale(m, m);
-      einpassen(ctx, job.foto, -150 * k, -200 * k, 300 * k, 400 * k, false);
+      einpassen(ctx, job.foto, -170 * k, -400 * k, 340 * k, 400 * k, false, 1);
       ctx.restore();
     }
   }

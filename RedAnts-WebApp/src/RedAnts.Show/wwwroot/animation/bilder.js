@@ -201,7 +201,7 @@ function strafeBild(ctx, ms, job, W, H, o) {
     ctx.fillStyle = F.dunkel;
     ctx.fillRect(102, H / 2 - kern / 2, 820, kern);
     deckel(ctx, ms, S1 + 160, W, p.linie, 60 * (H / 576));
-    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true });
+    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true, boden: H / 2 + kern / 2 });
   } else {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, o.betonung, W, H, ms, S2, 168, p.lautSchrift);
