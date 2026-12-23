@@ -98,30 +98,32 @@ function torBild(ctx, ms, job, W, H, o) {
   // Mit Spielerin wird die Einleitung kurz gehalten: wer getroffen hat, ist das,
   // worauf die Halle wartet. Ohne Spielerin traegt das Wort laenger, denn danach
   // kommt nur noch das Zeichen.
+  // Mit Spielerin gibt es genau eine Einleitung: der Einschlag, dann sie. Ohne
+  // Spielerin traegt das Wort weiter, denn danach kommt nur noch das Zeichen.
   const p = o.p, karteFolgt = o.ende === 'karte';
-  const S1 = karteFolgt ? 600 : 900;
-  const S2 = karteFolgt ? 1400 : 2500;
-  const S3 = karteFolgt ? 2000 : 3900;
+  const S1 = karteFolgt ? 700 : 900;
+  const S2 = karteFolgt ? 700 : 2500;
+  const S3 = karteFolgt ? 700 : 3900;
   ruck(ctx, ms, S1, W, H);
 
   if (ms < S1) {
-    flaeche(ctx, F.schwarz, W, H);
+    flaeche(ctx, p.grund, W, H);
     const flug = scharfRein(ms / S1);
-    kugel3d(ctx, W / 2, H / 2 + 24 * (1 - flug), 24 + 440 * flug, ms * 0.0085, ms * 0.013, F.schwarz);
+    kugel3d(ctx, W / 2, H / 2 + 24 * (1 - flug), 24 + 440 * flug, ms * 0.0085, ms * 0.013, p.grund);
   } else if (ms < S2) {
     flaeche(ctx, p.grund, W, H);
     wort(ctx, job.wort, W / 2, H / 2 + 10, 228, p.schrift, anschlag(ms, S1));
   } else if (ms < S3) {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, job.wort, W, H, ms, S2, 228, p.lautSchrift);
-  } else if (o.ende === 'karte') {
+  } else if (karteFolgt) {
     flaeche(ctx, p.grund, W, H);
     karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, werbung: true });
   } else {
     zeichenBild(ctx, ms, S3, job, W, H, p);
   }
 
-  [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
+  [S1, S2, S3].filter((t, i, alle) => alle.indexOf(t) === i).forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
@@ -129,24 +131,20 @@ function torBild(ctx, ms, job, W, H, o) {
    Pfeil, der nachsetzt, oder ein Schild, an dem der Ball abprallt.
    -------------------------------------------------------------------------- */
 function jubelBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 500, S2 = 1200, S3 = 1700;
+  // Eine Einleitung, nicht drei: das Zeichen des Anlasses, dann die Spielerin.
+  const p = o.p, S1 = 700;
   ruck(ctx, ms, S1, W, H, 200, 14);
 
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
     if (o.zeichen) o.zeichen(ctx, W / 2, H / 2, 150, p.schrift, ms / S1);
-  } else if (ms < S2) {
-    flaeche(ctx, p.grund, W, H);
-    wort(ctx, job.wort, W / 2, H / 2 + 10, 200, p.schrift, anschlag(ms, S1));
-  } else if (ms < S3) {
-    flaeche(ctx, p.laut, W, H);
-    splitterWort(ctx, job.wort, W, H, ms, S2, 214, p.lautSchrift);
+    wort(ctx, job.wort, W / 2, H / 2 + 200, 92, p.schrift, anschlag(ms, 120));
   } else {
     flaeche(ctx, p.grund, W, H);
-    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, werbung: true });
+    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, werbung: true });
   }
 
-  [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
+  blitz(ctx, ms, S1, W, H);
 }
 
 /* --------------------------------------------------------------------------
@@ -159,7 +157,7 @@ function listeBild(ctx, ms, job, W, H, o) {
   // Einleitung vor jeder waere beim dritten Mal eine Wartezeit, also faellt sie
   // dort weg und die Karte steht vom ersten Bild an.
   const p = o.p, sofort = o.sofort === true;
-  const S1 = sofort ? 0 : 1100, S2 = sofort ? 0 : 2000;
+  const S1 = sofort ? 0 : 800, S2 = sofort ? 0 : 800;
   if (!sofort) ruck(ctx, ms, S1, W, H, 180, 10);
 
   const k = H / 576;
@@ -202,10 +200,10 @@ function strafeBild(ctx, ms, job, W, H, o) {
   const p = o.p;
 
   if (ms < S1) {
-    flaeche(ctx, F.schwarz, W, H);
+    flaeche(ctx, p.grund, W, H);
     pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
-    flaeche(ctx, F.schwarz, W, H);
+    flaeche(ctx, p.grund, W, H);
     const kern = 430 * (H / 576) * Math.min(1, ruhigRaus((ms - S1) / 300));
     ctx.fillStyle = F.dunkel;
     ctx.fillRect(102, H / 2 - kern / 2, 820, kern);
@@ -351,10 +349,10 @@ function ansageBild(ctx, ms, job, W, H, o) {
   [S1, S2, S3, S4].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
 
   if (ms < S1) {
-    flaeche(ctx, F.schwarz, W, H);
+    flaeche(ctx, p.grund, W, H);
     pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
-    flaeche(ctx, F.schwarz, W, H);
+    flaeche(ctx, p.grund, W, H);
     const mass = anschlag(ms, S1);
     wort(ctx, o.oben, W / 2, H / 2 - 68, 154, F.beige, mass);
     wort(ctx, o.unten, W / 2, H / 2 + 82, 142, o.untenFarbe, mass);

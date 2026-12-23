@@ -382,7 +382,7 @@ function kugel3d(ctx, cx, cy, r, rotX, rotY, bgColor) {
     ctx.rotate(angle);
     ctx.beginPath();
     ctx.ellipse(0, 0, holeBaseR * 0.9 * nz, holeBaseR * 0.9, 0, 0, Math.PI * 2);
-    ctx.fillStyle = bgColor || F.schwarz;
+    ctx.fillStyle = bgColor || F.dunkel;
     ctx.fill();
     ctx.lineWidth = Math.max(0.8, r * 0.012);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';

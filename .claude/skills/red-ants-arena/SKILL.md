@@ -76,6 +76,8 @@ Fehlt etwas, ist es leer oder `null`. **Lass die Stelle dann weg**, zeichne kein
 
 * **Schrift:** immer Poppins, **in der Regel aufrecht, nicht kursiv**. `900` für Emotion (Tor, Sieg, Best Player), `700` und `600` für Sachliches.
 * **Ein Fokus je Bild.** Auf der Wand ein einzelnes starkes Element: Wort, Zahl oder Zeichen. Ticker gehören auf die Bande. Ausnahme ist das Schlussbild, das neun Sekunden steht.
+* **Eine Animation mit Spielerin hat genau eine Einleitung.** Ein Einschlag, ein Zeichen oder eine Trillerpfeife, höchstens 800 ms, danach steht das Foto. Wer dreimal schneidet, bevor die Spielerin kommt, lässt die Halle warten. Kader und Starting Six haben gar keine, dort steht die Karte vom ersten Bild an.
+* **Kein schwarzer Grund.** Eine Flaeche ist Dunkelrot, Signalrot oder (nur bei den Gegnerinnen) das alte Grau. Schwarz bleibt dem Teil des Hallenbildes vorbehalten, auf dem gar nichts steht.
 * **Das Schlussbild mit Spielerin ist geteilt** (`karte()` in `zeichnen.js`): links das Portrait, so gross wie die Spalte es zulässt, darunter der Name auf zwei Zeilen; rechts eine reservierte Spalte mit den Sponsoren, jedes Logo auf einer eigenen weissen Platte mit runden Ecken. Die Spalte behält ihre Breite, auch bei nur einem Logo. Logos stehen nie direkt auf dem Rot.
 * **Das Vereinszeichen nur auf Weiss**, nie direkt auf Rot oder Schwarz. `zeichenAufWeiss()` macht das.
 * **Keine weichen Schatten, kein Glühen.**
@@ -95,13 +97,13 @@ Aus `bilder.js` die Bilder, die sich mehrere Animationen teilen, dazu die beiden
 | `jubelBild` | Assist Heim, Assist Gast, Big Save | Wort, Zeichen, Splitter, Spielerin |
 | `listeBild` | Best Player, Starting Six, Kader | ruhiger, ein Schnitt weniger |
 | `strafeBild` | Strafe Heim, Strafe Gast | wer bestraft wurde |
-| `ansageBild` | Powerplay, Boxplay | Trillerpfeife, ohne Spielerin |
+| `ansageBild` | Strafe Gast Vollbild, Strafe Heim Vollbild | Trillerpfeife, ohne Spielerin |
 | `rufBild` | Eigentor, Make some Noise | nur das Wort |
 | `bandenBild` | die Bandenkachel | Ticker, nahtlos |
 
 ## 7. Begriffe und Takte
 
-**Powerplay gehört zur Strafe des Gegners, Boxplay zur eigenen.** Die beiden sagen, was aus einer Strafe folgt; wer bestraft wurde, zeigen Strafe Gast und Strafe Heim. Gegentor und Tor Gast sind dasselbe, es gibt nur eine Animation dafür.
+**Der Name sagt, ob eine Spielerin kommt.** Jeder Titel endet auf «· mit Spielerin» oder «· ohne Spielerin», und die Fassung ohne Spielerin heisst «Vollbild», weil sie die ganze Wand nimmt. **Powerplay gehört zur Strafe des Gegners, Boxplay zur eigenen.** Die beiden sagen, was aus einer Strafe folgt; wer bestraft wurde, zeigen Strafe Gast und Strafe Heim. Gegentor und Tor Gast sind dasselbe, es gibt nur eine Animation dafür.
 
 * **Laut** (`tor`, `tor-heim`, `gegentor`, `assist`, `assist-gast`, `bigsave`, `noise`, `eigentor`): `5600 ms`, harte Schnitte, Weiss-Blitze, Kameraruck, Fokus-Splitter.
 * **Vorstellend** (`bp-*`, `six-*`, `kader-*`, `strafe-*`): `5000 ms`, ein Schnitt weniger, die Spielerin steht länger.

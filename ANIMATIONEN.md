@@ -53,7 +53,7 @@ Der Screen laeuft in zwei Groessen, und jede Animation sagt selbst, welche sie w
 
 | | Hoehe | Animationen |
 |---|---|---|
-| **Vollbild**, Scoreboard zugedeckt | 1024 × 768 | Tor, Eigentor, Powerplay, Boxplay, Starting Six (Heim und Gast), Best Player (Heim und Gast), Make some Noise |
+| **Vollbild**, Scoreboard zugedeckt | 1024 × 768 | Tor, Eigentor, Strafe Gast Vollbild, Strafe Heim Vollbild, Starting Six (Heim und Gast), Best Player (Heim und Gast), Make some Noise |
 | **mit Scoreboard** | 1024 × 576 | Tor Heim, Gegentor, Assist (Heim und Gast), Big Save, Kader (Heim und Gast), Strafe (Heim und Gast) |
 
 Der Gedanke dahinter: wo der Spielstand gerade zaehlt, bleibt er sichtbar; wo der Moment allein steht oder jemand vorgestellt wird, deckt der Screen ihn zu. `?hoch=` sticht die Angabe der Animation, damit eine Halle, die nur 576 kann, nicht unten abschneidet.
@@ -64,7 +64,9 @@ Der Gedanke dahinter: wo der Spielstand gerade zaehlt, bleibt er sichtbar; wo de
 
 ### Der Satz
 
-Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, Fokus-Splitter, ein ruhiges Schlussbild. Jeder Anlass bekommt dabei **sein eigenes Zeichen**, damit nicht alles gleich aussieht: ein Stern für Best Player, sechs Punkte für die Startformation, ein Raster für den Kader, ein Pfeil für den Assist, ein Schild für die Parade, Schallwellen für Make some Noise. Die fliegende Hohlkugel bleibt den eigenen Toren.
+Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, Fokus-Splitter, ein ruhiges Schlussbild. Jeder Anlass bekommt dabei **sein eigenes Zeichen**, damit nicht alles gleich aussieht: ein Pfeil für den Assist, ein Schild für die Parade, Schallwellen für Make some Noise, die fliegende Hohlkugel für die eigenen Tore.
+
+**Vor einer Spielerin steht genau eine Einleitung**, höchstens 800 ms lang, denn das Foto ist das, worauf die Halle wartet. Kader und Starting Six haben gar keine. **Schwarz kommt nicht vor**: eine Fläche ist Dunkelrot, Signalrot oder, nur bei den Gegnerinnen, das alte Grau.
 
 **Was den Gegnerinnen gilt, sieht anders aus.** Dort steht die alte graue Tafel wieder: Verlauf von `#23211F` nach `#171513`, das Panel rechts mit dem Foto, Zeichen und Verein oben links, darunter Titel, Strich, Nummer und Name in `#D8D4CD`, `#A8A39B` und `#F0ECE4`. Keine Schnitte, keine Blitze, kein Splitter, alles blendet nur auf. Ein Gegentor ist kein eigener Treffer und soll sich auch nicht so anfühlen. Diese Grautöne stehen bewusst ausserhalb der fünf Vereinsfarben.
 
@@ -76,12 +78,14 @@ Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze
 | Tor Heim | ja | `torBild`, Schluss: Spielerin |
 | Assist Heim | ja | `jubelBild` mit Pfeil |
 | Big Save | ja | `jubelBild` mit Schild |
-| Best Player, Starting Six, Kader Heim | ja | `listeBild` mit Stern, sechs Punkten, Raster |
+| Best Player Heim | ja | `listeBild`, eine kurze Banderole, dann die Spielerin |
+| Starting Six Heim, Kader Heim | ja | `listeBild` mit `sofort`, die Spielerin vom ersten Bild an |
 | Strafe Heim | ja | `strafeBild`: Pfeife, Spielerin, dann **Boxplay** |
 | Gegentor, Assist, Best Player, Six, Kader Gast | ja | `gastBild`, die graue Tafel |
 | Strafe Gast | ja | `gastBild`, am Schluss **Powerplay** im Vereinsrot |
-| Powerplay, Boxplay allein | nein | `ansageBild` mit Trillerpfeife |
-| Eigentor, Make some Noise | nein | `rufBild` |
+| Strafe Gast Vollbild, Strafe Heim Vollbild | nein | `ansageBild` mit Trillerpfeife, Dateien `powerplay.html` und `boxplay.html` |
+| Eigentor | nein | `torBild`, Schluss: Zeichen mit Ringen |
+| Make some Noise | nein | `rufBild` mit Schallwellen |
 
 **Die Bande steckt in derselben Datei** und ist kein eigener Clip mehr. Bei uns schneidet sie auf demselben Takt wie die Wand, mit Blitz, Puls und einem hellen Block, der über den Streifen jagt; die Gast-Kacheln bleiben grau und ruhig wie ihre Tafel. Macht 18 Animationen statt 36.
 
