@@ -28,7 +28,7 @@ public class GoalFlowTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
         return new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
     }
 
@@ -191,7 +191,7 @@ public class GoalFlowTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
         var deck = new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
@@ -387,7 +387,7 @@ public class GoalFlowTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
         var deck = new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
 
         Assert.True(deck.Slots(DeckId).Single(s => s.Number == 2).Pressable);

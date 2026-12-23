@@ -56,6 +56,7 @@ public sealed class StatusReporter(
         ["clockListening"] = clock.Listening,
         ["clockFault"] = clock.Fault,
         ["ledFault"] = led.Fault,
+        ["ledTarget"] = led.Target,
         ["cloudFault"] = cloud.Fault,
         ["states"] = states.All,
     };

@@ -243,6 +243,11 @@ public sealed class KeyRunner(
         {
             return await animator.TryShowAsync(ctx, screen => LedAsync(screen, ctx, stop), () => LedBackToGameAsync(CancellationToken.None), stop);
         }
+        catch (LedSwitchException e)
+        {
+            Failed?.Invoke($"Die Animation läuft, aber die Wand blieb auf ihrer Playlist: {e.Message}");
+            return true;
+        }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             log.LogWarning("Animation ging nicht an die LED-Wand: {Message}", e.Message);

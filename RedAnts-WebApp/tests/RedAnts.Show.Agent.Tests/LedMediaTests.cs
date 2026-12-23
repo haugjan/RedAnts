@@ -18,7 +18,7 @@ public class LedMediaTests
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance),
             new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance),
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance),
             NullLogger<KeyRunner>.Instance);
         var faults = new List<string>();
         runner.Failed += faults.Add;

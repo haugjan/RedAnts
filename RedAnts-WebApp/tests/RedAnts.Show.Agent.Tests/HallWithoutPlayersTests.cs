@@ -36,7 +36,7 @@ public class HallWithoutPlayersTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
         return new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
     }
 
@@ -106,7 +106,7 @@ public class HallWithoutPlayersTests
         var live = new LiveGame();
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
         var deck = new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
 
         await deck.PressAsync(DeckId, 2);

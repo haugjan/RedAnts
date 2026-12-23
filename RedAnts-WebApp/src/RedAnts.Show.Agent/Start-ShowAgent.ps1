@@ -10,7 +10,9 @@ param(
     [switch]$NoShortcut,
     [switch]$Autostart,
     [switch]$NoBrowser,
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$Probe,
+    [switch]$KeineProbe
 )
 
 $ErrorActionPreference = "Stop"
@@ -101,6 +103,11 @@ function Update-Config {
     }
     if ($DeckPort -gt 0) { $values.deckPort = $DeckPort }
     elseif (-not ($names -contains "deckPort")) { $values.deckPort = 5150 }
+
+    # Probebetrieb: kein Befehl an die LED-Wand der Halle, nur die NDI-Ausgabe. Zum Proben
+    # der Show ausserhalb der Halle, wo sedna nicht erreichbar ist.
+    if ($Probe) { $values.rehearsal = $true }
+    if ($KeineProbe) { $values.rehearsal = $false }
 
     foreach ($name in $values.Keys) {
         $config | Add-Member -NotePropertyName $name -NotePropertyValue $values[$name] -Force
@@ -290,6 +297,7 @@ try {
     if ($choose) { Write-Ok "Die Halle wählst du gleich im Browser: $boardUrl" }
     else { Write-Ok "Halle $($config.hallId) über $($config.cloudUrl)" }
     Write-Note "Bord, Uhr und Status: $boardUrl · /uhr · /status"
+    if ($config.rehearsal) { Write-Warn "Probebetrieb: kein Befehl an die LED-Wand, nur die NDI-Quellen laufen." }
     Write-Host ""
 
     if ($CheckOnly) { Write-Ok "Prüflauf beendet, das Board wurde nicht gestartet."; exit 0 }

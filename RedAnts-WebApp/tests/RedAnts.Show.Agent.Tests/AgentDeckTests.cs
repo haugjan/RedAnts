@@ -31,7 +31,7 @@ public class AgentDeckTests
         states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var vmix = new VmixLink(store, live, NullLogger<VmixLink>.Instance);
-        var led = new SednaLink(store, NullLogger<SednaLink>.Instance);
+        var led = new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance);
         var runner = new KeyRunner(store, live, states, vmix, led, NullLogger<KeyRunner>.Instance);
         return new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
     }

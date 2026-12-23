@@ -27,7 +27,7 @@ public class OnAirTests
         var live = new LiveGame();
         var vmix = new VmixLink(store, live, NullLogger<VmixLink>.Instance);
         return (new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance), vmix,
-            new SednaLink(store, NullLogger<SednaLink>.Instance),
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance),
             NullLogger<KeyRunner>.Instance), vmix);
     }
 

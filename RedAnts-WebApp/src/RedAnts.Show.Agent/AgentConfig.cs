@@ -5,7 +5,8 @@ using RedAnts.Show.Agent.Cloud;
 namespace RedAnts.Show.Agent;
 
 public sealed record AgentConfig(string CloudUrl = "", string HallId = "", string Key = "", int DeckPort = 5150, string Bind = "localhost", string BoardPassword = "", string CloudPassword = "", string HallName = "", int ClockPort = 80,
-    string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "", string NdiBandSource = AgentConfig.DefaultNdiBandSource)
+    string NdiMachine = AgentConfig.DefaultNdiMachine, string NdiSource = AgentConfig.DefaultNdiSource, int AnimationHold = AgentConfig.DefaultAnimationHold, string ClipBuild = "", string NdiBandSource = AgentConfig.DefaultNdiBandSource,
+    bool Rehearsal = false)
 {
     public const string DefaultCloud = "https://show.redants.ch";
 
@@ -23,6 +24,11 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
     public const string BuildMissing = "fehlende";
 
     public const string BuildAll = "alle";
+
+    // Probebetrieb: the show runs on this machine alone. The agent keeps its NDI output but sends
+    // no command to the hall's LED controller, so the wall and the band can be watched in any NDI
+    // receiver away from the hall. The hall's own settings stay untouched.
+    public const string ProbeLabel = "Probebetrieb";
 
     public string NdiName => $"{NdiMachine} ({NdiSource})";
 
@@ -99,6 +105,11 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
                 case "--cloud-password": config = config with { CloudPassword = args[++i].Trim() }; break;
                 case "--clock-port": config = config with { ClockPort = int.Parse(args[++i]) }; break;
             }
+        }
+        foreach (var arg in args)
+        {
+            if (arg == "--probe") config = config with { Rehearsal = true };
+            if (arg == "--keine-probe") config = config with { Rehearsal = false };
         }
         return config;
     }

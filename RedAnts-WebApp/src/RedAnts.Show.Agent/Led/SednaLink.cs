@@ -4,11 +4,15 @@ using RedAnts.Show.Agent.Cloud;
 
 namespace RedAnts.Show.Agent.Led;
 
-public sealed class SednaLink(PayloadStore payload, ILogger<SednaLink> log)
+public sealed class SednaLink(AgentConfig config, PayloadStore payload, ILogger<SednaLink> log)
 {
     static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(2);
 
-    public bool Configured => payload.Hall.Offers.Led && payload.Hall.Devices.SednaHost.Length > 0;
+    // Im Probebetrieb gibt es keine Wand, auf die geschaltet werden koennte. Der Befehl wird
+    // nur noch aufgeschrieben; das Bild verlaesst den Agenten so oder so als NDI-Quelle.
+    public bool Silent => config.Rehearsal;
+
+    public bool Configured => payload.Hall.Offers.Led && (Silent || payload.Hall.Devices.SednaHost.Length > 0);
 
     public bool Connected { get; private set; }
 
@@ -16,10 +20,24 @@ public sealed class SednaLink(PayloadStore payload, ILogger<SednaLink> log)
 
     public string? LastCommand { get; private set; }
 
+    public string Target => Silent
+        ? AgentConfig.ProbeLabel
+        : payload.Hall.Devices.SednaHost.Length > 0
+            ? $"{payload.Hall.Devices.SednaHost}:{payload.Hall.Devices.SednaPort}"
+            : "";
+
     public async Task SendAsync(string command, CancellationToken stop)
     {
         var devices = payload.Hall.Devices;
         if (!payload.Hall.Offers.Led) throw new InvalidOperationException("Die LED-Wand ist für diese Halle nicht aktiviert");
+        if (Silent)
+        {
+            Connected = true;
+            Fault = null;
+            LastCommand = command;
+            log.LogInformation("LED ({Mode}, nicht gesendet): {Command}", AgentConfig.ProbeLabel, command);
+            return;
+        }
         if (devices.SednaHost.Length == 0) throw new InvalidOperationException("Keine LED-Wand (sedna) konfiguriert");
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);

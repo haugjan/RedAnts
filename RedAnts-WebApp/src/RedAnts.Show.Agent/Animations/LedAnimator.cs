@@ -25,9 +25,11 @@ public sealed class LedAnimator(
     bool _handedOver;
     CancellationTokenSource? _running;
 
-    public bool Enabled => payload.Hall.PlayerAnimations;
+    public bool Enabled => payload.Hall.PlayerAnimations || config.Rehearsal;
 
-    public string Source => config.NdiName;
+    bool CanSwitch => config.Rehearsal || payload.Hall.LedCommand(LiveScreen) is { Length: > 0 };
+
+    public string Source => $"{NdiNames.Machine(payload.Hall.Devices, config)} ({NdiNames.Wall(payload.Hall.Devices, config)})";
 
     public bool Sending => _output is not null;
 
@@ -86,7 +88,7 @@ public sealed class LedAnimator(
         }
         else job = catalog.ForTeam(ctx.Side, ctx.Event);
         if (job is null) return false;
-        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
+        if (!CanSwitch)
         {
             log.LogWarning("Keine LED-Vorlage {Screen} für die NDI-Animation", LiveScreen);
             return false;
@@ -104,9 +106,10 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
         OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
-        await showScreen(LiveScreen);
+        var fault = await SwitchedAsync(showScreen);
         lock (_gate) _running = running;
         _ = Task.Run(() => PlayThenReturnAsync(output, clip, backToGame, running));
+        if (fault is not null) throw new LedSwitchException(fault);
         return true;
     }
 
@@ -123,10 +126,11 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         output.ShowStill(still);
         OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
-        await showScreen(LiveScreen);
+        var fault = await SwitchedAsync(showScreen);
         lock (_gate) _running = running;
         _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
         builder.Rush(job);
+        if (fault is not null) throw new LedSwitchException(fault);
         return true;
     }
 
@@ -220,7 +224,7 @@ public sealed class LedAnimator(
     {
         if (!Enabled || _output is not { } output)
             throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
-        if (payload.Hall.LedCommand(LiveScreen) is not { Length: > 0 })
+        if (!CanSwitch)
             throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
         return output;
     }

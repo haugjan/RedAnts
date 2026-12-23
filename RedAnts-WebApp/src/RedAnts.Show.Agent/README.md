@@ -63,6 +63,18 @@ Statt der vorbereiteten sedna-Playlists pro Spielerin kann das Board animierte C
 - **Prüfen:** `http://localhost:5150/animation` listet die Clips des Spiels und spielt sie nur auf dem NDI-Signal ab, ohne die Wand umzuschalten; `/animation/status` zeigt Quelle und Fortschritt.
 - **Voraussetzungen:** Windows, die NDI-6-Runtime (kommt mit vMix oder den NDI Tools) und Chrome oder Edge.
 
+### Proben ohne Halle
+
+Zum Prüfen der Show ausserhalb der Halle gibt es den **Probebetrieb**: `Start-ShowAgent.ps1 -Probe` (oder `rehearsal: true` in `data\agent.json`, als Schalter `--probe`). Dann
+
+- schickt der Agent keinen Befehl mehr an die LED-Wand der Halle, sondern schreibt ihn nur ins Log und in `/status` (`ledTarget` meldet «Probebetrieb»),
+- laufen die Animationen auch dann, wenn die Halle in der Cloud keine Spielerinnen-Animationen angehakt hat und ihr die LED-Vorlage `live` fehlt,
+- bleiben beide NDI-Quellen genau wie in der Halle, Wand und Bande getrennt.
+
+Abgreifen lässt sich das Bild mit jedem NDI-Empfänger im selben Netz, etwa dem NDI Studio Monitor oder vMix. Die Quellen heissen so, wie sie in der Hallenwahl stehen; beim Start schreibt das Board sie ins Log («LED-Animationen senden als NDI-Quelle …»). Die Einstellungen der Halle in der Cloud bleiben unangetastet, der Schalter gilt nur für diesen Rechner.
+
+Wer stattdessen den ganzen Weg bis zum Befehl prüfen will, lässt den **Simulator** laufen (`RedAnts.Show.Simulator`): er hört als sedna-Stellvertreter auf TCP 27182, als vMix-Stellvertreter auf TCP 8099 und zeigt jeden Befehl an. Dafür muss die Halle `sednaHost` auf `127.0.0.1` zeigen, wie es die Halle WIN4 auf DEV tut.
+
 ## Board starten
 
 **Auf dem Notebook in der Halle die Desktop-Verknüpfung „Red Ants Board" doppelklicken.** Sie lädt vor jedem Start die neuste Version, dann folgt die Hallenwahl im Browser.
@@ -102,6 +114,8 @@ Ein Update braucht nichts weiter als einen Neustart über die Verknüpfung: das 
 | `-NoBrowser` | öffnet das Bord nicht automatisch im Browser |
 | `-CheckOnly` | prüft Update und Konfiguration, startet den Agenten nicht |
 | `-InstallDir <pfad>` | installiert woanders hin als `%LOCALAPPDATA%\RedAnts\ShowAgent` |
+| `-Probe` | Probebetrieb: kein Befehl an die LED-Wand, nur die NDI-Quellen (siehe «Proben ohne Halle») |
+| `-KeineProbe` | schaltet den Probebetrieb wieder aus |
 
 ### Wenn PowerShell streikt
 

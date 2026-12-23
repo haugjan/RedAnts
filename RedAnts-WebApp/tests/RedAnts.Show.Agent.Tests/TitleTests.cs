@@ -42,7 +42,7 @@ public class TitleTests : IAsyncDisposable
         while (!_link.Connected && waited++ < 100) await Task.Delay(50);
         Assert.True(_link.Connected, "vMix-Ersatz wurde nicht verbunden");
         return new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance), _link,
-            new SednaLink(store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
     }
 
     private async Task AcceptAsync()
