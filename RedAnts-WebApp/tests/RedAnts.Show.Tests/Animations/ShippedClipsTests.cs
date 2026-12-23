@@ -58,6 +58,38 @@ public class ShippedClipsTests
         Assert.Equal(home, Clip(id).Home);
     }
 
+    // Die Wand laeuft in zwei Hoehen. Welche eine Vorlage will, steht in ihrem Kopf, damit die
+    // Vorschau im Backoffice denselben Ausschnitt zeigt wie die Halle und nicht oben und unten
+    // etwas wegschneidet.
+    [Theory]
+    [InlineData("tor", AnimationClip.FullHeight)]
+    [InlineData("noise", AnimationClip.FullHeight)]
+    [InlineData("bp-heim", AnimationClip.FullHeight)]
+    [InlineData("six-heim", AnimationClip.FullHeight)]
+    [InlineData("tor-heim", AnimationClip.WallHeight)]
+    [InlineData("strafe-heim", AnimationClip.WallHeight)]
+    [InlineData("kader-heim", AnimationClip.WallHeight)]
+    [InlineData("gegentor", AnimationClip.WallHeight)]
+    public void Every_clip_says_how_high_its_wall_is(string id, int height)
+    {
+        Assert.Equal(height, Clip(id).Height);
+    }
+
+    // Die Seite sagt es zweimal: im Kopf fuer das Backoffice und im Aufruf fuer die Zeichnung.
+    // Laufen die beiden auseinander, zeigt die Vorschau etwas anderes als die Halle.
+    [Fact]
+    public void The_declared_height_matches_the_one_the_page_draws_with()
+    {
+        var auseinander = Shipped
+            .Where(template => template.IsClip)
+            .Select(template => (template.Name, Kopf: AnimationClip.Parse(template).Height,
+                Gezeichnet: int.Parse(System.Text.RegularExpressions.Regex.Match(template.Content, @"hoch: (\d+),").Groups[1].Value)))
+            .Where(x => x.Kopf != x.Gezeichnet)
+            .ToList();
+
+        Assert.Empty(auseinander);
+    }
+
     [Fact]
     public void Every_shipped_clip_carries_a_title()
     {

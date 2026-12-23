@@ -118,8 +118,12 @@ public static class AnimationTemplateVersion
 // Band = die Vorlage gehört auf die Bande und nicht auf die Wand. Die beiden Flächen
 // haben verschiedene Masse und verschiedene Laufzeiten, und eine Bandenvorlage bringt
 // weder Spielerin noch Banderole mit: sie würde auf der Wand als leerer Streifen stehen.
-public sealed partial record AnimationClip(string Id, string Label, string Description, bool Home, bool Penalty, bool Team, bool Band = false)
+public sealed partial record AnimationClip(string Id, string Label, string Description, bool Home, bool Penalty, bool Team, bool Band = false, int Height = AnimationClip.WallHeight)
 {
+    public const int WallHeight = 576;
+
+    public const int FullHeight = 768;
+
     public string File => AnimationTemplateNames.ClipFile(Id);
 
     public static AnimationClip Parse(AnimationTemplate template)
@@ -137,7 +141,8 @@ public sealed partial record AnimationClip(string Id, string Label, string Descr
             !Meta("side").Equals("away", StringComparison.OrdinalIgnoreCase),
             Yes(Meta("penalty")),
             NamesNoPlayer(template.Content, Meta("player")),
-            Meta("surface").StartsWith("band", StringComparison.OrdinalIgnoreCase));
+            Meta("surface").StartsWith("band", StringComparison.OrdinalIgnoreCase),
+            int.TryParse(Meta("height"), out var hoch) && hoch > 0 ? hoch : WallHeight);
     }
 
     static bool Yes(string value) => value.Length > 0 && value is not ("no" or "nein" or "0" or "false");

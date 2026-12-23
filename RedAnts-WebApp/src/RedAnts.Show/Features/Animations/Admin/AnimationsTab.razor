@@ -59,7 +59,7 @@
         </div>
         @if (_previewUrl is { } url)
         {
-            <div class="an-stage" id="an-stage">
+            <div class="an-stage" id="an-stage" style="aspect-ratio: 1024 / @(Selected?.Height ?? AnimationClip.WallHeight)">
                 <iframe src="@url" title="Vorschau" @key="url"></iframe>
             </div>
         }
@@ -123,7 +123,7 @@
             {
                 <div class="an-edit-split">
                     <textarea class="an-code" spellcheck="false" wrap="off" @bind="_draft" @bind:event="oninput" @bind:after="OnDraftChangedAsync"></textarea>
-                    <div class="an-stage an-edit-stage" id="an-edit-stage"></div>
+                    <div class="an-stage an-edit-stage" id="an-edit-stage" style="aspect-ratio: 1024 / @EditingClip.Height"></div>
                 </div>
                 <p class="sa-hint">Die Vorschau rechts aktualisiert sich automatisch, kurz nachdem du aufhörst zu tippen, mit denselben Reglern (Strafe, Ohne Foto, Werbungen) wie oben.</p>
             }
