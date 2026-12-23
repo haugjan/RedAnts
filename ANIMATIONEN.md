@@ -42,6 +42,21 @@ Welche Fläche gezeichnet wird, wählt der Aufrufer mit `?flaeche=`: `wand` (102
 
 **Der Fuss der Wand gehört der Bande.** Die untersten 192 Zeilen sind das mittlere Stück der Linie, die durch die Halle geht, und werden von der Bandenzeichnung gefüllt. Gestaltbar bleibt oben **1024 × 384**; alle Masse der Bilder hängen darum an der Höhe und nicht an festen Zeilen.
 
+### Zwei Screen-Hoehen
+
+Der Screen laeuft in zwei Groessen, und jede Animation sagt selbst, welche sie will:
+
+| | Hoehe | Animationen |
+|---|---|---|
+| **Vollbild**, Scoreboard zugedeckt | 1024 × 768 | Tor, Eigentor, Powerplay, Boxplay, Starting Six (Heim und Gast), Best Player (Heim und Gast), Make some Noise |
+| **mit Scoreboard** | 1024 × 576 | Tor Heim, Gegentor, Assist (Heim und Gast), Big Save, Kader (Heim und Gast), Strafe (Heim und Gast) |
+
+Der Gedanke dahinter: wo der Spielstand gerade zaehlt, bleibt er sichtbar; wo der Moment allein steht oder jemand vorgestellt wird, deckt der Screen ihn zu. `?hoch=` sticht die Angabe der Animation, damit eine Halle, die nur 576 kann, nicht unten abschneidet.
+
+**Eigentor ist keine eigene Animation mehr**, sondern Tor mit einem anderen Wort: dieselbe Kugel, derselbe Einschlag. Ein Eigentor der Gegnerinnen ist ein Treffer fuer uns.
+
+**Waehrend die Kugel auf der Wand einschlaegt, rollt unten eine ueber das ganze Band.** Sie laeuft genau einmal und nicht in jeder Kachel: die Kachel erfaehrt beim Zeichnen, wo sie auf dem Streifen liegt, und setzt den Ball nur, wenn er bei ihr vorbeikommt. Damit kann die Kachel auch etwas tragen, das sich ueber die ganze Halle erstreckt.
+
 ### Der Satz
 
 Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, Fokus-Splitter, ein ruhiges Schlussbild. Jeder Anlass bekommt dabei **sein eigenes Zeichen**, damit nicht alles gleich aussieht: ein Stern für Best Player, sechs Punkte für die Startformation, ein Raster für den Kader, ein Pfeil für den Assist, ein Schild für die Parade, Schallwellen für Make some Noise. Die fliegende Hohlkugel bleibt den eigenen Toren.

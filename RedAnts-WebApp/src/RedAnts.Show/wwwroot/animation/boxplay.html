@@ -24,6 +24,7 @@
 hallenClip({
   wort: 'BOXPLAY',
   dauer: 6800,
+  hoch: 768,
   wand: (ctx, ms, job, W, H) => ansageBild(ctx, ms, job, W, H, { p: HEIM, oben: 'STRAFE', unten: 'RED ANTS', untenFarbe: F.signal }),
   bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'BOXPLAY' }),
 });

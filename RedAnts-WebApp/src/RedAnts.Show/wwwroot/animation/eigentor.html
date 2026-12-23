@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Eigentor».
+     Keine eigene Gestaltung, sondern eine Variante von Tor: ein Eigentor der
+     Gegnerinnen ist ein Treffer fuer uns.
      Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
      sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
      was zeichne() bekommt, steht oben in clip.js. -->
 <title>Eigentor</title>
-<meta name="description" content="Nur das Wort: das Tor gehört keiner Spielerin.">
+<meta name="description" content="Dieselbe Animation wie Tor, nur mit dem anderen Wort: Hohlkugel, Einschlag, Zeichen.">
 <meta name="side" content="home">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
@@ -22,8 +24,9 @@
 hallenClip({
   wort: 'EIGENTOR!',
   dauer: 5600,
-  wand: (ctx, ms, job, W, H) => rufBild(ctx, ms, job, W, H, { p: HEIM }),
-  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'EIGENTOR!' }),
+  hoch: 768,
+  wand: (ctx, ms, job, W, H) => torBild(ctx, ms, job, W, H, { p: HEIM, ende: 'zeichen' }),
+  bande: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'EIGENTOR!', kugel: true }),
 });
 </script>
 </body>

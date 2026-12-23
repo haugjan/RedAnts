@@ -61,6 +61,9 @@ const CLIP_FARBEN = {
 };
 
 const WAND_BREIT = 1024;
+// Zwei Hoehen: mit eingeblendetem Scoreboard bleiben 576 Zeilen, im Vollbild
+// deckt der Screen es zu und hat 768. Welche eine Animation will, sagt sie
+// selbst; ?hoch= sticht, damit eine Halle, die nur 576 kann, nicht abschneidet.
 const WAND_HOCH = 576;
 const KACHEL_BREIT = 1152;
 const KACHEL_HOCH = 192;
@@ -216,11 +219,16 @@ function bandStapel(ctx, masse, oben, zeichne, ms, job) {
     for (let n = Math.floor(beginn / breit); n * breit < beginn + bw; n++) {
       ctx.save();
       ctx.translate((n * breit - beginn) / mass, 0);
-      zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH);
+      zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH, { x: n * KACHEL_BREIT, lang: bandLang(masse) });
       ctx.restore();
     }
     ctx.restore();
   }
+}
+
+// Die Laenge des durchgehenden Streifens, Screen-Fuss eingerechnet.
+function bandLang(masse) {
+  return masse.bw * masse.bn + (masse.fuss || 0);
 }
 
 /* Der Fuss der Wand: dasselbe Band, an der Stelle, an der es hinter dem Screen
@@ -240,7 +248,7 @@ function bandFuss(ctx, masse, oben, hoch, zeichne, ms, job) {
   for (let n = Math.floor(beginn / breit); n * breit < beginn + WAND_BREIT; n++) {
     ctx.save();
     ctx.translate((n * breit - beginn) / mass, 0);
-    zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH);
+    zeichne(ctx, ms, job, KACHEL_BREIT, KACHEL_HOCH, { x: n * KACHEL_BREIT, lang: bandLang(masse) });
     ctx.restore();
   }
   ctx.restore();
@@ -251,14 +259,15 @@ function hallenClip(o) {
   (async () => {
     const flaeche = clipFlaeche();
     const masse = clipBandMasse();
+    const ganz = Number(clipParams().get('hoch') || o.hoch || WAND_HOCH);
     const [job] = await Promise.all([clipJob(), clipSchrift()]);
     job.wort = o.wort || '';
 
     // Der Fuss der Wand gehoert der Bande. Gestaltbar bleibt oben, was darueber
     // steht; die untersten bh Zeilen zeichnet die Bande weiter, als Stueck des
     // Streifens, der zwischen den Elementen links und rechts durchlaeuft.
-    const fussHoch = Math.min(masse.bh, WAND_HOCH - 120);
-    const wandHoch = WAND_HOCH - fussHoch;
+    const fussHoch = Math.min(masse.bh, ganz - 120);
+    const wandHoch = ganz - fussHoch;
     const wandMitFuss = (ctx, ms) => {
       ctx.save();
       ctx.beginPath();
@@ -278,14 +287,14 @@ function hallenClip(o) {
       // Das kombinierte Bild der Halle: die Wand oben links, rechts daneben
       // bleibt es schwarz, ab der Wandhoehe liegen die vier Streifen.
       breit = masse.bw;
-      hoch = WAND_HOCH + masse.bh * masse.bn;
+      hoch = ganz + masse.bh * masse.bn;
       male = (ctx, ms) => {
         wandMitFuss(ctx, ms);
-        bandStapel(ctx, masse, WAND_HOCH, o.bande, ms, job);
+        bandStapel(ctx, masse, ganz, o.bande, ms, job);
       };
     } else {
       breit = WAND_BREIT;
-      hoch = WAND_HOCH;
+      hoch = ganz;
       male = wandMitFuss;
     }
 

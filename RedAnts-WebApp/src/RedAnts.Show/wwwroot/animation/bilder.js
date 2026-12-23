@@ -398,7 +398,7 @@ function rufBild(ctx, ms, job, W, H, o) {
    die liefen in jeder Kachel gleichzeitig und zerlegten das Band.
    Gast-Kacheln bleiben grau und ruhig, wie die Tafel auf der Wand.
    -------------------------------------------------------------------------- */
-function bandenBild(ctx, ms, job, W, H, o) {
+function bandenBild(ctx, ms, job, W, H, o, lage) {
   o = o || {};
   const text = o.wort || job.wort;
 
@@ -471,5 +471,17 @@ function bandenBild(ctx, ms, job, W, H, o) {
   if (n > 0 && seit < 70) {
     ctx.fillStyle = 'rgba(255,255,255,' + (1 - seit / 70).toFixed(3) + ')';
     ctx.fillRect(0, 0, W, H);
+  }
+
+  // Waehrend die Kugel auf der Wand einschlaegt, rollt unten eine ueber das
+  // ganze Band. Sie laeuft genau einmal, nicht in jeder Kachel: die Kachel
+  // weiss durch lage, wo sie auf dem Streifen liegt, und zeichnet den Ball nur,
+  // wenn er gerade bei ihr vorbeikommt.
+  if (o.kugel && lage && ms < 1700) {
+    const weg = scharfRein(ms / 1700) * lage.lang;
+    const hier = weg - lage.x;
+    if (hier > -H && hier < W + H) {
+      kugel3d(ctx, hier, H / 2, H * 0.36, ms * 0.004, ms * 0.02, laut ? F.signal : F.dunkel);
+    }
   }
 }
