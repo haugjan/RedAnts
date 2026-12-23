@@ -204,10 +204,7 @@ function strafeBild(ctx, ms, job, W, H, o) {
     pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
     flaeche(ctx, p.grund, W, H);
-    const kern = 430 * (H / 576) * Math.min(1, ruhigRaus((ms - S1) / 300));
-    ctx.fillStyle = F.dunkel;
-    ctx.fillRect(102, H / 2 - kern / 2, 820, kern);
-    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, strafe: true, von: H / 2 - kern / 2 + 20, bis: H / 2 + kern / 2 - 20 });
+    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, strafe: true });
   } else {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, o.betonung, W, H, ms, S2, 168, p.lautSchrift);
