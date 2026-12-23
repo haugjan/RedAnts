@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Starting Six Heim».
-
      Das Bild steht in bilder.js unter listeBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Starting Six Heim</title>
-<meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «STARTING SIX».">
+<meta name="description" content="Eine Spielerin der Startformation, mit den sechs Punkten der Aufstellung.">
 <meta name="side" content="home">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
@@ -17,12 +15,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 wandClip({
   wort: 'STARTING SIX',
   dauer: 5000,
-  zeichne: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM }),
+  zeichne: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: sechs }),
 });
 </script>
 </body>

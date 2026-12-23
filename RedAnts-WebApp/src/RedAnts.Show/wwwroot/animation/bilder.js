@@ -1,32 +1,29 @@
 /* ==========================================================================
    Die Bilder, aus denen die Animationen bestehen
    --------------------------------------------------------------------------
-   Alle folgen der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am
-   Schnitt, Kameraruck, ein Fokus-Splitter, und am Schluss ein ruhiges Bild,
-   das neun Sekunden auf der Wand haengen bleibt.
+   Was uns gehoert, folgt der Torvorlage: harte Schnitte auf dem Takt,
+   Weiss-Blitze am Schnitt, Kameraruck, ein Fokus-Splitter, und am Schluss ein
+   ruhiges Bild, das neun Sekunden haengen bleibt. Jeder Anlass bekommt dabei
+   sein eigenes Zeichen, damit nicht alles gleich aussieht.
 
-   Die fliegende Hohlkugel bleibt den Toren vorbehalten. Bei Kader oder Best
-   Player floege sonst ein Ball ins Bild, der nichts erzaehlt.
+   Was den Gegnerinnen gilt, sieht anders aus: die alte graue Tafel, ruhig,
+   fast ohne Bewegung. Ein Gegentor ist kein eigener Treffer, und es soll sich
+   auch nicht so anfuehlen.
 
-   ZWEI PALETTEN
-   -------------
-   Heim traegt Rot, Gast nicht: ein Gegentor ist kein eigener Treffer. Das
-   Gast-Bild holt seinen Schlag aus der Umkehr Schwarz zu Weiss statt aus dem
-   Signalrot.
+   Die fliegende Hohlkugel bleibt den eigenen Toren vorbehalten.
 
    DIE FAMILIEN
    ------------
-     torBild      Tor, Tor Heim, Gegentor: Kugel, Wort, Splitter, Schluss
-     jubelBild    Assist, Big Save: Wort, Zeichen, Splitter, Spielerin
-     listeBild    Best Player, Kader, Starting Six: ruhiger, drei Bilder
-     strafeBild   Strafe Heim, Strafe Gast: die bestrafte Spielerin
-     ansageBild   Powerplay, Boxplay: die Trillerpfeife, ohne Spielerin
+     torBild      Tor, Tor Heim: Kugel, Wort, Splitter, Schluss
+     jubelBild    Assist, Big Save: Zeichen des Anlasses, Wort, Splitter, Spielerin
+     listeBild    Best Player, Kader, Starting Six: ruhiger, mit ihrem Zeichen
+     strafeBild   Strafe Heim: Trillerpfeife, die Spielerin, dann Boxplay
+     gastBild     alles, was den Gegnerinnen gilt: die alte graue Tafel
+     ansageBild   Powerplay, Boxplay allein: Trillerpfeife, ohne Spielerin
      rufBild      Eigentor, Make some Noise: nur das Wort
      bandenBild   die Bandenkachel
 
-   Das Wort steht in der Seite, nicht hier, weil sich mehrere Animationen ein
-   Bild teilen. Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet
-   unten ab.
+   Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet unten ab.
    ========================================================================== */
 
 const HEIM = {
@@ -38,13 +35,18 @@ const HEIM = {
   linie: F.signal,
 };
 
-const GAST = {
-  grund: F.schwarz,
-  laut: F.weiss,
-  lautSchrift: F.schwarz,
-  schrift: F.weiss,
-  banderole: F.weiss,
-  linie: F.weiss,
+/* Die Farben der alten Gast-Tafel, aus animation.css uebernommen. Sie stehen
+   ausserhalb der fuenf Vereinsfarben, und das ist Absicht: die Gegnerinnen
+   bekommen kein Vereinsrot, sondern das Grau, das sie immer hatten. */
+const GRAU = {
+  obenGrund: '#23211F',
+  untenGrund: '#171513',
+  panelOben: '#2C2A27',
+  panelMitte: '#46433E',
+  panelUnten: '#6B665F',
+  titel: '#D8D4CD',
+  text: '#A8A39B',
+  name: '#F0ECE4',
 };
 
 // Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
@@ -53,6 +55,11 @@ function anschlag(ms, ab) {
   if (seit < 150) return 0.60 + 0.46 * ruhigRaus(seit / 150);
   if (seit < 270) return 1.06 - 0.06 * ruhigRaus((seit - 150) / 120);
   return takten(ms, ab, 1.065);
+}
+
+// Eine Blende von 0 bis 1, die bei ab beginnt.
+function blende(ms, ab, dauer) {
+  return Math.min(1, Math.max(0, (ms - ab) / (dauer || 240)));
 }
 
 // Das Wort, in drei Streifen zerrissen und wieder zusammengesetzt. Zweimal je
@@ -74,14 +81,6 @@ function splitterWort(ctx, text, W, H, ms, ab, groesse, farbe) {
   });
 }
 
-// Das Zeichen auf reinem Weiss, ruhig im Takt. Das Schlussbild aller
-// Animationen ohne Spielerin.
-function zeichenBild(ctx, ms, ab, job, W, H) {
-  flaeche(ctx, F.weiss, W, H);
-  const puls = takten(ms, ab, 1.06);
-  if (job.logo) einpassen(ctx, job.logo, W / 2 - 280 * puls, H / 2 - 190 * puls, 560 * puls, 380 * puls, false);
-}
-
 // Eine Linie, die aufzieht. Setzt dem Schlussbild einen Deckel auf.
 function deckel(ctx, ms, ab, W, farbe, y) {
   const breite = 820 * Math.min(1, Math.max(0, (ms - ab) / 320));
@@ -91,8 +90,8 @@ function deckel(ctx, ms, ab, W, farbe, y) {
 }
 
 /* --------------------------------------------------------------------------
-   Tor, Tor Heim, Gegentor. Die Kugel fliegt in die Kamera, schlaegt ein, und
-   danach traegt das Wort. Dies ist die Vorlage, an der sich alles ausrichtet.
+   Tor, Tor Heim. Die Kugel fliegt in die Kamera, schlaegt ein, und danach
+   traegt das Wort. Dies ist die Vorlage, an der sich alles Eigene ausrichtet.
    -------------------------------------------------------------------------- */
 function torBild(ctx, ms, job, W, H, o) {
   const p = o.p, S1 = 900, S2 = 2500, S3 = 3900;
@@ -111,118 +110,228 @@ function torBild(ctx, ms, job, W, H, o) {
   } else if (o.ende === 'karte') {
     flaeche(ctx, p.grund, W, H);
     deckel(ctx, ms, S3, W, p.linie);
-    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   } else {
-    zeichenBild(ctx, ms, S3, job, W, H);
+    zeichenBild(ctx, ms, S3, job, W, H, p);
   }
 
   [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
-   Assist, Big Save. Derselbe Takt, ohne Kugel: das Wort traegt von Anfang an,
-   dazwischen das Zeichen, am Schluss die Spielerin.
+   Assist, Big Save. Statt der Kugel steht hier das Zeichen des Anlasses: ein
+   Pfeil, der nachsetzt, oder ein Schild, an dem der Ball abprallt.
    -------------------------------------------------------------------------- */
 function jubelBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 700, S2 = 1600, S3 = 2500;
+  const p = o.p, S1 = 900, S2 = 1800, S3 = 2700;
   ruck(ctx, ms, S1, W, H, 200, 14);
 
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
-    wort(ctx, job.wort, W / 2, H / 2 + 10, 200, p.schrift, anschlag(ms, 0));
+    if (o.zeichen) o.zeichen(ctx, W / 2, H / 2, 150, p.schrift, ms / S1);
   } else if (ms < S2) {
-    zeichenBild(ctx, ms, S1, job, W, H);
+    flaeche(ctx, p.grund, W, H);
+    wort(ctx, job.wort, W / 2, H / 2 + 10, 200, p.schrift, anschlag(ms, S1));
   } else if (ms < S3) {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, job.wort, W, H, ms, S2, 214, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
     deckel(ctx, ms, S3, W, p.linie);
-    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
+    karte(ctx, ms, S3, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   }
 
   [S1, S2, S3].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
-   Best Player, Kader, Starting Six. Hier wird jemand vorgestellt, nicht
-   gejubelt: ein Schnitt weniger, und die Spielerin steht laenger.
+   Best Player, Kader, Starting Six der Red Ants. Hier wird jemand vorgestellt,
+   nicht gejubelt: ein Schnitt weniger, das Zeichen des Anlasses neben dem
+   Wort, und die Spielerin steht laenger.
    -------------------------------------------------------------------------- */
 function listeBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 900, S2 = 1800;
+  const p = o.p, S1 = 1100, S2 = 2000;
   ruck(ctx, ms, S1, W, H, 180, 10);
 
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
-    // Die Banderole traegt nur das Heim-Bild. Auf Schwarz braucht es keine:
-    // dort steht die Schrift selbst, und eine weisse Flaeche mit schwarzem Wort
-    // waere genau so lange unlesbar, wie sie noch waechst.
-    if (!o.gast) {
-      const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
-      ctx.save();
-      ctx.translate(W / 2, 236);
-      ctx.rotate(-0.052);
-      ctx.fillStyle = p.banderole;
-      ctx.fillRect(-breite / 2, -72, breite, 144);
-      ctx.restore();
-    } else {
-      deckel(ctx, ms, 0, W, p.linie, 150);
-    }
-    wort(ctx, job.wort, W / 2, 258, 88, p.schrift, anschlag(ms, 0));
+    const breite = 820 * Math.min(1, ruhigRaus(ms / 380));
     ctx.save();
-    ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 320) / 260));
-    zeile(ctx, job.verein, W / 2, 372, 36, p.schrift, 600);
+    ctx.translate(W / 2, 250);
+    ctx.rotate(-0.052);
+    ctx.fillStyle = p.banderole;
+    ctx.fillRect(-breite / 2, -66, breite, 132);
     ctx.restore();
+    wort(ctx, job.wort, W / 2, 268, 82, p.schrift, anschlag(ms, 0), 700);
+    if (o.zeichen) {
+      ctx.save();
+      ctx.globalAlpha = blende(ms, 260, 300);
+      o.zeichen(ctx, W / 2, 414, 54, p.schrift, Math.max(0, (ms - 260) / 700));
+      ctx.restore();
+    }
   } else if (ms < S2) {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
   } else {
     flaeche(ctx, p.grund, W, H);
     deckel(ctx, ms, S2, W, p.linie);
-    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: !o.gast });
+    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, werbung: true });
   }
 
   [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
-   Strafe Heim, Strafe Gast. Wer bestraft wurde, nicht was daraus folgt; das
-   sagen Boxplay und Powerplay. Warnend: dunkler Kern auf Schwarz.
+   Strafe Heim. Die Trillerpfeife, dann die bestrafte Spielerin, und zuletzt
+   das, worauf es der Halle ankommt: Boxplay.
    -------------------------------------------------------------------------- */
 function strafeBild(ctx, ms, job, W, H, o) {
-  const p = o.p, S1 = 900, S2 = 1800;
-  ruck(ctx, ms, S1, W, H, 180, 10);
+  const S1 = 1300, S2 = 3400, ENDE = 5600;
+  [S1, S2].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
+  const p = o.p;
 
   if (ms < S1) {
     flaeche(ctx, F.schwarz, W, H);
-    const kern = 430 * Math.min(1, ruhigRaus(ms / 300));
-    ctx.save();
-    if (o.gast) ctx.globalAlpha = 0.12;
-    ctx.fillStyle = o.gast ? F.weiss : F.dunkel;
-    ctx.fillRect(102, 276 - kern / 2, 820, kern);
-    ctx.restore();
-    deckel(ctx, ms, 160, W, p.linie);
-    wort(ctx, job.wort, W / 2, 268, 118, p.schrift, anschlag(ms, 0));
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, Math.max(0, (ms - 320) / 260));
-    zeile(ctx, job.strafe, W / 2, 372, 46, p.schrift, 600);
-    ctx.restore();
+    pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
-    flaeche(ctx, p.laut, W, H);
-    splitterWort(ctx, job.wort, W, H, ms, S1, 150, p.lautSchrift);
-  } else {
     flaeche(ctx, F.schwarz, W, H);
-    deckel(ctx, ms, S2, W, p.linie);
-    karte(ctx, ms, S2, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true });
+    const kern = 430 * Math.min(1, ruhigRaus((ms - S1) / 300));
+    ctx.fillStyle = F.dunkel;
+    ctx.fillRect(102, 276 - kern / 2, 820, kern);
+    deckel(ctx, ms, S1 + 160, W, p.linie);
+    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, banderole: p.banderole, strafe: true });
+  } else {
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, o.betonung, W, H, ms, S2, 168, p.lautSchrift);
+    ctx.save();
+    ctx.globalAlpha = blende(ms, S2 + 500, 300);
+    zeile(ctx, job.strafe, W / 2, H - 92, 44, p.lautSchrift, 600);
+    ctx.restore();
   }
 
   [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
-   Powerplay und Boxplay. Die Ankuendigung, nicht die Spielerin: die
-   Trillerpfeife zittert, dann steht da, wen es trifft und was daraus folgt.
-   Nach Jans Vorlage; das Schlussbild ist das Zeichen auf Weiss.
+   Alles, was den Gegnerinnen gilt: Gegentor, Assist, Best Player, Starting
+   Six, Kader und ihre Strafe.
+
+   Die alte graue Tafel, Zug um Zug: Verlauf im Grund, Panel rechts mit dem
+   Foto, Zeichen und Verein oben links, darunter Titel, Strich, Nummer und
+   Name. Keine Schnitte, keine Blitze, kein Splitter; alles blendet nur auf.
+
+   Nur bei ihrer Strafe kommt am Schluss ein eigenes Bild dazu, denn Powerplay
+   gilt uns und nicht ihnen.
+   -------------------------------------------------------------------------- */
+function gastBild(ctx, ms, job, W, H, o) {
+  o = o || {};
+  const BETONUNG = 3600;
+
+  if (o.betonung && ms >= BETONUNG) {
+    const p = HEIM;
+    flaeche(ctx, p.laut, W, H);
+    splitterWort(ctx, o.betonung, W, H, ms, BETONUNG, 168, p.lautSchrift);
+    ctx.save();
+    ctx.globalAlpha = blende(ms, BETONUNG + 500, 300);
+    zeile(ctx, job.strafe, W / 2, H - 92, 44, p.lautSchrift, 600);
+    ctx.restore();
+    blitz(ctx, ms, BETONUNG, W, H);
+    return;
+  }
+
+  const grund = ctx.createLinearGradient(0, 0, 0, H);
+  grund.addColorStop(0, GRAU.obenGrund);
+  grund.addColorStop(1, GRAU.untenGrund);
+  ctx.fillStyle = grund;
+  ctx.fillRect(0, 0, W, H);
+
+  const panel = ctx.createLinearGradient(0, 0, 0, H);
+  panel.addColorStop(0, GRAU.panelOben);
+  panel.addColorStop(0.28, GRAU.panelOben);
+  panel.addColorStop(0.62, GRAU.panelMitte);
+  panel.addColorStop(1, GRAU.panelUnten);
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 0, 420);
+  ctx.fillStyle = panel;
+  ctx.fillRect(W - 480, 0, 480, H);
+  ctx.restore();
+
+  if (job.foto) {
+    ctx.save();
+    ctx.globalAlpha = blende(ms, 240, 520);
+    einpassen(ctx, job.foto, W - 470, H - 460, 460, 460, false);
+    ctx.restore();
+  }
+
+  if (job.logo) {
+    ctx.save();
+    ctx.globalAlpha = blende(ms, 160, 360);
+    einpassen(ctx, job.logo, 40, 34, 110, 104, false);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 240, 360);
+  ctx.fillStyle = GRAU.text;
+  passend(ctx, (job.verein || '').toUpperCase(), 24, 600, 340);
+  ctx.fillText((job.verein || '').toUpperCase(), 166, 62);
+  ctx.restore();
+
+  // Der Titel endet vor dem Panel, wie im alten Layout: 460 statt der ganzen
+  // Breite. Ein langes Wort wird kleiner gesetzt, nicht abgeschnitten.
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 420, 420);
+  ctx.fillStyle = GRAU.titel;
+  passend(ctx, job.wort, 120, 300, 460);
+  ctx.fillText(job.wort, 34, 160);
+  ctx.restore();
+
+  const strich = 60 * blende(ms, 760, 300);
+  if (strich > 0) {
+    ctx.fillStyle = GRAU.text;
+    ctx.fillRect(40, 336, strich, 4);
+  }
+
+  if (job.strafe) {
+    ctx.save();
+    ctx.globalAlpha = blende(ms, 860, 300);
+    ctx.font = '500 30px Poppins, sans-serif';
+    ctx.fillStyle = GRAU.text;
+    ctx.fillText(job.strafe, 116, 318);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 980, 300);
+  ctx.font = '400 44px Poppins, sans-serif';
+  ctx.fillStyle = GRAU.titel;
+  ctx.fillText(job.nummer, 40, 356);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 1140, 300);
+  ctx.fillStyle = GRAU.text;
+  passend(ctx, (job.vorname || '').toUpperCase(), 30, 500, 470);
+  ctx.fillText((job.vorname || '').toUpperCase(), 40, 418);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 1280, 300);
+  ctx.fillStyle = GRAU.name;
+  passend(ctx, (job.nachname || '').toUpperCase(), 54, 600, 470);
+  ctx.fillText((job.nachname || '').toUpperCase(), 38, 452);
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+}
+
+/* --------------------------------------------------------------------------
+   Powerplay und Boxplay allein, ohne Spielerin. Die Trillerpfeife, dann wen
+   es trifft und was daraus folgt. Nach Jans Vorlage.
    -------------------------------------------------------------------------- */
 function ansageBild(ctx, ms, job, W, H, o) {
   const p = o.p, S1 = 1200, S2 = 2500, S3 = 3900, S4 = 5200;
@@ -243,14 +352,15 @@ function ansageBild(ctx, ms, job, W, H, o) {
     flaeche(ctx, p.grund, W, H);
     splitterWort(ctx, job.wort, W, H, ms, S3, 136, p.schrift);
   } else {
-    zeichenBild(ctx, ms, S4, job, W, H);
+    zeichenBild(ctx, ms, S4, job, W, H, p);
   }
 
   [S1, S2, S3, S4].forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
-   Eigentor, Make some Noise. Niemand wird gezeigt, das Wort traegt allein.
+   Eigentor, Make some Noise. Niemand wird gezeigt, das Wort traegt allein,
+   bei Noise begleitet von Schallwellen.
    -------------------------------------------------------------------------- */
 function rufBild(ctx, ms, job, W, H, o) {
   const p = (o && o.p) || HEIM, S1 = 900, S2 = 1800, S3 = 2700;
@@ -263,15 +373,17 @@ function rufBild(ctx, ms, job, W, H, o) {
 
   if (ms < S1) {
     flaeche(ctx, p.grund, W, H);
+    if (o && o.zeichen) o.zeichen(ctx, W / 2, H / 2, 230, p.schrift, ms / S1);
     setze(158, p.schrift, anschlag(ms, 0));
   } else if (ms < S2) {
-    zeichenBild(ctx, ms, S1, job, W, H);
+    zeichenBild(ctx, ms, S1, job, W, H, p);
   } else if (ms < S3) {
     flaeche(ctx, p.laut, W, H);
     setze(166, p.lautSchrift, takten(ms, S2, 1.07));
   } else {
     flaeche(ctx, p.grund, W, H);
     deckel(ctx, ms, S3, W, p.linie, 112);
+    if (o && o.zeichen) o.zeichen(ctx, W / 2, H / 2, 250, p.linie, Math.max(0, (ms - S3) / 1200));
     setze(176, p.schrift, anschlag(ms, S3));
   }
 
@@ -281,9 +393,19 @@ function rufBild(ctx, ms, job, W, H, o) {
 /* --------------------------------------------------------------------------
    Die Bandenkachel: ein Ticker, der sich nahtlos wiederholt. Keine Wischer,
    die liefen in jeder Kachel gleichzeitig und zerlegten das Band.
+   Gast-Kacheln bleiben grau und ruhig, wie die Tafel auf der Wand.
    -------------------------------------------------------------------------- */
-function bandenBild(ctx, ms, job, W, H) {
-  const S1 = 1870, S2 = 3740;
+function bandenBild(ctx, ms, job, W, H, o) {
+  const gast = o && o.gast, S1 = 1870, S2 = 3740;
+  if (gast) {
+    const grund = ctx.createLinearGradient(0, 0, 0, H);
+    grund.addColorStop(0, GRAU.obenGrund);
+    grund.addColorStop(1, GRAU.untenGrund);
+    ctx.fillStyle = grund;
+    ctx.fillRect(0, 0, W, H);
+    ticker(ctx, job.wort, W, H, 92, GRAU.titel, ms * 0.03, GRAU.text);
+    return;
+  }
   if (ms < S1) {
     flaeche(ctx, F.dunkel, W, H);
     ticker(ctx, job.wort, W, H, 92, F.beige, ms * 0.08);

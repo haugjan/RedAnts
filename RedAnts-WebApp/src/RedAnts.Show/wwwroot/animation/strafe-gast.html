@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Gast».
-     Wer bestraft wurde. Was daraus folgt, sagt «Powerplay».
-     Das Bild steht in bilder.js unter strafeBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Was daraus folgt, gehört uns, darum steht Powerplay am Schluss im
+     Vereinsrot und nicht mehr auf der grauen Tafel.
+     Das Bild steht in bilder.js unter gastBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Gast</title>
-<meta name="description" content="Die bestrafte Gegnerin mit ihrem Strafmass, im Gast-Bild ohne Rot.">
+<meta name="description" content="Die bestrafte Gegnerin auf der grauen Tafel, und zuletzt gross, worauf es ankommt: Powerplay.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <meta name="penalty" content="ja">
@@ -18,12 +18,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 wandClip({
   wort: 'STRAFE',
-  dauer: 5000,
-  zeichne: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: GAST, gast: true }),
+  dauer: 5600,
+  zeichne: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, { betonung: 'POWERPLAY' }),
 });
 </script>
 </body>

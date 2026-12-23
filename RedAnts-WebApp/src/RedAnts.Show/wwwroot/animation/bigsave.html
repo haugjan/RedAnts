@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Big Save».
-
      Das Bild steht in bilder.js unter jubelBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Big Save</title>
-<meta name="description" content="Foto, Nummer und Name der Spielerin, dazu das Wort «BIG SAVE!».">
+<meta name="description" content="Die Parade, mit dem Schild, an dem der Ball abprallt.">
 <meta name="side" content="home">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
@@ -17,12 +15,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 wandClip({
   wort: 'BIG SAVE!',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM }),
+  zeichne: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: schild }),
 });
 </script>
 </body>

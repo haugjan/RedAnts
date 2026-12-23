@@ -68,7 +68,9 @@ Fehlt etwas, ist es leer oder `null`. **Lass die Stelle dann weg**, zeichne kein
 * **Ein Fokus je Bild.** Auf der Wand ein einzelnes starkes Element: Wort, Zahl oder Zeichen. Ticker gehören auf die Bande. Ausnahme ist das Schlussbild, das neun Sekunden steht und darum Foto, Nummer und Name zugleich tragen darf.
 * **Das Vereinszeichen nur auf Weiss**, nie direkt auf Rot oder Schwarz. `zeichenAufWeiss()` macht das.
 * **Keine weichen Schatten, kein Glühen.**
-* Ein Gegentor ist kein eigener Treffer: alles, was den Gegnerinnen gilt, bleibt schwarz, weiss und beige, ohne Rot.
+* **Jeder Anlass bekommt sein eigenes Zeichen.** Nicht alles darf gleich aussehen: Stern für Best Player, sechs Punkte für die Startformation, Raster für den Kader, Pfeil für den Assist, Schild für die Parade, Schallwellen für Make some Noise. Die Zeichen stehen in `zeichnen.js` und sind gezeichnet, nicht Bilder.
+* **Was den Gegnerinnen gilt, ist die alte graue Tafel** (`gastBild`), nicht das Vereinsbild: Verlauf `#23211F` nach `#171513`, Panel rechts, Titel `#D8D4CD`, Text `#A8A39B`, Name `#F0ECE4`. Ruhig, nur Blenden, keine Schnitte und keine Blitze. Diese Grautöne sind die einzige erlaubte Ausnahme von den fünf Farben, und sie gelten nur dort.
+* **Das Schlussbild ohne Spielerin** ist das Zeichen auf einer weissen Platte mit runden Ecken, pulsierend, mit Ringen, die nach aussen laufen (`zeichenBild`).
 
 ## 6. Bausteine
 

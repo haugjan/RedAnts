@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Make some Noise».
-
      Das Bild steht in bilder.js unter rufBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Make some Noise</title>
-<meta name="description" content="Nur das Wort, zweizeilig: der Aufruf gilt der Halle.">
+<meta name="description" content="Nur das Wort, zweizeilig, mit Schallwellen: der Aufruf gilt der Halle.">
 <meta name="side" content="home">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
@@ -17,12 +15,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 wandClip({
   wort: 'MAKE SOME\rNOISE!',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => rufBild(ctx, ms, job, W, H, { p: HEIM }),
+  zeichne: (ctx, ms, job, W, H) => rufBild(ctx, ms, job, W, H, { p: HEIM, zeichen: wellen }),
 });
 </script>
 </body>

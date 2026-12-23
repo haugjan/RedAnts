@@ -205,7 +205,7 @@ function karte(ctx, ms, ab, job, W, H, o) {
 }
 
 // Der Ticker der Bande: ein Wort alle 576 Pixel, damit die Kachel nahtlos ist.
-function ticker(ctx, text, W, H, groesse, farbe, versatz) {
+function ticker(ctx, text, W, H, groesse, farbe, versatz, punktFarbe) {
   ctx.font = '900 ' + groesse + 'px Poppins, sans-serif';
   ctx.fillStyle = farbe;
   ctx.textAlign = 'center';
@@ -213,7 +213,7 @@ function ticker(ctx, text, W, H, groesse, farbe, versatz) {
   const feld = 576;
   const schub = ((versatz || 0) % feld + feld) % feld;
   for (let x = -feld; x < W + feld; x += feld) ctx.fillText(text, x + feld / 2 - schub, H / 2);
-  ctx.fillStyle = F.beige;
+  ctx.fillStyle = punktFarbe || F.beige;
   for (let x = -feld; x <= W + feld; x += feld) {
     ctx.beginPath();
     ctx.arc(x - schub, H / 2, 9, 0, Math.PI * 2);
@@ -439,3 +439,147 @@ function kugel3d(ctx, cx, cy, r, rotX, rotY, bgColor) {
 }
 
 // Logo oder sauberer aufrechter Typografie-Platzhalter auf #FFFFFF
+
+/* --------------------------------------------------------------------------
+   Die Zeichen der Anlaesse
+   --------------------------------------------------------------------------
+   Nicht jeder Anlass soll gleich aussehen. Jeder bekommt sein eigenes Zeichen,
+   gezeichnet statt als Bild, damit es auf jeder Flaeche scharf bleibt und
+   seine Farbe von der Palette nimmt.
+
+   Alle nehmen dieselben Angaben: Mitte, Groesse, Farbe und eine Phase von 0
+   bis 1 ueber ihren Auftritt, aus der sie ihre Bewegung holen.
+   -------------------------------------------------------------------------- */
+
+// Best Player: ein Stern, der sich dreht und auf dem Takt anzieht.
+function stern(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(phase * 0.5);
+    ctx.fillStyle = farbe;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const w = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const rad = i % 2 ? r * 0.44 : r;
+        const x = Math.cos(w) * rad, y = Math.sin(w) * rad;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+// Starting Six: sechs Punkte, die nacheinander aufgehen. Die Aufstellung.
+function sechs(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.fillStyle = farbe;
+    const abstand = r * 0.78;
+    for (let i = 0; i < 6; i++) {
+        const an = Math.min(1, Math.max(0, phase * 7 - i));
+        if (an <= 0) continue;
+        ctx.globalAlpha = an;
+        ctx.beginPath();
+        ctx.arc(cx + (i - 2.5) * abstand, cy, r * 0.26 * an, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+// Kader: ein Raster aus Punkten, die von links nach rechts aufgehen.
+function raster(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.fillStyle = farbe;
+    const spalten = 6, reihen = 2, abstand = r * 0.62;
+    for (let y = 0; y < reihen; y++) for (let x = 0; x < spalten; x++) {
+        const an = Math.min(1, Math.max(0, phase * 9 - (x + y * 0.5)));
+        if (an <= 0) continue;
+        ctx.globalAlpha = an * 0.9;
+        ctx.beginPath();
+        ctx.arc(cx + (x - (spalten - 1) / 2) * abstand, cy + (y - (reihen - 1) / 2) * abstand, r * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+// Big Save: ein Schild, auf dem ein Ball abprallt.
+function schild(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = farbe;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r * 0.78, -r * 0.62);
+    ctx.lineTo(r * 0.78, r * 0.22);
+    ctx.quadraticCurveTo(r * 0.78, r * 0.86, 0, r);
+    ctx.quadraticCurveTo(-r * 0.78, r * 0.86, -r * 0.78, r * 0.22);
+    ctx.lineTo(-r * 0.78, -r * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    // Der Ball prallt ab: er kommt von rechts oben und kehrt um.
+    const weg = Math.sin(Math.min(1, phase * 1.6) * Math.PI);
+    ctx.beginPath();
+    ctx.arc(r * (1.5 - weg * 1.1), -r * (0.9 - weg * 0.5), r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+// Assist: ein Pfeil, der auf das Tor zeigt und nachsetzt.
+function pfeil(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.translate(cx + ruhigRaus(Math.min(1, phase * 1.4)) * r * 0.5 - r * 0.25, cy);
+    ctx.fillStyle = farbe;
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(r * 0.3, -r * 0.62);
+    ctx.lineTo(r * 0.3, -r * 0.24);
+    ctx.lineTo(-r, -r * 0.24);
+    ctx.lineTo(-r, r * 0.24);
+    ctx.lineTo(r * 0.3, r * 0.24);
+    ctx.lineTo(r * 0.3, r * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+// Make some Noise: Schallwellen, die nach aussen laufen.
+function wellen(ctx, cx, cy, r, farbe, phase) {
+    ctx.save();
+    ctx.strokeStyle = farbe;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+        const p = ((phase * 2.2 + i * 0.25) % 1);
+        ctx.globalAlpha = (1 - p) * 0.9;
+        ctx.lineWidth = 14 * (1 - p) + 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (0.3 + p), -0.8, 0.8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (0.3 + p), Math.PI - 0.8, Math.PI + 0.8);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+// Das Zeichen auf einer weissen Platte mit runden Ecken, und ein Ring, der
+// auf jedem Takt nach aussen laeuft. Das Schlussbild der Animationen ohne
+// Spielerin.
+function zeichenBild(ctx, ms, ab, job, W, H, p) {
+    const pal = p || HEIM;
+    flaeche(ctx, pal.grund, W, H);
+
+    const seit = Math.max(0, ms - ab);
+    for (let i = 0; i < 2; i++) {
+        const lauf = ((seit + i * TAKT) % (TAKT * 2)) / (TAKT * 2);
+        ctx.save();
+        ctx.globalAlpha = (1 - lauf) * 0.5;
+        ctx.strokeStyle = pal.linie;
+        ctx.lineWidth = 10 * (1 - lauf) + 2;
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, 190 + lauf * 300, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    const puls = takten(ms, ab, 1.06);
+    zeichenAufWeiss(ctx, job.logo, W / 2, H / 2, 560, 380, puls);
+}

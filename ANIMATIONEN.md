@@ -26,25 +26,26 @@ Geblieben ist, was daran gut war:
 
 ### Der Satz
 
-Alle folgen der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, ein Fokus-Splitter, ein ruhiges Schlussbild. Die fliegende Hohlkugel bleibt den Toren vorbehalten; bei Kader oder Best Player flöge sonst ein Ball ins Bild, der nichts erzählt.
+Was uns gehört, folgt der Torvorlage: harte Schnitte auf dem Takt, Weiss-Blitze am Schnitt, Kameraruck, Fokus-Splitter, ein ruhiges Schlussbild. Jeder Anlass bekommt dabei **sein eigenes Zeichen**, damit nicht alles gleich aussieht: ein Stern für Best Player, sechs Punkte für die Startformation, ein Raster für den Kader, ein Pfeil für den Assist, ein Schild für die Parade, Schallwellen für Make some Noise. Die fliegende Hohlkugel bleibt den eigenen Toren.
 
-Heim trägt Rot, Gast nicht: ein Gegentor ist kein eigener Treffer. Das Gast-Bild holt seinen Schlag aus der Umkehr Schwarz zu Weiss.
+**Was den Gegnerinnen gilt, sieht anders aus.** Dort steht die alte graue Tafel wieder: Verlauf von `#23211F` nach `#171513`, das Panel rechts mit dem Foto, Zeichen und Verein oben links, darunter Titel, Strich, Nummer und Name in `#D8D4CD`, `#A8A39B` und `#F0ECE4`. Keine Schnitte, keine Blitze, kein Splitter, alles blendet nur auf. Ein Gegentor ist kein eigener Treffer und soll sich auch nicht so anfühlen. Diese Grautöne stehen bewusst ausserhalb der fünf Vereinsfarben.
+
+**Das Schlussbild ohne Spielerin** ist das Zeichen auf einer weissen Platte mit runden Ecken, das im Takt pulsiert, während Ringe nach aussen laufen.
 
 | Animation | Spielerin | Bild |
 |---|---|---|
-| Tor | nein | `torBild`, Schluss: Zeichen |
+| Tor | nein | `torBild`, Schluss: Zeichen mit Ringen |
 | Tor Heim | ja | `torBild`, Schluss: Spielerin |
-| Gegentor (= Tor Gast) | ja, Gast | `torBild`, Schluss: Spielerin |
-| Assist Heim, Big Save | ja | `jubelBild` |
-| Assist Gast | ja, Gast | `jubelBild` |
-| Best Player, Starting Six, Kader (Heim und Gast) | ja | `listeBild` |
-| Strafe Heim | ja | `strafeBild` |
-| Strafe Gast | ja, Gast | `strafeBild` |
-| Powerplay, Boxplay | nein | `ansageBild`, mit Trillerpfeife |
+| Assist Heim | ja | `jubelBild` mit Pfeil |
+| Big Save | ja | `jubelBild` mit Schild |
+| Best Player, Starting Six, Kader Heim | ja | `listeBild` mit Stern, sechs Punkten, Raster |
+| Strafe Heim | ja | `strafeBild`: Pfeife, Spielerin, dann **Boxplay** |
+| Gegentor, Assist, Best Player, Six, Kader Gast | ja | `gastBild`, die graue Tafel |
+| Strafe Gast | ja | `gastBild`, am Schluss **Powerplay** im Vereinsrot |
+| Powerplay, Boxplay allein | nein | `ansageBild` mit Trillerpfeife |
 | Eigentor, Make some Noise | nein | `rufBild` |
-| Tor (Bande) | — | `bandenBild` |
 
-Powerplay gehört zur Strafe des Gegners, Boxplay zur eigenen. Die beiden sagen, was aus einer Strafe folgt; wer bestraft wurde, zeigen Strafe Gast und Strafe Heim.
+**Jede Animation hat ihre Bandenkachel** unter demselben Namen mit `-bande`: das Wort als Ticker, nahtlos wiederholt, die Gast-Kacheln grau und ruhig wie ihre Tafel. Macht 18 Wandanimationen und 18 Bandenkacheln.
 
 ### Zwei Tor-Animationen
 

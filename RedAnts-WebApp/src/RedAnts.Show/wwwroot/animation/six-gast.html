@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Starting Six Gast».
-
-     Das Bild steht in bilder.js unter listeBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Das Bild steht in bilder.js unter gastBild; hier stehen Titel, Beschreibung,
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Starting Six Gast</title>
-<meta name="description" content="Eine Spielerin der gegnerischen Startformation, im Gast-Bild ohne Rot.">
+<meta name="description" content="Die alte graue Tafel der Gegnerinnen, ruhig aufgebaut: Verein, Titel, Nummer und Name.">
 <meta name="side" content="away">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
@@ -17,12 +15,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 wandClip({
   wort: 'STARTING SIX',
   dauer: 5000,
-  zeichne: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: GAST, gast: true }),
+  zeichne: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
 });
 </script>
 </body>

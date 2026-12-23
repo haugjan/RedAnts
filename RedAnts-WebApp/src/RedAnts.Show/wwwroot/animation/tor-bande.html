@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Tor (Bande)».
-
+     Die Kachel zu tor.html. Der Agent legt sie über die ganze Bande.
      Das Bild steht in bilder.js unter bandenBild; hier stehen Titel, Beschreibung,
-     Seite und das Wort. Soll diese Animation ein eigenes Aussehen bekommen,
-     schreibt sie ihr zeichne() selbst. Was zeichne() bekommt, steht in clip.js. -->
+     Seite und das Wort. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Tor (Bande)</title>
-<meta name="description" content="Die Kachel, die der Agent über die ganze Bande legt.">
+<meta name="description" content="Die Bandenkachel zu «Tor»: das Wort als Ticker, nahtlos wiederholt.">
 <meta name="side" content="home">
 <meta name="player" content="nein">
 <meta name="surface" content="bande">
@@ -18,12 +17,13 @@
 <body>
 <script src="clip.js"></script>
 <script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
 <script src="bilder.js"></script>
 <script>
 bandenClip({
   wort: 'TOOOR!',
   dauer: 5600,
-  zeichne: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, {}),
+  zeichne: (ctx, ms, job, W, H) => bandenBild(ctx, ms, job, W, H, { gast: false }),
 });
 </script>
 </body>
