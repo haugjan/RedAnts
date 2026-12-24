@@ -13,7 +13,6 @@ public sealed class LedAnimator(
     LedMediaFiles media,
     MediaClips pages,
     LedBand band,
-    AnimationTemplates templates,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -30,11 +29,11 @@ public sealed class LedAnimator(
 
     bool CanSwitch => config.Rehearsal || payload.Hall.LedCommand(LiveScreen) is { Length: > 0 };
 
-    // Die Halle hat vier Playlists, je nachdem ob die Bande mitlaeuft und ob das Scoreboard
-    // eingeblendet bleibt. Fehlt die passende Vorlage, bleibt es beim alten «live».
-    string ScreenFor(string clip)
+    // Zwei Playlists, je nachdem ob das Scoreboard eingeblendet bleibt. Wie hoch das Bild ist,
+    // sagt der Clip; die Bande steckt ohnehin darin. Fehlt die Vorlage, bleibt es bei «live».
+    string ScreenFor(ClipJob job)
     {
-        var wanted = ScreenPlaylists.Name(band.Showing is { Length: > 0 }, templates.HeightOf(clip) >= ScreenPlaylists.FullHeight);
+        var wanted = ScreenPlaylists.Name(ScreenPlaylists.IsFull(library.HeightOf(job), payload.Hall.Devices));
         return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
     }
 
@@ -49,7 +48,8 @@ public sealed class LedAnimator(
         if (_handedOver || !Enabled || _opened) return;
         _opened = true;
         var devices = payload.Hall.Devices;
-        _output = NdiOutput.TryOpen(NdiNames.Machine(devices, config), NdiNames.Wall(devices, config), devices.LedWidth, devices.LedSignalHeight, log);
+        var (breit, hoch) = ScreenPlaylists.Canvas(devices);
+        _output = NdiOutput.TryOpen(NdiNames.Machine(devices, config), NdiNames.Wall(devices, config), breit, hoch, log);
         if (_output is null) log.LogWarning("NDI ist nicht verfügbar, die Spielerinnen kommen auf dem alten Weg an die LED-Wand");
         else log.LogInformation("LED-Animationen senden als NDI-Quelle {Source}", _output.SourceName);
     }
@@ -115,7 +115,7 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
         OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen, ScreenFor(job.Clip));
+        var fault = await SwitchedAsync(showScreen, ScreenFor(job));
         lock (_gate) _running = running;
         _ = Task.Run(() => PlayThenReturnAsync(output, clip, backToGame, running));
         if (fault is not null) throw new LedSwitchException(fault);
@@ -135,7 +135,7 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         output.ShowStill(still);
         OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen, ScreenFor(job.Clip));
+        var fault = await SwitchedAsync(showScreen, ScreenFor(job));
         lock (_gate) _running = running;
         _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
         builder.Rush(job);
@@ -208,10 +208,10 @@ public sealed class LedAnimator(
             output.ShowStill(still);
             OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
             builder.Rush(job);
-            if (await SwitchedAsync(showScreen, ScreenFor(job.Clip)) is { } refused) throw new LedSwitchException(refused);
+            if (await SwitchedAsync(showScreen, ScreenFor(job)) is { } refused) throw new LedSwitchException(refused);
             return;
         }
-        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job.Clip));
+        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job));
     }
 
     // The band belongs to the wall: whatever goes up there takes its band along, and a wall

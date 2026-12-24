@@ -175,8 +175,12 @@ function clipBuehne(breit, hoch) {
   return leinwand;
 }
 
-// Zeit melden und, nur in der Vorschau, von selbst laufen.
-function clipMelde(zeichneBild, dauer) {
+// Zeit und Masse melden und, nur in der Vorschau, von selbst laufen.
+//
+// Die Masse stehen hier und nicht im Kopf der Seite: die Animation baut ihre Buehne selbst,
+// aus ihrer eigenen Hoehe und den Massen, die die Halle mitgibt, und nur sie weiss am Ende,
+// wie gross das Bild wirklich ist. Der Agent liest es ab, statt es zu erraten.
+function clipMelde(zeichneBild, dauer, breit, hoch) {
   window.clipSeek = ms => zeichneBild(Math.max(0, Math.min(ms, dauer)));
   window.clipSeek(0);
   if (clipVorschau()) {
@@ -187,7 +191,7 @@ function clipMelde(zeichneBild, dauer) {
     const lauf = jetzt => { window.clipSeek(Math.max(0, jetzt - start) % dauer); requestAnimationFrame(lauf); };
     requestAnimationFrame(lauf);
   }
-  window.clip = { ready: true, duration: dauer };
+  window.clip = { ready: true, duration: dauer, width: breit, height: hoch };
 }
 
 function clipFehler(e) {
@@ -283,6 +287,6 @@ function hallenClip(o) {
       ctx.clearRect(0, 0, breit, hoch);
       male(ctx, ms);
       ctx.restore();
-    }, o.dauer);
+    }, o.dauer, breit, hoch);
   })().catch(clipFehler);
 }

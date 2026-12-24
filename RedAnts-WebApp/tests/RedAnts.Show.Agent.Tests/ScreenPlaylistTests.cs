@@ -1,35 +1,46 @@
 using RedAnts.Show.Agent.Animations;
+using RedAnts.Show.Agent.Cloud;
 
 namespace RedAnts.Show.Agent.Tests;
 
-// Die Halle hat vier Playlists: Screen allein oder Screen mit Bande, jeweils mit oder ohne
-// eingeblendetes Scoreboard. Welche gilt, sagt die Vorlage mit ihrer Höhe.
+// Die Halle bekommt ein einziges Bild mit Screen und Bande darin. Welche Playlist sie dafür
+// öffnet, hängt nur noch daran, ob das Scoreboard eingeblendet bleibt.
 public class ScreenPlaylistTests
 {
+    static readonly HallDevices Stratos = new(
+        LedWidth: 1024, LedHeight: 576, LedSignalHeight: 576,
+        BandWidth: 2304, BandHeight: 192, BandStrips: 4);
+
     [Theory]
-    [InlineData(false, false, "live-scoreboard")]
-    [InlineData(false, true, "live-voll")]
-    [InlineData(true, false, "live-bande-scoreboard")]
-    [InlineData(true, true, "live-bande-voll")]
-    public void Each_combination_has_its_own_template(bool band, bool full, string name)
+    [InlineData(false, "live-bande-scoreboard")]
+    [InlineData(true, "live-bande-voll")]
+    public void Each_screen_size_has_its_own_template(bool full, string name)
     {
-        Assert.Equal(name, ScreenPlaylists.Name(band, full));
+        Assert.Equal(name, ScreenPlaylists.Name(full));
     }
 
     [Fact]
-    public void A_template_says_how_high_its_wall_is()
+    public void The_canvas_carries_the_screen_and_the_band_below_it()
     {
-        Assert.Equal(768, ScreenPlaylists.HeightOf("""<meta name="height" content="768">"""));
-        Assert.Equal(576, ScreenPlaylists.HeightOf("""<META NAME="height"  CONTENT="576">"""));
+        Assert.Equal((2304, 1344), ScreenPlaylists.Canvas(Stratos));
     }
 
-    // Eine Vorlage ohne Angabe ist die kleine: so verhält sich alles Alte wie bisher.
+    // 1344 ist der Screen mit eingeblendetem Scoreboard, 1536 der Vollbild-Screen, beide
+    // mit den 768 Zeilen der Bande darunter.
     [Theory]
-    [InlineData("<html><head><title>Tor</title></head>")]
-    [InlineData("""<meta name="height" content="">""")]
-    [InlineData("")]
-    public void Without_an_answer_it_is_the_wall_with_the_scoreboard(string html)
+    [InlineData(1344, false)]
+    [InlineData(1536, true)]
+    public void The_height_of_the_clip_says_which_one_it_is(int height, bool full)
     {
-        Assert.Equal(ScreenPlaylists.WallHeight, ScreenPlaylists.HeightOf(html));
+        Assert.Equal(full, ScreenPlaylists.IsFull(height, Stratos));
+    }
+
+    // Ein Clip, den es noch nicht gibt, meldet keine Höhe. Dann gilt die kleine Fassung:
+    // sie passt in beide Fenster, die grosse nicht.
+    [Fact]
+    public void Without_a_clip_it_is_the_smaller_one()
+    {
+        Assert.False(ScreenPlaylists.IsFull(0, Stratos));
+        Assert.Equal("live-bande-scoreboard", ScreenPlaylists.Name(ScreenPlaylists.IsFull(0, Stratos)));
     }
 }

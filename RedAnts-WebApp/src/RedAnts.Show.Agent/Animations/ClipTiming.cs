@@ -7,7 +7,7 @@ public static class ClipTiming
     public const int Repeat = Fps / CaptureFps;
     public const double FinalStill = 1000;
     public const int ScreenshotQuality = 92;
-    public const string PipelineVersion = "2";
+    public const string PipelineVersion = "3";
 
     public static int Shots(double duration) => (int)Math.Ceiling(duration / 1000 * CaptureFps) + 1;
 

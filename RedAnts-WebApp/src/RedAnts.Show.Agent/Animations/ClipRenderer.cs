@@ -22,9 +22,10 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
     public async Task RenderPageAsync(HeadlessBrowser browser, string url, string target, CancellationToken stop)
     {
         var tools = browser.Session;
-        var width = Width;
-        var height = Height;
-        var duration = await OpenAsync(tools, url, stop);
+        var shape = await OpenAsync(tools, url, stop);
+        var width = shape.Width;
+        var height = shape.Height;
+        var duration = shape.Duration;
         var frames = ClipTiming.Frames(duration);
         var shots = ClipTiming.Shots(duration);
 
@@ -37,7 +38,7 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
             var written = 0;
             for (var shot = 0; shot < shots && written < frames; shot++)
             {
-                await CaptureAsync(tools, ClipTiming.At(shot, duration), pixels, width, height, Scale, stop);
+                await CaptureAsync(tools, ClipTiming.At(shot, duration), pixels, width, height, stop);
                 writer.Write(pixels);
                 written++;
                 for (var copy = 1; copy < ClipTiming.Repeat && written < frames; copy++, written++) writer.WriteAgain();
@@ -50,32 +51,42 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
     internal async Task<NdiFrame> StillAsync(HeadlessBrowser browser, ClipJob job, CancellationToken stop)
     {
         var tools = browser.Session;
-        var width = Width;
-        var height = Height;
-        var duration = await OpenAsync(tools, AnnouncedPageOf(job), stop);
+        var shape = await OpenAsync(tools, AnnouncedPageOf(job), stop);
+        var width = shape.Width;
+        var height = shape.Height;
         var pixels = new byte[width * height * 4];
-        await CaptureAsync(tools, duration, pixels, width, height, Scale, stop);
+        await CaptureAsync(tools, shape.Duration, pixels, width, height, stop);
         Directory.CreateDirectory(ClipLibrary.Folder);
         await File.WriteAllBytesAsync(library.StillPathOf(job), Png(pixels, width, height), stop);
         return Stills.FromBgra(pixels, width, height);
     }
 
+    // Die Halle bekommt ein einziges Bild: oben der Screen, darunter die gestapelten
+    // Bandenstreifen. Sie kann keine zwei NDI-Quellen nebeneinander zeigen, also wird hier
+    // schon zusammengesetzt, was dort zusammengehoert. Wie gross das Bild ist, sagt die
+    // Animation selbst, sobald sie bereit ist: sie kennt ihre Hoehe und die Masse der Halle.
     string AnnouncedPageOf(ClipJob job)
     {
         if (!templates.Exists(job.Clip)) throw new InvalidOperationException($"Die Vorlage {AnimationTemplates.ClipFile(job.Clip)} fehlt");
         library.Announce(job);
-        return $"{config.LocalBase}/animation/{AnimationTemplates.ClipFile(job.Clip)}?job={Uri.EscapeDataString(job.Key)}";
+        var hall = payload.Hall.Devices;
+        return $"{config.LocalBase}/animation/{AnimationTemplates.ClipFile(job.Clip)}?job={Uri.EscapeDataString(job.Key)}"
+             + $"&flaeche=halle&bw={hall.BandWidth}&bh={hall.BandHeight}&bn={hall.BandStrips}";
     }
 
-    async Task<double> OpenAsync(DevToolsSession tools, string url, CancellationToken stop)
+    async Task<ClipShape> OpenAsync(DevToolsSession tools, string url, CancellationToken stop)
     {
         await tools.SendAsync("Emulation.setDeviceMetricsOverride",
             new { width = StageWidth, height = StageHeight, deviceScaleFactor = Scale, mobile = false }, stop);
         await tools.SendAsync("Page.navigate", new { url }, stop);
-        return await ReadyAsync(tools, stop);
+        var shape = await ReadyAsync(tools, stop);
+        if (shape.Width == Width && shape.Height == Height) return shape;
+        await tools.SendAsync("Emulation.setDeviceMetricsOverride",
+            new { width = shape.Width, height = shape.Height, deviceScaleFactor = 1, mobile = false }, stop);
+        return shape;
     }
 
-    static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, int width, int height, double scale, CancellationToken stop)
+    static async Task CaptureAsync(DevToolsSession tools, double at, byte[] pixels, int width, int height, CancellationToken stop)
     {
         // Zwei Uhren, eine Zeit. Was ueber die Web-Animations-API laeuft, steht in
         // document.getAnimations() und wird direkt gesetzt. Eine Lottie-Datei laeuft
@@ -84,11 +95,11 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
         var ms = at.ToString(CultureInfo.InvariantCulture);
         await tools.EvaluateAsync($"document.getAnimations().forEach(a=>{{a.currentTime={ms}}});window.clipSeek&&window.clipSeek({ms});1", stop);
         var shot = await tools.SendAsync("Page.captureScreenshot",
-            new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width = StageWidth, height = height / scale, scale = 1 } }, stop);
+            new { format = "jpeg", quality = ClipTiming.ScreenshotQuality, clip = new { x = 0, y = 0, width, height, scale = 1 } }, stop);
         Decode(Convert.FromBase64String(shot.GetProperty("data").GetString()!), pixels, width, height);
     }
 
-    static async Task<double> ReadyAsync(DevToolsSession tools, CancellationToken stop)
+    async Task<ClipShape> ReadyAsync(DevToolsSession tools, CancellationToken stop)
     {
         for (var attempt = 0; attempt < 150; attempt++)
         {
@@ -97,7 +108,11 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
             try { state = await tools.EvaluateAsync("window.clip||null", stop); }
             catch (InvalidOperationException) { continue; }
             if (state.ValueKind != JsonValueKind.Object) continue;
-            if (state.TryGetProperty("ready", out var ready) && ready.GetBoolean()) return state.GetProperty("duration").GetDouble();
+            if (state.TryGetProperty("ready", out var ready) && ready.GetBoolean())
+                return new ClipShape(
+                    state.GetProperty("duration").GetDouble(),
+                    state.TryGetProperty("width", out var breit) && breit.TryGetInt32(out var w) && w > 0 ? w : Width,
+                    state.TryGetProperty("height", out var hoch) && hoch.TryGetInt32(out var h) && h > 0 ? h : Height);
             throw new InvalidOperationException(state.TryGetProperty("error", out var error) ? error.GetString() : "Animation lädt nicht");
         }
         throw new TimeoutException("Die Seite hat window.clip = { ready: true, duration: <Millisekunden> } nicht gesetzt");
@@ -124,3 +139,6 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
         return data.ToArray();
     }
 }
+
+// Was die Animation meldet, sobald sie bereit ist: wie lange sie dauert und wie gross ihr Bild ist.
+internal sealed record ClipShape(double Duration, int Width, int Height);
