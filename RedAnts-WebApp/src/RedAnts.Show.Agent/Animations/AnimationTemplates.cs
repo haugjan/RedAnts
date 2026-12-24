@@ -37,6 +37,16 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
 
     public bool Exists(string clip) => EffectiveFolder is { } folder && File.Exists(Path.Combine(folder, ClipFile(clip)));
 
+    readonly ConcurrentDictionary<string, int> _clipHeights = new();
+
+    public int HeightOf(string clip) => _clipHeights.GetOrAdd(clip, wanted =>
+    {
+        if (EffectiveFolder is not { } folder) return ScreenPlaylists.WallHeight;
+        var file = Path.Combine(folder, ClipFile(wanted));
+        try { return File.Exists(file) ? ScreenPlaylists.HeightOf(File.ReadAllText(file)) : ScreenPlaylists.WallHeight; }
+        catch (IOException) { return ScreenPlaylists.WallHeight; }
+    });
+
     public static string ClipFile(string clip) => clip + ".html";
 
     public static bool IsTemplate(string name) =>
@@ -122,6 +132,7 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
             Directory.Delete(fresh, true);
             _version = null;
             _clipVersions.Clear();
+            _clipHeights.Clear();
         }
     }
 

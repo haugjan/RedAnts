@@ -13,6 +13,7 @@ public sealed class LedAnimator(
     LedMediaFiles media,
     MediaClips pages,
     LedBand band,
+    AnimationTemplates templates,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -28,6 +29,14 @@ public sealed class LedAnimator(
     public bool Enabled => payload.Hall.PlayerAnimations || config.Rehearsal;
 
     bool CanSwitch => config.Rehearsal || payload.Hall.LedCommand(LiveScreen) is { Length: > 0 };
+
+    // Die Halle hat vier Playlists, je nachdem ob die Bande mitlaeuft und ob das Scoreboard
+    // eingeblendet bleibt. Fehlt die passende Vorlage, bleibt es beim alten «live».
+    string ScreenFor(string clip)
+    {
+        var wanted = ScreenPlaylists.Name(band.Showing is { Length: > 0 }, templates.HeightOf(clip) >= ScreenPlaylists.FullHeight);
+        return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
+    }
 
     public string Source => $"{NdiNames.Machine(payload.Hall.Devices, config)} ({NdiNames.Wall(payload.Hall.Devices, config)})";
 
@@ -106,7 +115,7 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
         OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen);
+        var fault = await SwitchedAsync(showScreen, ScreenFor(job.Clip));
         lock (_gate) _running = running;
         _ = Task.Run(() => PlayThenReturnAsync(output, clip, backToGame, running));
         if (fault is not null) throw new LedSwitchException(fault);
@@ -126,7 +135,7 @@ public sealed class LedAnimator(
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         output.ShowStill(still);
         OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen);
+        var fault = await SwitchedAsync(showScreen, ScreenFor(job.Clip));
         lock (_gate) _running = running;
         _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
         builder.Rush(job);
@@ -199,10 +208,10 @@ public sealed class LedAnimator(
             output.ShowStill(still);
             OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
             builder.Rush(job);
-            if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
+            if (await SwitchedAsync(showScreen, ScreenFor(job.Clip)) is { } refused) throw new LedSwitchException(refused);
             return;
         }
-        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop);
+        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job.Clip));
     }
 
     // The band belongs to the wall: whatever goes up there takes its band along, and a wall
@@ -234,11 +243,11 @@ public sealed class LedAnimator(
     public Task Content { get; private set; } = Task.CompletedTask;
 
     // Plays a file once and leaves its last frame standing until the next LED action.
-    async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop)
+    async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop, string? screen = null)
     {
         await output.PrepareAsync(file, stop);
         OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen);
+        var fault = await SwitchedAsync(showScreen, screen);
         Content = Task.Run(async () =>
         {
             try { await output.PlayAsync(file, CancellationToken.None); }
@@ -249,11 +258,11 @@ public sealed class LedAnimator(
 
     // Switches the wall to the agent's own source and keeps a refusal instead of throwing it:
     // the picture runs either way, and the switch cancels whatever held a token before.
-    async Task<Exception?> SwitchedAsync(Func<string, Task> showScreen)
+    async Task<Exception?> SwitchedAsync(Func<string, Task> showScreen, string? screen = null)
     {
         try
         {
-            await showScreen(LiveScreen);
+            await showScreen(screen ?? LiveScreen);
             return null;
         }
         catch (Exception e) when (e is not OperationCanceledException)
