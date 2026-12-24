@@ -25,7 +25,8 @@
 hallenClip({
   wort: 'TOOOR!',
   dauer: 5600,
-  hoch: 768,
+  mitScoreboard: false,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => torBild(ctx, ms, job, W, H, { p: HEIM, ende: 'zeichen' }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'TOOOR!', kugel: true }, lage),
 });

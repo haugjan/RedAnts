@@ -23,7 +23,8 @@
 hallenClip({
   wort: 'MAKE SOME\rNOISE!',
   dauer: 5600,
-  hoch: 768,
+  mitScoreboard: false,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => rufBild(ctx, ms, job, W, H, { p: HEIM, zeichen: wellen }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'MAKE SOME NOISE!' }, lage),
 });

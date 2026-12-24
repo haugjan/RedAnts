@@ -77,15 +77,19 @@ public class ShippedClipsTests
         Assert.Equal(height, Clip(id).Height);
     }
 
-    // Die Seite sagt es zweimal: im Kopf fuer das Backoffice und im Aufruf fuer die Zeichnung.
-    // Laufen die beiden auseinander, zeigt die Vorschau etwas anderes als die Halle.
+    // Die Seite sagt es zweimal: im Kopf fuer das Backoffice, das die Vorschau danach formt,
+    // und im Aufruf fuer die Zeichnung und fuer den Agenten. Laufen die beiden auseinander,
+    // zeigt die Vorschau etwas anderes als die Halle.
     [Fact]
-    public void The_declared_height_matches_the_one_the_page_draws_with()
+    public void The_declared_height_matches_what_the_page_draws_with()
     {
         var auseinander = Shipped
             .Where(template => template.IsClip)
-            .Select(template => (template.Name, Kopf: AnimationClip.Parse(template).Height,
-                Gezeichnet: int.Parse(System.Text.RegularExpressions.Regex.Match(template.Content, @"hoch: (\d+),").Groups[1].Value)))
+            .Select(template => (template.Name,
+                Kopf: AnimationClip.Parse(template).Height,
+                Gezeichnet: template.Content.Contains("mitScoreboard: true")
+                    ? AnimationClip.WallHeight
+                    : AnimationClip.FullHeight))
             .Where(x => x.Kopf != x.Gezeichnet)
             .ToList();
 

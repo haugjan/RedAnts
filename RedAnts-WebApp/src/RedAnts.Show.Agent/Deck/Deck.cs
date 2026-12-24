@@ -262,7 +262,7 @@ public sealed class Deck
         }
         _runner.StopMusic();
         await Safe(() => _runner.HideAllAsync(stop));
-        await Safe(() => _runner.LedBackToGameAsync(stop));
+        await Safe(() => _runner.LedPanicAsync(stop));
         _states.Set(ShowStates.AutoBreakMusic, "aus", "PANIC");
         Bump();
     }
@@ -554,6 +554,12 @@ public sealed class Deck
 
     bool OnLed(Flow flow) => (flow.Key?.Led ?? true) && _payload.Hall.Offers.Led;
 
+    // Das Bild ohne Spielerin, das im Moment des Ereignisses faellt.
+    Task Moment(DeckKey key, string side, string occasion) =>
+        (key.Led) && _payload.Hall.Offers.Led && _runner.Animates
+            ? _runner.ShowTeamOnLedAsync(new KeyContext(side, Event: occasion), CancellationToken.None)
+            : Task.CompletedTask;
+
     async Task SpecialAsync(string deckId, DeckKey key, string special)
     {
         var side = SpecialKeys.Side(special);
@@ -569,14 +575,18 @@ public sealed class Deck
         }
         switch (special)
         {
+            // Die Taste im Moment des Ereignisses zeigt niemanden: beim Tor den Jubel, bei der
+            // Strafe das, was aus ihr folgt. Wer es war, kommt danach mit der Speaker-Taste.
             case SpecialKeys.GoalHome:
             case SpecialKeys.GoalAway:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                await Moment(key, side, GoalEvent);
                 Open(deckId, new Flow(FlowKind.Players, side, "goal", $"Tor {Team(side)}", key));
                 break;
             case SpecialKeys.PenaltyHome:
             case SpecialKeys.PenaltyAway:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                await Moment(key, side, "penalty");
                 Open(deckId, new Flow(FlowKind.Penalty, side, "penalty", $"Strafe {Team(side)}", key));
                 break;
             case SpecialKeys.BestPlayerHome:
@@ -906,7 +916,11 @@ public sealed class Deck
                 if (flow.Event == "penalty") _penalized[flow.Side] = (player, flow.Penalty);
             }
         if (OnLivestream(flow)) await Quietly(() => _runner.ShowTitleAsync(kind, ctx, CancellationToken.None));
-        if (player is not null && _runner.Animates && OnLed(flow) && flow.Event is "penalty" or "bestplayer")
+        // Die Strafe zeigt die Spielerin erst, wenn der Speaker sie nennt. Die Taste im Moment
+        // der Strafe hat schon die Ankuendigung gezeigt; sie hier zu ueberschreiben hiesse, die
+        // Halle zweimal dasselbe zu zeigen und die Ankuendigung nie zu Ende zu bringen.
+        var zeigt = flow.Event == "bestplayer" || (flow.Event == "penalty" && SpecialKeys.IsSpeaker(flow.Key?.Special));
+        if (player is not null && _runner.Animates && OnLed(flow) && zeigt)
             await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
 

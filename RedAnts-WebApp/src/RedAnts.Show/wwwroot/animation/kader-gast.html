@@ -23,7 +23,8 @@
 hallenClip({
   wort: 'KADER',
   dauer: 5000,
-  hoch: 576,
+  mitScoreboard: true,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'KADER' }, lage),
 });

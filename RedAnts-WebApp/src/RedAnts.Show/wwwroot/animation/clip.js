@@ -65,6 +65,7 @@ const WAND_BREIT = 1024;
 // deckt der Screen es zu und hat 768. Welche eine Animation will, sagt sie
 // selbst; ?hoch= sticht, damit eine Halle, die nur 576 kann, nicht abschneidet.
 const WAND_HOCH = 576;
+const VOLL_HOCH = 768;
 const KACHEL_BREIT = 1152;
 const KACHEL_HOCH = 192;
 
@@ -177,10 +178,10 @@ function clipBuehne(breit, hoch) {
 
 // Zeit und Masse melden und, nur in der Vorschau, von selbst laufen.
 //
-// Die Masse stehen hier und nicht im Kopf der Seite: die Animation baut ihre Buehne selbst,
-// aus ihrer eigenen Hoehe und den Massen, die die Halle mitgibt, und nur sie weiss am Ende,
-// wie gross das Bild wirklich ist. Der Agent liest es ab, statt es zu erraten.
-function clipMelde(zeichneBild, dauer, breit, hoch) {
+// Die Masse und die beiden Angaben stehen hier und nicht im Kopf der Seite: die Animation
+// baut ihre Buehne selbst, aus dem, was sie braucht, und den Massen, die die Halle mitgibt.
+// Nur sie weiss am Ende, wie gross das Bild ist und was darin steckt; der Agent liest es ab.
+function clipMelde(zeichneBild, dauer, breit, hoch, bande, scoreboard) {
   window.clipSeek = ms => zeichneBild(Math.max(0, Math.min(ms, dauer)));
   window.clipSeek(0);
   if (clipVorschau()) {
@@ -191,7 +192,7 @@ function clipMelde(zeichneBild, dauer, breit, hoch) {
     const lauf = jetzt => { window.clipSeek(Math.max(0, jetzt - start) % dauer); requestAnimationFrame(lauf); };
     requestAnimationFrame(lauf);
   }
-  window.clip = { ready: true, duration: dauer, width: breit, height: hoch };
+  window.clip = { ready: true, duration: dauer, width: breit, height: hoch, band: bande === true, scoreboard: scoreboard !== false };
 }
 
 function clipFehler(e) {
@@ -244,7 +245,19 @@ function hallenClip(o) {
   (async () => {
     const flaeche = clipFlaeche();
     const masse = clipBandMasse();
-    const ganz = Number(clipParams().get('hoch') || o.hoch || WAND_HOCH);
+
+    // Die Animation sagt, was sie braucht, und nichts wird daraus erraten:
+    //
+    //   mitScoreboard   bleibt das Scoreboard eingeblendet? Dann hat der Screen
+    //                   576 Zeilen, sonst deckt er es zu und hat 768.
+    //   mitBande        laeuft die Bande mit? Dann gehoert sie ins selbe Bild.
+    //
+    // Aus diesen beiden waehlt die Halle ihre Playlist. Der Agent liest sie ab,
+    // statt sie aus der Bildhoehe zu schliessen, denn zwei Angaben, die
+    // dasselbe meinen, laufen frueher oder spaeter auseinander.
+    const mitScoreboard = o.mitScoreboard !== false;
+    const mitBande = o.mitBande !== false;
+    const ganz = Number(clipParams().get('hoch') || (mitScoreboard ? WAND_HOCH : VOLL_HOCH));
     const [job] = await Promise.all([clipJob(), clipSchrift()]);
     job.wort = o.wort || '';
 
@@ -266,7 +279,7 @@ function hallenClip(o) {
       breit = masse.bw;
       hoch = masse.bh * masse.bn;
       male = (ctx, ms) => bandStapel(ctx, masse, 0, o.bande, ms, job);
-    } else if (flaeche === 'halle') {
+    } else if (flaeche === 'halle' && mitBande) {
       // Das kombinierte Bild der Halle: die Wand oben links, rechts daneben
       // bleibt es schwarz, ab der Wandhoehe liegen die vier Streifen.
       breit = masse.bw;
@@ -287,6 +300,6 @@ function hallenClip(o) {
       ctx.clearRect(0, 0, breit, hoch);
       male(ctx, ms);
       ctx.restore();
-    }, o.dauer, breit, hoch);
+    }, o.dauer, breit, hoch, mitBande, mitScoreboard);
   })().catch(clipFehler);
 }

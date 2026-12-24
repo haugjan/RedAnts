@@ -16,28 +16,42 @@ public sealed class ClipLibrary
 
     public void Announce(ClipJob job) => _jobs[job.Key] = job;
 
-    // Wie hoch ein Clip ist, sagt der Clip. Daran haengt, welche Playlist die Halle oeffnen
-    // muss: mit eingeblendetem Scoreboard ist das Bild kuerzer als im Vollbild. Gefragt wird
-    // die Datei und nicht die Vorlage, denn gesendet wird, was gerendert wurde.
-    readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _heights = new();
+    // Was der Clip ueber sich sagt, bleibt neben ihm liegen: ob die Bande darin steckt und ob
+    // das Scoreboard eingeblendet bleibt. Daran haengt, welche Playlist die Halle oeffnet, und
+    // gefragt wird spaeter, wenn die Animation laengst gerendert ist.
+    public string ShapePathOf(string clipPath) => Path.ChangeExtension(clipPath, ".json");
 
-    public int HeightOf(ClipJob job) => _heights.GetOrAdd(job.Key, _ =>
+    public void Note(string clipPath, bool band, bool scoreboard)
     {
         try
         {
-            using var reader = new ClipReader(PathOf(job));
-            return reader.Height;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(ShapePathOf(clipPath),
+                $"{{\"band\":{(band ? "true" : "false")},\"scoreboard\":{(scoreboard ? "true" : "false")}}}");
         }
-        catch (Exception) { return 0; }
-    });
+        catch (IOException) { }
+    }
+
+    public (bool Band, bool Scoreboard) ShapeOf(ClipJob job)
+    {
+        try
+        {
+            var file = ShapePathOf(PathOf(job));
+            if (!File.Exists(file)) return (true, true);
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            var root = doc.RootElement;
+            return (!root.TryGetProperty("band", out var b) || b.ValueKind != System.Text.Json.JsonValueKind.False,
+                    !root.TryGetProperty("scoreboard", out var s) || s.ValueKind != System.Text.Json.JsonValueKind.False);
+        }
+        catch (Exception) { return (true, true); }
+    }
 
     public ClipJob? Job(string key) => _jobs.TryGetValue(key, out var job) ? job : null;
 
     public void Clear()
     {
-        _heights.Clear();
         if (!Directory.Exists(Folder)) return;
-        foreach (var file in Directory.GetFiles(Folder, "*.mp4").Concat(Directory.GetFiles(Folder, "*.png")))
+        foreach (var file in Directory.GetFiles(Folder, "*.mp4").Concat(Directory.GetFiles(Folder, "*.png")).Concat(Directory.GetFiles(Folder, "*.json")))
         {
             try { File.Delete(file); }
             catch (IOException) { }

@@ -176,6 +176,16 @@ public sealed class KeyRunner(
         Changed?.Invoke();
     }
 
+    // PANIC nimmt auch das Bild weg, das der Agent gerade sendet. Die Halle auf ihr Standardbild
+    // zu schalten genuegt nicht: eine Quelle, die weitersendet, ist eine laufende Animation, und
+    // wer PANIC drueckt, will alles stehen sehen, nicht nur umgeschaltet.
+    public async Task LedPanicAsync(CancellationToken stop)
+    {
+        animator?.Black();
+        if (band is not null) await band.ClearAsync();
+        await LedBackToGameAsync(stop);
+    }
+
     public async Task LedBackToGameAsync(CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;

@@ -23,7 +23,8 @@
 hallenClip({
   wort: 'STARTING SIX',
   dauer: 5000,
-  hoch: 768,
+  mitScoreboard: false,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'STARTING SIX' }, lage),
 });

@@ -29,11 +29,12 @@ public sealed class LedAnimator(
 
     bool CanSwitch => config.Rehearsal || payload.Hall.LedCommand(LiveScreen) is { Length: > 0 };
 
-    // Zwei Playlists, je nachdem ob das Scoreboard eingeblendet bleibt. Wie hoch das Bild ist,
-    // sagt der Clip; die Bande steckt ohnehin darin. Fehlt die Vorlage, bleibt es bei «live».
+    // Welche Playlist die Halle oeffnet, sagt der Clip: ob die Bande darin steckt und ob das
+    // Scoreboard eingeblendet bleibt. Fehlt die Vorlage in dieser Halle, bleibt es bei «live».
     string ScreenFor(ClipJob job)
     {
-        var wanted = ScreenPlaylists.Name(ScreenPlaylists.IsFull(library.HeightOf(job), payload.Hall.Devices));
+        var (band, scoreboard) = library.ShapeOf(job);
+        var wanted = ScreenPlaylists.Name(band, scoreboard);
         return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
     }
 

@@ -26,6 +26,7 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
         var width = shape.Width;
         var height = shape.Height;
         var duration = shape.Duration;
+        library.Note(target, shape.Band, shape.Scoreboard);
         var frames = ClipTiming.Frames(duration);
         var shots = ClipTiming.Shots(duration);
 
@@ -112,7 +113,9 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
                 return new ClipShape(
                     state.GetProperty("duration").GetDouble(),
                     state.TryGetProperty("width", out var breit) && breit.TryGetInt32(out var w) && w > 0 ? w : Width,
-                    state.TryGetProperty("height", out var hoch) && hoch.TryGetInt32(out var h) && h > 0 ? h : Height);
+                    state.TryGetProperty("height", out var hoch) && hoch.TryGetInt32(out var h) && h > 0 ? h : Height,
+                    state.TryGetProperty("band", out var bande) && bande.ValueKind == JsonValueKind.True,
+                    !state.TryGetProperty("scoreboard", out var board) || board.ValueKind != JsonValueKind.False);
             throw new InvalidOperationException(state.TryGetProperty("error", out var error) ? error.GetString() : "Animation lädt nicht");
         }
         throw new TimeoutException("Die Seite hat window.clip = { ready: true, duration: <Millisekunden> } nicht gesetzt");
@@ -141,4 +144,6 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
 }
 
 // Was die Animation meldet, sobald sie bereit ist: wie lange sie dauert und wie gross ihr Bild ist.
-internal sealed record ClipShape(double Duration, int Width, int Height);
+// Was die Animation meldet, sobald sie bereit ist: wie lange sie dauert, wie gross ihr Bild
+// ist und was darin steckt. Die beiden Flaggen entscheiden, welche Playlist die Halle oeffnet.
+internal sealed record ClipShape(double Duration, int Width, int Height, bool Band, bool Scoreboard);

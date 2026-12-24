@@ -27,7 +27,8 @@
 hallenClip({
   wort: '',
   dauer: 8000,
-  hoch: 576,
+  mitScoreboard: true,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => werbungBild(ctx, ms, job, W, H, { p: HEIM }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: '', werbung: true, ruhig: true }, lage),
 });

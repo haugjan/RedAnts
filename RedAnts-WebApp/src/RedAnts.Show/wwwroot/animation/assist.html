@@ -23,7 +23,8 @@
 hallenClip({
   wort: 'ASSIST',
   dauer: 5600,
-  hoch: 576,
+  mitScoreboard: true,
+  mitBande: true,
   wand: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: pfeil }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'ASSIST', werbung: true }, lage),
 });
