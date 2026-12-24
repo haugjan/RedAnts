@@ -12,12 +12,13 @@ public sealed record AgentConfig(string CloudUrl = "", string HallId = "", strin
 
     public const string ChooseHall = "--choose-hall";
 
-    public const string DefaultNdiMachine = "REGIE";
+    public const string DefaultNdiMachine = "Grafik";
 
-    public const string DefaultNdiSource = "vMix - Output 1";
+    public const string DefaultNdiSource = "Stratos Screen";
 
-    // The wall and the band are two sources, so the hall can place them separately.
-    public const string DefaultNdiBandSource = "vMix - Output 2";
+    // The wall and the band are two sources, so the hall can place them separately. Every hall
+    // names them «Grafik (<Anlage> <Flaeche>)»; these are the fallback for one that has not yet.
+    public const string DefaultNdiBandSource = "Stratos Bande";
 
     public const int DefaultAnimationHold = 0;
 

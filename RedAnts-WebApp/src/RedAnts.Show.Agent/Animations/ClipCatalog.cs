@@ -53,7 +53,7 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
     {
         var game = payload.Game;
         var home = side.Equals(game.OwnSide(payload.Hall.TeamId), StringComparison.OrdinalIgnoreCase);
-        if (ClipKinds.Of(occasion, home, "") is not { } kind || !ClipKinds.ForTeam(home).Contains(kind.Clip)) return null;
+        if (ClipKinds.Of(occasion, home, "", team: true) is not { } kind || !ClipKinds.ForTeam(home).Contains(kind.Clip)) return null;
         return TeamJob(side, home, game.Side(side), kind.Clip);
     }
 

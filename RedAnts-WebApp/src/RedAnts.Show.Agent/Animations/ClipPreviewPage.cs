@@ -37,7 +37,8 @@ public static class ClipPreviewPage
     static string Label(string clip, string penalty) => (clip, penalty) switch
     {
         (ClipKinds.Goal, _) => "Tor",
-        (ClipKinds.Assist, _) => "Assist",
+        (ClipKinds.GoalHome, _) => "Tor Spielerin",
+        (ClipKinds.Assist or ClipKinds.AssistAway, _) => "Assist",
         (ClipKinds.GoalAgainst, _) => "Gegentor",
         (ClipKinds.PenaltyHome or ClipKinds.PenaltyAway, "2") => "Strafe 2'",
         (ClipKinds.PenaltyHome or ClipKinds.PenaltyAway, "22") => "Strafe 2'+2'",
@@ -48,6 +49,8 @@ public static class ClipPreviewPage
         (ClipKinds.SquadHome or ClipKinds.SquadAway, _) => "Kader",
         (ClipKinds.BigSave, _) => "Big Save",
         (ClipKinds.OwnGoal, _) => "Eigentor",
+        (ClipKinds.Boxplay, _) => "Strafe Heim Vollbild",
+        (ClipKinds.Powerplay, _) => "Strafe Gast Vollbild",
         _ => $"{clip} {penalty}".Trim(),
     };
 

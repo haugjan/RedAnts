@@ -12,32 +12,37 @@ public class ClipKindsTests
         Assert.True(ClipKinds.Priority(ClipKinds.Goal, "") < ClipKinds.Priority(ClipKinds.PenaltyHome, "10"));
         Assert.Equal(ClipKinds.Priority(ClipKinds.Goal, ""), ClipKinds.Priority(ClipKinds.PenaltyAway, ClipKinds.DefaultPenalty));
     }
+    // Was je Spielerin gerendert wird, ist immer die Fassung mit ihr darauf. Die Fassung
+    // ohne Spielerin gehoert der Mannschaft und wird einmal gerendert, nicht einundzwanzigmal.
     [Fact]
-    public void Home_players_get_goal_assist_four_penalties_six_best_player_squad_and_big_save()
+    public void Home_players_get_their_own_goal_assist_four_penalties_six_best_player_squad_and_big_save()
     {
         var clips = ClipKinds.For(home: true).ToList();
 
         Assert.Equal(10, clips.Count);
         Assert.Contains((ClipKinds.SquadHome, ""), clips);
         Assert.Contains((ClipKinds.BigSave, ""), clips);
-        Assert.Contains((ClipKinds.Goal, ""), clips);
+        Assert.Contains((ClipKinds.GoalHome, ""), clips);
         Assert.Contains((ClipKinds.Assist, ""), clips);
         Assert.Contains((ClipKinds.PenaltyHome, "match"), clips);
+        Assert.DoesNotContain(clips, clip => clip.Clip == ClipKinds.Goal);
     }
 
     [Fact]
-    public void Guests_get_the_goal_against_and_no_assist()
+    public void Guests_get_the_goal_against_and_their_own_assist()
     {
         var clips = ClipKinds.For(home: false).ToList();
 
-        Assert.Equal(8, clips.Count);
+        Assert.Equal(9, clips.Count);
         Assert.Contains((ClipKinds.SquadAway, ""), clips);
         Assert.Contains((ClipKinds.GoalAgainst, ""), clips);
+        Assert.Contains((ClipKinds.AssistAway, ""), clips);
         Assert.DoesNotContain(clips, clip => clip.Clip == ClipKinds.Assist);
     }
 
     [Theory]
-    [InlineData("goal", true, "", ClipKinds.Goal, "")]
+    [InlineData("goal", true, "", ClipKinds.GoalHome, "")]
+    [InlineData("assist", false, "", ClipKinds.AssistAway, "")]
     [InlineData("goal", false, "", ClipKinds.GoalAgainst, "")]
     [InlineData("penalty", true, "22", ClipKinds.PenaltyHome, "22")]
     [InlineData("penalty", false, "", ClipKinds.PenaltyAway, "2")]
@@ -53,7 +58,6 @@ public class ClipKindsTests
 
     [Theory]
     [InlineData("einlauf", true)]
-    [InlineData("assist", false)]
     [InlineData("bigsave", false)]
     [InlineData("owngoal", false)]
     public void Occasions_without_an_animation_keep_the_old_way(string occasion, bool home)
@@ -61,11 +65,23 @@ public class ClipKindsTests
         Assert.Null(ClipKinds.Of(occasion, home, ""));
     }
 
-    [Fact]
-    public void Only_our_team_has_the_own_goal_clip_and_only_once()
+    // Zwei Tasten je Anlass. Die erste zeigt niemanden: beim Tor die Vorlage «Tor», bei einer
+    // Strafe das, was aus ihr folgt. Unsere Strafe ist ihr Powerplay und umgekehrt.
+    [Theory]
+    [InlineData("goal", true, ClipKinds.Goal)]
+    [InlineData("goal", false, ClipKinds.GoalAgainst)]
+    [InlineData("penalty", true, ClipKinds.Boxplay)]
+    [InlineData("penalty", false, ClipKinds.Powerplay)]
+    public void The_first_key_of_a_pair_shows_nobody(string occasion, bool home, string clip)
     {
-        Assert.Equal([ClipKinds.OwnGoal], ClipKinds.ForTeam(home: true));
-        Assert.Empty(ClipKinds.ForTeam(home: false));
+        Assert.Equal((clip, ""), ClipKinds.Of(occasion, home, ClipKinds.DefaultPenalty, team: true));
+    }
+
+    [Fact]
+    public void The_clips_without_a_player_belong_to_the_team_and_are_rendered_once()
+    {
+        Assert.Equal([ClipKinds.Goal, ClipKinds.OwnGoal, ClipKinds.Boxplay], ClipKinds.ForTeam(home: true));
+        Assert.Equal([ClipKinds.Powerplay], ClipKinds.ForTeam(home: false));
         Assert.DoesNotContain(ClipKinds.For(home: false), clip => clip.Clip == ClipKinds.BigSave);
     }
 }
