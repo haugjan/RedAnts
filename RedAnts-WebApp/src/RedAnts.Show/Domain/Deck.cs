@@ -36,6 +36,11 @@ public static class KeyActions
     public const string LedMedium = "led.medium";
     public const string LedBand = "led.bande";
     public const string LedLoop = "led.schleife";
+
+    // Die Werbeschlaufe: eine Spielerin nach der anderen mit ihren Sponsoren, acht
+    // Sekunden jede, bis die naechste LED-Aktion kommt. Sie braucht kein Ziel, denn
+    // wer gezeigt wird, steht im Spiel.
+    public const string LedAdverts = "led.werbung";
     public const string Wait = "warten";
 
     // Waits for what is on the wall to finish instead of a number somebody had to guess.
@@ -51,7 +56,7 @@ public static class KeyActions
     public const int LoopHoldMs = 10000;
 
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, Wait, WaitForContent];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, LedAdverts, Wait, WaitForContent];
 
     public static IReadOnlyList<string> LoopIds(string? target) =>
         (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
@@ -73,6 +78,7 @@ public static class KeyActions
         LedMedium => "LED: Bild oder Clip zeigen",
         LedBand => "LED: Bande zeigen",
         LedLoop => "LED: Abfolge wiederholen",
+        LedAdverts => "LED: Werbeschlaufe über die Spielerinnen",
         Wait => "Warten",
         WaitForContent => "Warten, bis der Inhalt fertig ist",
         _ => action,

@@ -22,6 +22,9 @@ public static class ClipKinds
     public const string BigSave = "bigsave";
     public const string OwnGoal = "eigentor";
 
+    // Die Werbung laeuft waehrend des Spiels: eine Spielerin, ihre Sponsoren, acht Sekunden.
+    public const string Advert = "werbung";
+
     public const string Powerplay = "powerplay";
 
     public const string Boxplay = "boxplay";
@@ -41,6 +44,7 @@ public static class ClipKinds
         yield return (home ? SixHome : SixAway, "");
         yield return (home ? BestHome : BestAway, "");
         yield return (home ? SquadHome : SquadAway, "");
+        if (home) yield return (Advert, "");
         if (home && goalie) yield return (BigSave, "");
     }
 

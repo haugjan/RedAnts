@@ -39,6 +39,18 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
         return TeamJob(own, true, payload.Game.Side(own), id.ToLowerInvariant());
     }
 
+    // Die Werbeschlaufe zeigt der Reihe nach jede Spielerin der eigenen Mannschaft mit ihren
+    // Sponsoren. Wer kein Foto hat, bekommt wie ueberall das Vereinszeichen.
+    public IReadOnlyList<ClipJob> Adverts()
+    {
+        var game = payload.Game;
+        var own = game.OwnSide(payload.Hall.TeamId);
+        var team = game.Side(own);
+        return team.Players.Where(p => p.Number > 0)
+            .Select(p => Job(own, true, team, p, ClipKinds.Advert, ""))
+            .ToList();
+    }
+
     public ClipJob? For(string side, Player player, string occasion, string penalty)
     {
         if (player.Number <= 0) return null;

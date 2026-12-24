@@ -288,6 +288,45 @@ public sealed class LedAnimator(
         if (fault is not null) throw new LedSwitchException(fault);
     }
 
+    // Die Werbeschlaufe: eine Spielerin nach der anderen, jede so lange, wie ihr Clip dauert,
+    // und danach von vorn. Sie laeuft weiter, bis eine andere LED-Aktion sie abloest, darum
+    // haengt sie an ihrem eigenen Token und nicht an dem des Tastendrucks.
+    public async Task ShowAdvertsAsync(IReadOnlyList<ClipJob> jobs, Func<string, Task> showScreen, CancellationToken stop)
+    {
+        var output = Ready();
+        var ready = jobs.Where(library.Has).ToList();
+        if (ready.Count == 0) throw new InvalidOperationException("Für die Werbeschlaufe liegt noch kein Clip bereit");
+        CancelReturn();
+        var fault = await SwitchedAsync(showScreen, ScreenFor(ready[0]));
+        var running = new CancellationTokenSource();
+        lock (_gate) _running = running;
+        _ = Task.Run(() => AdvertsAsync(output, ready, running));
+        if (fault is not null) throw new LedSwitchException(fault);
+    }
+
+    async Task AdvertsAsync(NdiOutput output, List<ClipJob> jobs, CancellationTokenSource running)
+    {
+        try
+        {
+            while (!running.IsCancellationRequested)
+                foreach (var job in jobs)
+                {
+                    if (running.IsCancellationRequested) break;
+                    var file = library.PathOf(job);
+                    await output.PrepareAsync(file, running.Token);
+                    OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
+                    await output.PlayAsync(file, running.Token);
+                }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { log.LogWarning("Werbeschlaufe brach ab: {Message}", e.Message); }
+        finally
+        {
+            lock (_gate) if (_running == running) _running = null;
+            running.Dispose();
+        }
+    }
+
     async Task LoopAsync(NdiOutput output, List<(LedMediumPayload Medium, string File)> items, int holdMs, CancellationTokenSource running)
     {
         var hold = TimeSpan.FromMilliseconds(Math.Clamp(holdMs, 1000, 600000));

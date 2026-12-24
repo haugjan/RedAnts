@@ -404,6 +404,25 @@ public sealed class KeyRunner(
         Failed?.Invoke(message);
     }
 
+    // Die Werbeschlaufe laeuft waehrend des Spiels: jede Spielerin mit ihren Sponsoren, bis
+    // die naechste LED-Aktion kommt.
+    async Task AdvertsAsync(KeyContext ctx, CancellationToken stop)
+    {
+        if (!payload.Hall.Offers.Led || clips is null || animator is null) return;
+        try
+        {
+            await animator.ShowAdvertsAsync(clips.Adverts(), screen => LedAsync(screen, ctx, stop), stop);
+        }
+        catch (LedSwitchException e)
+        {
+            Fail($"Die Werbeschlaufe läuft, aber die Wand blieb auf ihrer Playlist: {e.Message}");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Fail($"Die Werbeschlaufe ging nicht an die LED-Wand: {e.Message}");
+        }
+    }
+
     async Task PlayerLedAsync(string playlist, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led || ctx.Player is null) return;
@@ -510,6 +529,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedLoop:
                 await LoopAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);
+                break;
+            case KeyActions.LedAdverts:
+                await AdvertsAsync(ctx, stop);
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);

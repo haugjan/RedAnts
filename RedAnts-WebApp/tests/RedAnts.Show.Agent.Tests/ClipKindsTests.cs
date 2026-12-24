@@ -19,8 +19,9 @@ public class ClipKindsTests
     {
         var clips = ClipKinds.For(home: true).ToList();
 
-        Assert.Equal(10, clips.Count);
+        Assert.Equal(11, clips.Count);
         Assert.Contains((ClipKinds.SquadHome, ""), clips);
+        Assert.Contains((ClipKinds.Advert, ""), clips);
         Assert.Contains((ClipKinds.BigSave, ""), clips);
         Assert.Contains((ClipKinds.GoalHome, ""), clips);
         Assert.Contains((ClipKinds.Assist, ""), clips);
