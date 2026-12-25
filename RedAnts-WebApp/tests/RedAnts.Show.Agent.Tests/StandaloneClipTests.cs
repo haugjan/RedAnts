@@ -6,6 +6,7 @@ namespace RedAnts.Show.Agent.Tests;
 
 // A clip that places no player, such as «Make some Noise», reaches the wall from a step instead
 // of from a game event. Before this it had to be uploaded as a rendered film.
+[Collection(AnimationFolder.Name)]
 public class StandaloneClipTests
 {
     static readonly Player Lea = new(12, "Lea Muster");

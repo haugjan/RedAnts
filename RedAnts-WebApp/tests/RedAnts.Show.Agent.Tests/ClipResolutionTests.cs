@@ -4,6 +4,7 @@ using RedAnts.Show.Agent.Cloud;
 
 namespace RedAnts.Show.Agent.Tests;
 
+[Collection(AnimationFolder.Name)]
 public class ClipResolutionTests
 {
     static readonly Player Lea = new(12, "Lea Muster");

@@ -66,6 +66,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<AnimationTemplates
 builder.Services.AddSingleton<ClipLibrary>();
 builder.Services.AddSingleton<ClipCatalog>();
 builder.Services.AddSingleton<ClipRenderer>();
+builder.Services.AddHostedService<MediaPairWarmup>();
 builder.Services.AddSingleton<MediaClips>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MediaClips>());
 builder.Services.AddSingleton<LedAnimator>();
