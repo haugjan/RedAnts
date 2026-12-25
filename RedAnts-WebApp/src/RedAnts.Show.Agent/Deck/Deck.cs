@@ -930,8 +930,11 @@ public sealed class Deck
         var six = team.Starting6Players;
         if (position > six.Count)
         {
+            // Nach der letzten gehen Screen und Bande auf das Standardbild zurueck: die
+            // Vorstellung ist zu Ende, und was danach stehenbliebe, stuende ohne Anlass da.
             Home(deckId);
             if (OnLivestream(flow)) await Quietly(() => _runner.HideTitleAsync("starting6", CancellationToken.None));
+            if (OnLed(flow)) await Safe(() => _runner.LedBackToGameAsync(CancellationToken.None));
             return;
         }
         Open(deckId, flow with { Position = position });
