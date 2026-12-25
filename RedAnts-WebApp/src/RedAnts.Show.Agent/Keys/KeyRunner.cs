@@ -11,6 +11,7 @@ public sealed class KeyRunner(
     ShowStates states,
     VmixLink vmix,
     SednaLink led,
+    Music.MusicWatch music,
     ILogger<KeyRunner> log,
     LedAnimator? animator = null,
     ClipCatalog? clips = null,
@@ -548,6 +549,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.WaitForContent:
                 await WaitForContentAsync(step.Ms, stop);
+                break;
+            case KeyActions.WaitForMusic:
+                await music.IdleAsync(TimeSpan.FromMilliseconds(Math.Clamp(step.Ms ?? 600000, 1000, 1800000)), stop);
                 break;
             default:
                 log.LogWarning("Unbekannter Befehl {Action}", step.Action);

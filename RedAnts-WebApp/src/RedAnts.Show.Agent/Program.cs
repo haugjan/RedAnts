@@ -43,6 +43,7 @@ builder.Services.AddSingleton<LiveGame>();
 builder.Services.AddSingleton<ShowStates>();
 builder.Services.AddSingleton<SednaLink>();
 builder.Services.AddSingleton<MediaPairs>();
+builder.Services.AddSingleton<RedAnts.Show.Agent.Music.MusicWatch>();
 builder.Services.AddSingleton<VmixLink>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<VmixLink>());
 builder.Services.AddSingleton<ClockFeed>();

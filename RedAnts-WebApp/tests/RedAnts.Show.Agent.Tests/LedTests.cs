@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -34,7 +35,7 @@ public class LedTests
         var live = new LiveGame();
         return new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance),
             new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance),
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(),
             NullLogger<KeyRunner>.Instance);
     }
 
@@ -204,7 +205,7 @@ public class LedTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(), NullLogger<KeyRunner>.Instance);
         return new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
     }
 

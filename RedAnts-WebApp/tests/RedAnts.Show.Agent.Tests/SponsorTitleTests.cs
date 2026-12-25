@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,7 +54,7 @@ public class SponsorTitleTests : IAsyncDisposable
         while (!_link.Connected && waited++ < 100) await Task.Delay(50);
         Assert.True(_link.Connected, "vMix-Ersatz wurde nicht verbunden");
         return new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance), _link,
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(), NullLogger<KeyRunner>.Instance);
     }
 
     private async Task AcceptAsync()

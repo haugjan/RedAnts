@@ -138,6 +138,10 @@ public static class KeyActions
     public const string LedAdverts = "led.werbung";
     public const string Wait = "warten";
 
+    // Wartet, bis das Musikstueck zu Ende ist. So braucht ein Ablauf keine Dauer, die beim
+    // naechsten Song nicht mehr stimmt.
+    public const string WaitForMusic = "warten.musik";
+
     // Waits for what is on the wall to finish instead of a number somebody had to guess.
     public const string WaitForContent = "warten.inhalt";
 

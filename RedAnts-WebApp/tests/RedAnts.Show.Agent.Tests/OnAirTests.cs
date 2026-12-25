@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -27,7 +28,7 @@ public class OnAirTests
         var live = new LiveGame();
         var vmix = new VmixLink(store, live, NullLogger<VmixLink>.Instance);
         return (new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance), vmix,
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance),
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(),
             NullLogger<KeyRunner>.Instance), vmix);
     }
 

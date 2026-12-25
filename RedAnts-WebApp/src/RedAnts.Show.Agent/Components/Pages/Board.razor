@@ -11,6 +11,7 @@
 @inject LiveGame Live
 @inject ShowStates States
 @inject IJSRuntime JS
+@inject RedAnts.Show.Agent.Music.MusicWatch Music
 @inject AgentConfig Config
 @inject TabSession Tabs
 @inject KeyRunner Runner
@@ -218,6 +219,7 @@ else
     public Task Playing(string label)
     {
         _playing = label.Length > 0 ? label : null;
+        Music.Note(label);
         return InvokeAsync(StateHasChanged);
     }
 

@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using Microsoft.Extensions.Logging.Abstractions;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Keys;
@@ -32,7 +33,7 @@ public class AgentDeckTests
         var live = new LiveGame();
         var vmix = new VmixLink(store, live, NullLogger<VmixLink>.Instance);
         var led = new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance);
-        var runner = new KeyRunner(store, live, states, vmix, led, NullLogger<KeyRunner>.Instance);
+        var runner = new KeyRunner(store, live, states, vmix, led, new MusicWatch(), NullLogger<KeyRunner>.Instance);
         return new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance);
     }
 

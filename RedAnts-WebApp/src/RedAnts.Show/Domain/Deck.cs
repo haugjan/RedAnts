@@ -43,6 +43,10 @@ public static class KeyActions
     public const string LedAdverts = "led.werbung";
     public const string Wait = "warten";
 
+    // Wartet, bis das Musikstueck zu Ende ist. So braucht ein Ablauf keine Dauer, die beim
+    // naechsten Song nicht mehr stimmt.
+    public const string WaitForMusic = "warten.musik";
+
     // Waits for what is on the wall to finish instead of a number somebody had to guess.
     public const string WaitForContent = "warten.inhalt";
 
@@ -56,7 +60,7 @@ public static class KeyActions
     public const int LoopHoldMs = 10000;
 
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, LedAdverts, Wait, WaitForContent];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, LedAdverts, Wait, WaitForMusic, WaitForContent];
 
     public static IReadOnlyList<string> LoopIds(string? target) =>
         (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
@@ -79,6 +83,7 @@ public static class KeyActions
         LedBand => "LED: Bande zeigen",
         LedLoop => "LED: Abfolge wiederholen",
         LedAdverts => "LED: Werbeschlaufe über die Spielerinnen",
+        WaitForMusic => "Warten, bis die Musik fertig ist",
         Wait => "Warten",
         WaitForContent => "Warten, bis der Inhalt fertig ist",
         _ => action,

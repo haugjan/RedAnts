@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using Microsoft.Extensions.Logging.Abstractions;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Deck;
@@ -41,7 +42,7 @@ public class TabBoardTests
         var states = new ShowStates(NullLogger<ShowStates>.Instance);
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, states, new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), NullLogger<KeyRunner>.Instance);
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(), NullLogger<KeyRunner>.Instance);
         return (new Deck.Deck(store, live, states, runner, NullLogger<Deck.Deck>.Instance, tabs), tabs);
     }
 

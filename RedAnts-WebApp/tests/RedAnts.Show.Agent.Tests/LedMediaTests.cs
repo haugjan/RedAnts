@@ -1,3 +1,4 @@
+using RedAnts.Show.Agent.Music;
 using Microsoft.Extensions.Logging.Abstractions;
 using RedAnts.Show.Agent.Cloud;
 using RedAnts.Show.Agent.Keys;
@@ -18,7 +19,7 @@ public class LedMediaTests
         var live = new LiveGame();
         var runner = new KeyRunner(store, live, new ShowStates(NullLogger<ShowStates>.Instance),
             new VmixLink(store, live, NullLogger<VmixLink>.Instance),
-            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance),
+            new SednaLink(new AgentConfig(), store, NullLogger<SednaLink>.Instance), new MusicWatch(),
             NullLogger<KeyRunner>.Instance);
         var faults = new List<string>();
         runner.Failed += faults.Add;
