@@ -164,23 +164,11 @@ public sealed class KeyRunner(
 
     public const string StopPlaylist = "stopp";
 
-    public async Task LedStopAsync(CancellationToken stop)
-    {
-        if (!payload.Hall.Offers.Led) return;
-        animator?.CancelReturn();
-        if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } command) await led.SendAsync(command, stop);
-        LedOnAir = "";
-        LedShown = "";
-        LedContext = KeyContext.None;
-        states.Set(ShowStates.Led, "aus", "gestoppt");
-        states.Set(ShowStates.Sponsors, "aus", "gestoppt");
-        Changed?.Invoke();
-    }
-
-    // PANIC nimmt auch das Bild weg, das der Agent gerade sendet. Die Halle auf ihr Standardbild
-    // zu schalten genuegt nicht: eine Quelle, die weitersendet, ist eine laufende Animation, und
-    // wer PANIC drueckt, will alles stehen sehen, nicht nur umgeschaltet.
-    public async Task LedPanicAsync(CancellationToken stop)
+    // Zurueck auf das Grundbild der Halle. Das Bild wegzunehmen, das der Agent gerade sendet,
+    // gehoert dazu: eine Quelle, die weitersendet, ist eine laufende Animation, und die Halle
+    // auf ihre Standard-Playlist zu schalten genuegt dann nicht. PANIC und die Taste «LED
+    // stoppen» meinen beide genau das.
+    public async Task LedHomeAsync(CancellationToken stop)
     {
         animator?.Black();
         if (band is not null) await band.ClearAsync();
@@ -530,7 +518,7 @@ public sealed class KeyRunner(
                 await LedAsync(step.Target ?? "", ctx, stop);
                 break;
             case KeyActions.LedStop:
-                await LedStopAsync(stop);
+                await LedHomeAsync(stop);
                 break;
             case KeyActions.LedMedium:
                 await MediumAsync(step.Target, ctx, stop);

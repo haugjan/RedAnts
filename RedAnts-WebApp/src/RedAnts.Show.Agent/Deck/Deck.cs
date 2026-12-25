@@ -266,7 +266,7 @@ public sealed class Deck
         }
         _runner.StopMusic();
         await Safe(() => _runner.HideAllAsync(stop));
-        await Safe(() => _runner.LedPanicAsync(stop));
+        await Safe(() => _runner.LedHomeAsync(stop));
         _states.Set(ShowStates.AutoBreakMusic, "aus", "PANIC");
         Bump();
     }
@@ -361,7 +361,7 @@ public sealed class Deck
                     symbol: Symbol(key.Icon), subtitle: music.Subtitle);
                 return;
             case KeyKinds.Steps:
-                var busy = OnAir(key) || Running(deckId, key);
+                var busy = OnAir(key) || Running(deckId, key) || Sounds(key);
                 builder.Action(key.Number, key.Label, busy ? CActive : color, () => StepsAsync(deckId, key),
                     Picture(key.Icon), busy, symbol: Symbol(key.Icon));
                 return;
@@ -522,6 +522,12 @@ public sealed class Deck
                 ? target[Keys.KeyRunner.TitlePrefix.Length..]
                 : target
             : null;
+
+    // Eine Befehlsfolge, die ein Stück anwirft, leuchtet so lange wie eine Musiktaste: was sie
+    // spielt, steht in ihrem ersten Musikbefehl.
+    bool Sounds(DeckKey key) =>
+        key.Sequence.FirstOrDefault(step => step.Action == KeyActions.MusicPlay)?.Target is { Length: > 0 } played
+        && string.Equals(_music, played, StringComparison.OrdinalIgnoreCase);
 
     static string StepsId(string deckId, DeckKey key) => $"{deckId}#{key.Number}";
 

@@ -23,7 +23,7 @@ public sealed class TabBoardSeeder(
             var current = await boards.GetAsync();
             if (current.IsEmpty) await SeedAsync();
             else await UpgradeAsync(current);
-            await TopUpPauseKeyAsync();
+            await TopUpDeckPlanAsync();
         }
         catch (Exception e)
         {
@@ -52,18 +52,20 @@ public sealed class TabBoardSeeder(
             log.LogInformation("Tab-Bord nachgeführt: {Upgrade}", upgrade.Message);
     }
 
-    private async Task TopUpPauseKeyAsync()
+    private async Task TopUpDeckPlanAsync()
     {
-        if (await documents.ReadAsync(PauseKeyTopUp.SettingKey) == PauseKeyTopUp.Version) return;
+        if (await documents.ReadAsync(DeckPlanTopUp.SettingKey) == DeckPlanTopUp.Version) return;
         var board = await boards.GetAsync();
-        if (PauseKeyTopUp.Fill(board, await ledMedia.GetAsync(), await music.AllAsync()) is not { } filled)
+        var library = await ledMedia.GetAsync();
+        if (DeckPlanTopUp.Fill(board, library, await music.AllAsync()) is not { } filled)
         {
-            log.LogInformation("Tab-Bord: die Taste «{Label}» wartet noch auf ihre LED-Medien", PauseKeyTopUp.Label);
+            log.LogInformation("Tab-Bord: die Spieltags-Belegung wartet noch auf die LED-Medien {Missing}",
+                string.Join(", ", DeckPlanTopUp.MissingMedia(library)));
             return;
         }
-        await boards.SaveAsync(filled);
-        await documents.WriteAsync(PauseKeyTopUp.SettingKey, PauseKeyTopUp.Version);
-        log.LogInformation("Tab-Bord: die Taste «{Label}» steht bereit und muss nur noch auf einen Tab gelegt werden", PauseKeyTopUp.Label);
+        await boards.SaveAsync(filled.Validated());
+        await documents.WriteAsync(DeckPlanTopUp.SettingKey, DeckPlanTopUp.Version);
+        log.LogInformation("Tab-Bord: die Spieltags-Belegung des Streamdeck XL steht");
     }
 
     private async Task<IReadOnlySet<string>> FormerMarkersAsync()

@@ -127,6 +127,13 @@ public static class ShowDefaults
             ["TxtBottom.Text"] = "{period.label} {clock}",
             [TeamImage] = "{team.logofile}",
         }),
+        new("emptynet", TitleInputs.TeamInfo, 1, new Dictionary<string, string>
+        {
+            ["TxtTop.Text"] = "EMPTY NET",
+            ["TxtInfo.Text"] = "{team.long}",
+            ["TxtBottom.Text"] = "{period.label} {clock}",
+            [TeamImage] = "{team.logofile}",
+        }),
         new("message", TitleInputs.LeagueInfo, 1, new Dictionary<string, string>
         {
             ["TxtInfo.Text"] = "{text}",

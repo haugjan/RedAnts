@@ -95,7 +95,7 @@ public static class TabBoardUpgrades
         return copies.Count == 0 ? board : board with { Layouts = [.. board.Layouts, .. copies] };
     }
 
-    private static BoardLayout? Audible(TabBoard board, BoardLayout? layout)
+    public static BoardLayout? Audible(TabBoard board, BoardLayout? layout)
     {
         if (layout is null) return null;
         bool Plays(string id) => board.Button(id) is { } button && BoardFunctions.SoundOnly.Runs(button.Action);

@@ -1,0 +1,213 @@
+using RedAnts.Show.Domain;
+using RedAnts.Show.Features.Music;
+using RedAnts.Show.Infrastructure.Content;
+using Xunit;
+
+namespace RedAnts.Show.Tests.TabBoards;
+
+public class DeckPlanTests
+{
+    static LedMediaLibrary Full() => DeckPlanBoard.Media();
+
+    static IReadOnlyList<MusicItem> Music => DeckPlanBoard.Music;
+
+    static TabBoard Shipped() => DeckPlanBoard.Stored();
+
+    static TabBoard Planned() => DeckPlanTopUp.Fill(Shipped(), Full(), Music)!;
+
+    static IReadOnlyList<(string Action, string? Target)> StepsOf(TabBoard board, string buttonId) =>
+        board.Button(buttonId)!.Action.Sequence.Select(step => (step.Action, step.Target)).ToList();
+
+    [Fact]
+    public void Without_all_media_nothing_is_written() =>
+        Assert.Null(DeckPlanTopUp.Fill(Shipped(), DeckPlanBoard.Library("LIDL", "Kempa"), Music));
+
+    [Fact]
+    public void The_plan_keeps_the_board_valid()
+    {
+        var board = Planned();
+
+        board.Validated();
+    }
+
+    [Fact]
+    public void Every_tab_of_the_big_deck_is_laid_out()
+    {
+        var board = Planned();
+
+        foreach (var tab in new[] { BoardTabs.Before, BoardTabs.During, BoardTabs.Break, BoardTabs.SecondBreak, BoardTabs.After })
+            Assert.NotEmpty(board.LayoutFor(TabBoardStart.XlDeck, tab).ButtonIds);
+    }
+
+    [Fact]
+    public void The_first_row_before_the_game_runs_from_warming_up_to_the_two_squads()
+    {
+        var board = Planned();
+        var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before);
+
+        Assert.Equal(DeckPlanTopUp.Buttons.Warmup, layout.PlacementAt(1)!.Button);
+        Assert.Equal(DeckPlanTopUp.Buttons.Gastro, layout.PlacementAt(2)!.Button);
+        Assert.Equal(DeckPlanTopUp.Buttons.Raffle, layout.PlacementAt(3)!.Button);
+        Assert.Equal(DeckPlanTopUp.Buttons.Sponsors, layout.PlacementAt(4)!.Button);
+        Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(5)!.Button)!.Action.Special);
+        Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(6)!.Button)!.Action.Special);
+    }
+
+    [Fact]
+    public void The_entrance_keeps_its_numbered_row_in_the_second_line()
+    {
+        var run = Assert.Single(Planned().LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before).Sequences);
+
+        Assert.Equal(DeckPlanLayout.SecondRow, run.Start);
+        Assert.Equal(8, run.Buttons.Count);
+        Assert.Equal(DeckPlanTopUp.Buttons.Mobiliar, run.Buttons[0]);
+        Assert.Equal("bully", run.Buttons[7]);
+    }
+
+    [Fact]
+    public void The_two_sides_of_the_game_sit_opposite_each_other()
+    {
+        var board = Planned();
+        var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.During);
+        string Special(int number) => board.Button(layout.PlacementAt(number)!.Button)!.Action.Special!;
+
+        Assert.Equal(SpecialKey.GoalHome, Special(9));
+        Assert.Equal(SpecialKey.GoalSpeakerHome, Special(10));
+        Assert.Equal(SpecialKey.PenaltyHome, Special(11));
+        Assert.Equal(SpecialKey.PenaltySpeakerHome, Special(12));
+        Assert.Equal(SpecialKey.PenaltySpeakerAway, Special(13));
+        Assert.Equal(SpecialKey.PenaltyAway, Special(14));
+        Assert.Equal(SpecialKey.GoalSpeakerAway, Special(15));
+        Assert.Equal(SpecialKey.GoalAway, Special(16));
+    }
+
+    [Fact]
+    public void The_third_row_carries_timeout_empty_net_big_save_and_the_advert_loop()
+    {
+        var board = Planned();
+        var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.During);
+
+        Assert.Equal(TabBoardPhases.Timeout(true), layout.PlacementAt(18)!.Button);
+        Assert.Equal(TabBoardPhases.EmptyNet(true), layout.PlacementAt(19)!.Button);
+        Assert.Equal(SpecialKey.BigSaveHome, board.Button(layout.PlacementAt(20)!.Button)!.Action.Special);
+        Assert.Equal(TabBoardPhases.Timeout(false), layout.PlacementAt(21)!.Button);
+        Assert.Equal(TabBoardPhases.EmptyNet(false), layout.PlacementAt(22)!.Button);
+        Assert.Equal(DeckPlanTopUp.Buttons.Adverts, layout.PlacementAt(23)!.Button);
+        Assert.Equal(KeyActions.LedAdverts, StepsOf(board, DeckPlanTopUp.Buttons.Adverts).Single().Action);
+    }
+
+    [Fact]
+    public void Nothing_lies_on_back_or_panic()
+    {
+        var board = Planned();
+        var deck = board.Deck(TabBoardStart.XlDeck)!;
+
+        foreach (var tab in BoardTabs.All)
+        {
+            var layout = board.LayoutFor(deck.Id, tab.Id);
+            Assert.DoesNotContain(layout.Placements, p => deck.Reserved(p.Number));
+            Assert.DoesNotContain(layout.Sequences.SelectMany(r => r.Footprint), deck.Reserved);
+        }
+    }
+
+    // Die Pause braucht keine Zahl: sie wartet auf das Ende der Durchsage, auf das Ende der
+    // Gastro-Musik und auf das Ende des Gewinnspielfilms. Nur das Standbild der Schlaufe hat eine.
+    [Fact]
+    public void The_break_waits_for_the_music_and_the_film_instead_of_for_a_number()
+    {
+        var board = Planned();
+
+        Assert.Equal(
+        [
+            (KeyActions.MusicPlay, "m-lidl-break"),
+            (KeyActions.LedMedium, "medium:lidl"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedMedium, "vorlage:gastro"),
+            (KeyActions.MusicPlay, "m-gastro"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedMedium, "medium:gewinnspiel"),
+            (KeyActions.MusicPlay, "m-gewinn"),
+            (KeyActions.WaitForContent, null),
+            (KeyActions.MusicPlay, "m-break"),
+            (KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,elpag"),
+        ], StepsOf(board, DeckPlanTopUp.Buttons.BreakWithRaffle));
+        Assert.DoesNotContain(board.Button(DeckPlanTopUp.Buttons.BreakWithRaffle)!.Action.Sequence, step => step.Action == KeyActions.Wait);
+    }
+
+    [Fact]
+    public void The_break_with_the_raffle_is_offered_in_the_top_league_only()
+    {
+        var board = Planned();
+
+        Assert.Equal([TabBoardStart.Lupl], board.Button(DeckPlanTopUp.Buttons.BreakWithRaffle)!.Leagues);
+        Assert.True(board.Button(DeckPlanTopUp.Buttons.BreakWithout)!.OfferedIn(TabBoardStart.U17));
+    }
+
+    [Fact]
+    public void The_break_without_the_raffle_leaves_the_film_out()
+    {
+        var steps = StepsOf(Planned(), DeckPlanTopUp.Buttons.BreakWithout);
+
+        Assert.DoesNotContain((KeyActions.LedMedium, "medium:gewinnspiel"), steps);
+        Assert.Equal(KeyActions.LedLoop, steps[^1].Action);
+    }
+
+    [Fact]
+    public void The_entrance_music_carries_make_some_noise_in_every_league()
+    {
+        var button = Planned().Button(DeckPlanTopUp.Buttons.Entrance)!;
+
+        Assert.Equal(KeyActions.LedMedium, button.Action.Sequence[0].Action);
+        Assert.Equal("vorlage:noise", button.Action.Sequence[0].Target);
+        foreach (var (_, variant) in button.PerLeague!)
+        {
+            Assert.Equal("vorlage:noise", variant.Sequence[0].Target);
+            Assert.NotEqual(button.Action.Sequence[1].Target, variant.Sequence[1].Target);
+        }
+    }
+
+    [Fact]
+    public void A_sequence_that_shows_something_sends_the_wall_home_when_it_is_done()
+    {
+        var board = Planned();
+
+        foreach (var id in new[] { DeckPlanTopUp.Buttons.Gastro, DeckPlanTopUp.Buttons.Raffle, DeckPlanTopUp.Buttons.LidlEnd })
+            Assert.Equal(KeyActions.LedStop, StepsOf(board, id)[^1].Action);
+    }
+
+    [Fact]
+    public void The_moment_keys_play_their_music_and_leave_the_wall_to_the_animation()
+    {
+        var board = Planned();
+        var goal = board.Buttons.Single(b => b.Action.Special == SpecialKey.GoalHome);
+
+        Assert.Equal("Tor RA", goal.Label);
+        Assert.Equal(KeyActions.MusicPlay, Assert.Single(goal.Action.Sequence).Action);
+    }
+
+    [Fact]
+    public void Empty_net_reaches_the_livestream_with_its_own_title()
+    {
+        var board = Planned();
+
+        foreach (var home in new[] { true, false })
+        {
+            var step = Assert.Single(board.Button(TabBoardPhases.EmptyNet(home))!.Action.Sequence);
+            Assert.Equal(KeyActions.VmixShow, step.Action);
+            Assert.Equal("title:emptynet", step.Target);
+            Assert.Equal(home ? "home" : "away", step.Side);
+        }
+    }
+
+    [Fact]
+    public void The_sound_deck_keeps_only_what_can_be_heard()
+    {
+        var board = DeckPlanTopUp.Fill(TabBoardUpgrades.Apply(Shipped(), null).Board, Full(), Music)!;
+        var sound = board.Deck(TabBoardUpgrades.SoundDeckId);
+        if (sound is null) return;
+
+        foreach (var layout in board.Layouts.Where(l => l.DeckId == sound.Id))
+            foreach (var id in layout.Layout.ButtonIds)
+                Assert.True(BoardFunctions.SoundOnly.Runs(board.Button(id)!.Action), id);
+    }
+}

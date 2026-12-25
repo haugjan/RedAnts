@@ -35,6 +35,7 @@ public sealed class ShowExampleSeeder(
             await TopUpTitleLogosAsync();
             await TopUpTitleSponsorsAsync();
             await TopUpTitleTopScorerAsync();
+            await TopUpTitleKindsAsync();
             await TopUpClockPortAsync();
             await TopUpOverlayAsync();
             await SeedFirstHallAsync(library);
@@ -158,6 +159,21 @@ public sealed class ShowExampleSeeder(
             log.LogInformation("Topscorer-Icon in den vMix-Titeln ergänzt");
         }
         await documents.WriteAsync(TitleTopScorerTopUp.SettingKey, TitleTopScorerTopUp.Version);
+    }
+
+    private async Task TopUpTitleKindsAsync()
+    {
+        if (await documents.ReadAsync(TitleKindTopUp.SettingKey) == TitleKindTopUp.Version) return;
+
+        var show = await setup.GetAsync();
+        if (TitleKindTopUp.Fill(show) is { } filled)
+        {
+            await setup.SaveAsync(filled);
+            await push.AllAsync();
+            log.LogInformation("Neue vMix-Titel ergänzt: {Kinds}",
+                string.Join(", ", TitleKindTopUp.Missing(show).Select(t => t.Kind)));
+        }
+        await documents.WriteAsync(TitleKindTopUp.SettingKey, TitleKindTopUp.Version);
     }
 
     private async Task CarryTitlesOverAsync()
