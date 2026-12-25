@@ -50,6 +50,30 @@ Das Programm heisst **Red Ants Board** (intern weiterhin Show-Agent). Einmal pro
 - **Vertippt:** „◀ Zurück“ bricht ab, nichts wird angezeigt. Bleibt der Speaker-Knopf 3 Minuten liegen, geht das Deck von selbst zur Startseite.
 - **„Starting 6 fehlt“:** Im Bord unter ⚙ Spiel bei sechs Spielerinnen die Position 1–6 eintragen.
 - Was beim ersten Druck sofort passiert (Sound, Leinwand, Livestream), stellt man im Backoffice bei der Taste ein. Die Spielerinnen kommen auf die Leinwand mit der LED-Vorlage `spielerin`, sonst `tor` (`start playlist -n "STR_RA_{player.number00}"`), der Assist mit `assist`, sonst derselben. Spielerinnen gibt es auf der Leinwand nur für die Red Ants.
+## Belegung des Streamdeck XL am Spieltag
+
+Fünf Tabs, 8 × 4 Tasten, «Zurück» auf Platz 17 und PANIC auf Platz 25. Das Raster zählt zeilenweise:
+erste Reihe 1 bis 8, zweite 9 bis 16, dritte 17 bis 24, vierte 25 bis 32. Diese Belegung wird einmal
+geschrieben (`DeckPlanTopUp`) und ist danach Konfiguration: im Backoffice unter Show → Buttons und
+Show → Belegung zu ändern, ohne eine Zeile Code.
+
+| Tab | Reihe | Tasten |
+|---|---|---|
+| **Vor dem Spiel** | 1 | Aufwärmen · Gastro (Win4) · Gewinnspiel Werbung · Sponsorenvideo · Kadervorstellung Gast · Kadervorstellung Red Ants |
+| | 2 | Die nummerierte Reihe «Einlaufen»: Mobiliar · Wartesong · LIDL Welcome · Einlaufmusik · Torbeschwörung · Starting Six Gegner · Starting Six Red Ants · Bully |
+| **Während dem Spiel** | 1 | Platz 7 Spielunterbruch automatisch, Platz 8 Spielunterbruch |
+| | 2 | Tor RA · Tor Speaker (rot) · Strafe RA · Strafe Speaker (rot) · Strafe Speaker (blau) · Strafe Gast · Tor Speaker (blau) · Tor Gast |
+| | 3 | Timeout (rot) · Empty Net (rot) · Big Save · Timeout (blau) · Empty Net (blau) · Werbeschlaufe |
+| **1. Pause** | 1 | 1. Pause (mit Gewinnspiel, nur L-UPL) · Pause (ohne Gewinnspiel) · Musik während Pause |
+| **2. Pause** | 1 | Pause (ohne Gewinnspiel) · 2. Pause (1. Teil) · Musik während Gewinnspiel · 2. Pause (2. Teil) |
+| **Nach dem Spiel** | 1 | Best Player (blau) · Best Player (rot) · LIDL Ende · Nach Spiel (Sieg) · Nach Spiel (Niederlage) |
+
+- **Rot ist Red Ants, blau der Gast.** Zwei Tasten dürfen gleich heissen: die Farbe sagt, welche Seite gemeint ist.
+- **Keine Zeitangaben.** Ein Ablauf wartet auf das Ende des Musikstücks (`warten.musik`) oder auf das Ende des Films (`warten.inhalt`) und geht danach weiter. Nur ein Standbild in einer Schlaufe braucht eine Zahl, weil ein Bild von sich aus nicht aufhört.
+- **Jede Aktion endet beim Grundbild.** Wo ein Ablauf fertig ist, steht `led.stopp` als letzter Schritt: Screen und Bande gehen auf das Standardbild der Halle zurück.
+- **Eine laufende Taste leuchtet.** Solange eine Befehlsfolge läuft oder ihr Stück spielt, steht die Taste auf Gelb, auf dem Streamdeck wie im Bord.
+- **Was die Tasten brauchen:** die LED-Medien «FP Screen», «Ochsner», «Kempa», «Update», «ELPAG», «Mobiliar», «LIDL», «LIDL Anfang», «Gewinnspiel» und «Timeout Screen», jedes mit seiner Bande gepaart (Show → LED-Medien, «Bande zur Wand»). Fehlt eines, wird die Belegung nicht geschrieben und das Log nennt die fehlenden Namen.
+
 ## LED-Animationen über NDI
 
 Statt der vorbereiteten sedna-Playlists pro Spielerin kann das Board animierte Clips selbst als NDI-Quelle senden. Das gilt für Tor, Assist, Strafe (2', 2'+2', 10', Matchstrafe), Starting 6 und Best Player, mit dieser Variante auch für die Gegnerinnen.
@@ -57,12 +81,16 @@ Statt der vorbereiteten sedna-Playlists pro Spielerin kann das Board animierte C
 - **Einschalten:** in der Hallenwahl unter „LED-Animationen“. Dort stehen auch NDI-Rechnername und Quellname. Sie folgen dem Schema **`Grafik (<Anlage> <Fläche>)`**: die WIN4 Stratos sendet als `Grafik (Stratos Screen)` und `Grafik (Stratos Bande)`, die AXA-Arena als `Grafik (AXA Screen)` und `Grafik (AXA Bande)`. Genau diese Namen sucht die Halle, und genau diese stehen im NDI Studio Monitor. Eine Halle ohne eigene Angabe fällt auf die Stratos-Namen zurück und wie lange das Endbild zusätzlich zu den 9 Sekunden stehen bleibt, die jede Einblendung mindestens dauert.
 - **Clips erzeugen:** ebenfalls in der Hallenwahl, „nur fehlende“ oder „alle neu“. Das Board rendert im Hintergrund mit Chrome oder Edge für jede Spielerin des geladenen Spiels und jede Situation einen Clip (H.264, 1920×996, 50 fps, so lang wie die Animation plus eine Sekunde Endbild) nach `data\clips`. Zuerst kommen die dringenden Clips (Tor, Assist, Gegentor, 2'-Strafe), der Status meldet „Spiel bereit“, sobald sie da sind, der Rest folgt im Hintergrund; 30 Clips brauchen wenige Minuten. Die Red Ants bleiben gespeichert, pro Spiel kommen die Gegnerinnen dazu. Fotos, Sponsoren und Vereinslogos kommen aus der Spielerinnen-Erfassung (Backoffice → Show → Spielerinnen) und liegen in `data\roster`.
 - **Ein Bild für die ganze Halle.** Die Halle kann keine zwei NDI-Quellen nebeneinander zeigen, also rendert der Agent das kombinierte Bild: oben der Screen, darunter die vier gestapelten Bandenstreifen, zusammen 2304 × 1344 mit eingeblendetem Scoreboard und 2304 × 1536 im Vollbild. Wie gross es ist, sagt die Animation selbst (`window.clip` meldet `width` und `height`), nicht eine Angabe, die jemand doppelt pflegen muss.
-- **Welche Playlist die Halle öffnet,** hängt danach nur noch daran, ob das Scoreboard eingeblendet bleibt. Der Agent liest die Höhe des fertigen Clips und wählt die Vorlage; fehlt sie, bleibt es bei `live`.
+- **Welche Playlist die Halle öffnet, sagt die Animation**, nicht die Bildgrösse: sie meldet, ob die Bande in ihrem Bild steckt und ob das Scoreboard eingeblendet bleibt (`mitBande`, `mitScoreboard` in der Seite, `band` und `scoreboard` in `window.clip`). Aus der Höhe zu schliessen wäre geraten, und zwei Angaben, die dasselbe meinen, laufen auseinander. Der Agent merkt sich die Angabe beim Rendern neben dem Clip und liest sie beim Abspielen wieder. Die vier Vorlagen werden mitgeliefert; fehlt in einer Halle die passende, nimmt er die erste, die sie kennt.
 
   | LED-Vorlage | Playlist in sedna | Bild |
   |---|---|---|
+  | `live-scoreboard` | `STR_RA_Grafik_Screen_Scoreboard` | 2304 × 1344 |
+  | `live-voll` | `STR_RA_Grafik_Screen` | 2304 × 1536 |
   | `live-bande-scoreboard` | `STR_RA_Grafik_Screen_Bande_Scoreboard` | 2304 × 1344 |
   | `live-bande-voll` | `STR_RA_Grafik_Screen_Bande` | 2304 × 1536 |
+
+- **Zurück auf das Grundbild** geht die Halle mit der Vorlage, die in der Hallenwahl als Standardbild steht (`spiel-nla` → `STR_Default_Game_NLA`). Dorthin kehren PANIC und der Tastenbefehl `led.stopp` zurück, und beide nehmen dabei auch das NDI-Bild des Agenten weg: eine Quelle, die weitersendet, ist eine laufende Animation.
 
 - **Ablauf:** Zeigt das Board eine Spielerin auf der LED-Wand, legt es den Clip auf NDI, schaltet die Wand mit der passenden LED-Vorlage um, spielt den Clip, hält das Endbild bis zu den 9 Sekunden plus Nachhaltezeit und geht dann mit dem Standardbild zurück zum Spiel. Strafe und Best Player kommen sofort beim Antippen auf die Wand (wenn die Taste „LED-Wand“ angehakt hat), Starting 6 bei jeder Spielerin, Tor und Assist über „Spielerin → Tor/Assist“, damit man den Speaker abwarten kann.
 - **Fehlt ein Clip:** Das Board rendert in rund einer Sekunde das Endbild der Animation, zeigt es als Standbild auf der Wand und erzeugt den Clip gleich danach im Hintergrund, beim nächsten Mal läuft er animiert. Erst wenn auch das nicht geht (kein Chrome oder Edge), kommt die Spielerin wie bisher über die LED-Vorlagen (nur Red Ants).
@@ -191,8 +219,14 @@ A key has a kind (`leer`, `Musik`, `Befehlsfolge`, `Feste Funktion`, `Seite öff
 | `vmix.text` | `title:<kind>`, default `message` | shows that title with the text typed on the key, for a note like "Empty Net" |
 | `vmix.aus` | `title:<kind>` or empty | takes that channel out, empty takes out every configured channel |
 | `led.start` | `led:<event>` | looks up the hall's LED template for the event, expands placeholders and sends it to sedna |
-| `led.stopp` | `led:<event>` (default `stopp`) | the same, falls back to `stop playlist` |
+| `led.stopp` | | back to the hall's standard picture: the agent's own NDI picture goes away, the band signal with it, and the wall returns to the default playlist |
+| `led.medium` | `medium:<id>` or `vorlage:<clip>` | a picture or clip from the LED media with the band that belongs to it, or an animation that places no player, as one picture of the hall |
+| `led.bande` | `medium:<id>` or empty | the band alone; empty takes the signal away so the hall's own loop returns |
+| `led.schleife` | `schleife:<id>,<id>,…` | those media one after another, each with its band, repeating until the next LED action; `warten` carries how long a still picture stands |
+| `led.werbung` | | every player of the own team with her sponsors, eight seconds each, repeating until the next LED action |
 | `warten` | milliseconds | pause |
+| `warten.musik` | | until the music has finished, so no duration has to be typed |
+| `warten.inhalt` | | until what is on the wall has finished, same reason |
 
 The fixed functions carry their own flow: goal, penalty (2', 2'+2', 10', Spieldauer), best player, player, Starting 6 and the spectator counter open the player list on the deck or count on, the state keys switch overlay, clock, music and the automatic break music, and the music keys are stop, fade out, next, previous and pause.
 
