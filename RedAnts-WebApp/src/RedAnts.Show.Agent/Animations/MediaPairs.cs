@@ -41,14 +41,21 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
         var bandClip = band is { IsClip: true } ? await media.LocalAsync(band, stop) : null;
 
         if (wallClip is null && bandClip is null)
-            return new Combined(null, await Task.Run(() => Stills.FromBgra(Ground(wallFile, bandFile, shape), shape.Width, shape.Height), stop));
+            return new Combined(null, await Task.Run(() => Still(wallFile, bandFile, shape), stop));
 
         Directory.CreateDirectory(Folder);
         var target = Path.Combine(Folder, Key(wall, band, shape) + ".mp4");
         if (!File.Exists(target))
-            await Task.Run(() => Write(target, wallFile, wallClip, bandFile, bandClip, shape, wall, band), stop);
+            await Task.Run(() => Write(target, wallFile, wallClip, bandFile, bandClip, shape, wall.Name, band?.Name), stop);
         return new Combined(target, null);
     }
+
+    // Dieselbe Arbeit mit blossen Pfaden, damit sie sich mit echtem Material pruefen laesst.
+    public static NdiFrame Still(string? wallFile, string? bandFile, HallShape shape) =>
+        Stills.FromBgra(Ground(wallFile, bandFile, shape), shape.Width, shape.Height);
+
+    public void Compose(string target, string? wallFile, string? wallClip, string? bandFile, string? bandClip, HallShape shape) =>
+        Write(target, wallFile, wallClip, bandFile, bandClip, shape, Path.GetFileName(target), null);
 
     // Der Schluessel haengt an beiden Medien und an der Form der Halle: aendert sich eines,
     // entsteht ein neuer Clip. Die alten bleiben liegen, bis jemand den Ordner leert.
@@ -118,7 +125,7 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
     }
 
     void Write(string target, string? wallFile, string? wallClip, string? bandFile, string? bandClip,
-        HallShape shape, LedMediumPayload wall, LedMediumPayload? band)
+        HallShape shape, string wallName, string? bandName)
     {
         var part = Path.ChangeExtension(target, ".part.mp4");
         if (File.Exists(part)) File.Delete(part);
@@ -144,7 +151,7 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
         }
         File.Move(part, target, overwrite: true);
         log.LogInformation("Paar {Wall} + {Band}: {Frames} Bilder {Width}x{Height}",
-            wall.Name, band?.Name ?? "ohne Bande", frames, shape.Width, shape.Height);
+            wallName, bandName ?? "ohne Bande", frames, shape.Width, shape.Height);
     }
 
     static double Seconds(Source? screen, Source? strip) =>
@@ -193,7 +200,7 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
 }
 
 // Die Masse, in denen die Halle ihr Bild erwartet, an einer Stelle gerechnet.
-internal readonly record struct HallShape
+public readonly record struct HallShape
 {
     public HallShape(HallDevices hall)
     {
