@@ -390,7 +390,7 @@ public sealed class Deck
                 ? ((SpecialKeys.PicksPlayer(key.Special ?? "", offers) || SpecialKeys.ShowsWithoutPlayer(key.Special ?? "")) && Shows(key))
                   || key.Sequence.Any(step => Runs(step, offers))
                 : SpecialKeys.Offered(key.Special ?? "", offers),
-            KeyKinds.Steps => key.Sequence.Count == 0 || key.Sequence.Any(step => Runs(step, offers)),
+            KeyKinds.Steps => DeckKeys.Offered(key, offers),
             KeyKinds.Live => key.Live switch
             {
                 "zeit" or "drittel" or "stand" or "stand.heim" or "stand.gast" => offers.Clock,
@@ -401,13 +401,7 @@ public sealed class Deck
         };
     }
 
-    static bool Runs(KeyStep step, HallCapabilities offers) => step.Action switch
-    {
-        KeyActions.MusicPlay or KeyActions.MusicStop or KeyActions.MusicFade => offers.Sound,
-        KeyActions.VmixShow or KeyActions.VmixText or KeyActions.VmixHide => offers.Vmix,
-        KeyActions.LedStart or KeyActions.LedStop or KeyActions.LedMedium => offers.Led,
-        _ => false,
-    };
+    static bool Runs(KeyStep step, HallCapabilities offers) => DeckKeys.Runs(step, offers);
 
     string LiveText(DeckKey key) => key.Live switch
     {

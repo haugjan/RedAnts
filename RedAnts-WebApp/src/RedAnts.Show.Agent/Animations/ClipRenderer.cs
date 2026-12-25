@@ -53,6 +53,9 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
     {
         var tools = browser.Session;
         var shape = await OpenAsync(tools, AnnouncedPageOf(job), stop);
+        // Auch das Endbild sagt schon, was der Clip sagt. Ohne diese Notiz oeffnete die Halle fuer
+        // ein nachgeholtes Bild die Playlist, die der Standard vermutet, und nicht die richtige.
+        library.Note(library.PathOf(job), shape.Band, shape.Scoreboard);
         var width = shape.Width;
         var height = shape.Height;
         var pixels = new byte[width * height * 4];
@@ -143,7 +146,6 @@ public sealed class ClipRenderer(AgentConfig config, PayloadStore payload, ClipL
     }
 }
 
-// Was die Animation meldet, sobald sie bereit ist: wie lange sie dauert und wie gross ihr Bild ist.
 // Was die Animation meldet, sobald sie bereit ist: wie lange sie dauert, wie gross ihr Bild
 // ist und was darin steckt. Die beiden Flaggen entscheiden, welche Playlist die Halle oeffnet.
 internal sealed record ClipShape(double Duration, int Width, int Height, bool Band, bool Scoreboard);

@@ -179,7 +179,7 @@ public sealed class KeyRunner(
     {
         if (!payload.Hall.Offers.Led) return;
         if (payload.Hall.LedCommand(StopPlaylist) is { Length: > 0 } clear) await led.SendAsync(clear, stop);
-        states.Set(ShowStates.Sponsors, "aus", "PANIC");
+        states.Set(ShowStates.Sponsors, "aus", "Grundbild");
         var screen = payload.Hall.Screen;
         if (payload.Hall.LedCommand(screen) is not { Length: > 0 })
         {
@@ -187,7 +187,7 @@ public sealed class KeyRunner(
             LedOnAir = "";
             LedShown = "";
             LedContext = KeyContext.None;
-            states.Set(ShowStates.Led, "aus", "PANIC");
+            states.Set(ShowStates.Led, "aus", "Grundbild");
             Changed?.Invoke();
             return;
         }
@@ -448,18 +448,23 @@ public sealed class KeyRunner(
     public void PlayMusic(string? musicId, bool automatic)
     {
         if (!payload.Hall.Offers.Sound) return;
-        if (payload.MusicOf(musicId) is not { } music)
+        if (payload.MusicOf(musicId) is not { } track)
         {
             log.LogWarning("Musik-Befehl {Id} ist nicht eingestellt", musicId);
             return;
         }
-        states.Set(ShowStates.Music, "läuft", music.Name);
+        states.Set(ShowStates.Music, "läuft", track.Name);
         if (!automatic) KeyMusicAt = DateTime.Now;
-        MusicRequested?.Invoke(music, automatic);
+        // Erst merken, dann bitten: das Bord spielt und meldet zurück, und bis seine Meldung da
+        // ist, vergeht ein Augenblick. Ohne diese Zeile wäre «warten.musik» im selben Atemzug
+        // schon fertig und der nächste Schritt liefe los, bevor der erste Ton da ist.
+        music.Note(track.Name);
+        MusicRequested?.Invoke(track, automatic);
     }
 
     public void StopMusic()
     {
+        music.Note("");
         MusicStopped?.Invoke();
         states.Set(ShowStates.Music, "aus", "gestoppt");
         Changed?.Invoke();

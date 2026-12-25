@@ -12,7 +12,9 @@ public sealed class ClipLibrary
 
     public string StillPathOf(ClipJob job) => Path.Combine(Folder, job.Key + ".png");
 
-    public bool Has(ClipJob job) => File.Exists(PathOf(job));
+    // Ein Clip ohne seine Notiz ist nicht fertig: die Halle wüsste nicht, welche Playlist sie
+    // öffnen soll, und würde raten. Er wird dann wie ein fehlender behandelt und nachgeholt.
+    public bool Has(ClipJob job) => File.Exists(PathOf(job)) && File.Exists(ShapePathOf(PathOf(job)));
 
     public void Announce(ClipJob job) => _jobs[job.Key] = job;
 
