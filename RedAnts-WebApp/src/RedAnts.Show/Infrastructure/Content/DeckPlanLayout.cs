@@ -1,4 +1,5 @@
 using RedAnts.Show.Domain;
+using Planned = RedAnts.Show.Infrastructure.Content.DeckPlanButtons;
 
 namespace RedAnts.Show.Infrastructure.Content;
 
@@ -14,10 +15,10 @@ public static class DeckPlanLayout
         var deck = board.Deck(TabBoardStart.XlDeck);
         if (deck is null) return board.Layouts;
 
-        // Es kann zwei Tasten mit derselben festen Funktion geben, etwa «Starting 6» aus den
-        // alten Deckseiten und die Taste der Reihe «Einlaufen» mit ihrer Musik. Wo die Kennung
-        // bekannt ist, gilt sie, und die Funktion ist nur der Rückfall.
-        string? Named(string id) => board.Button(id)?.Id;
+        // Eine Taste wird über ihre bekannten Namen gesucht, eine feste Funktion über die
+        // Funktion selbst. Gibt es zwei Tasten mit derselben Funktion, etwa «Starting 6» aus den
+        // alten Deckseiten und die Taste der Reihe «Einlaufen», gilt die mit dem bekannten Namen.
+        string? Key(PlannedButton wanted) => wanted.In(board.Buttons)?.Id;
         string? Of(string special) =>
             board.Buttons.FirstOrDefault(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)?.Id;
 
@@ -29,21 +30,21 @@ public static class DeckPlanLayout
 
         var entrance = new[]
         {
-            Named(DeckPlanTopUp.Buttons.Mobiliar),
-            Named("wartesong-bis-teams-bereit"),
-            Named(DeckPlanTopUp.Buttons.LidlWelcome),
-            Named(DeckPlanTopUp.Buttons.Entrance),
-            Named("torbeschwoerung"),
-            Named(TabBoardPhases.StartingSix(false)) ?? Of(SpecialKey.Starting6Away),
-            Named(TabBoardPhases.StartingSix(true)) ?? Of(SpecialKey.Starting6Home),
-            Named("bully"),
-        }.OfType<string>().ToList();
+            Key(Planned.Mobiliar),
+            Key(Planned.Waiting),
+            Key(Planned.LidlWelcome),
+            Key(Planned.Entrance),
+            Key(Planned.Conjuring),
+            Key(Planned.StartingSixOf(false)) ?? Of(SpecialKey.Starting6Away),
+            Key(Planned.StartingSixOf(true)) ?? Of(SpecialKey.Starting6Home),
+            Key(Planned.Bully),
+        }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         var before = Keys(
-            (1, Named(DeckPlanTopUp.Buttons.Warmup)),
-            (2, Named(DeckPlanTopUp.Buttons.Gastro)),
-            (3, Named(DeckPlanTopUp.Buttons.Raffle)),
-            (4, Named(DeckPlanTopUp.Buttons.Sponsors)),
+            (1, Key(Planned.Warmup)),
+            (2, Key(Planned.Gastro)),
+            (3, Key(Planned.Raffle)),
+            (4, Key(Planned.Sponsors)),
             (5, Of(SpecialKey.SquadIntroAway)),
             (6, Of(SpecialKey.SquadIntroHome))) with
         {
@@ -53,8 +54,8 @@ public static class DeckPlanLayout
         };
 
         var during = Keys(
-            (7, Of(SpecialKey.AutoBreakMusic) ?? Named(TabBoardPhases.InterruptionAuto)),
-            (8, Named(TabBoardPhases.Interruption)),
+            (7, Of(SpecialKey.AutoBreakMusic)),
+            (8, Key(Planned.Interruption)),
             (9, Of(SpecialKey.GoalHome)),
             (10, Of(SpecialKey.GoalSpeakerHome)),
             (11, Of(SpecialKey.PenaltyHome)),
@@ -63,30 +64,30 @@ public static class DeckPlanLayout
             (14, Of(SpecialKey.PenaltyAway)),
             (15, Of(SpecialKey.GoalSpeakerAway)),
             (16, Of(SpecialKey.GoalAway)),
-            (18, Named(TabBoardPhases.Timeout(true))),
-            (19, Named(TabBoardPhases.EmptyNet(true))),
+            (18, Key(Planned.TimeoutOf(true))),
+            (19, Key(Planned.EmptyNetOf(true))),
             (20, Of(SpecialKey.BigSaveHome)),
-            (21, Named(TabBoardPhases.Timeout(false))),
-            (22, Named(TabBoardPhases.EmptyNet(false))),
-            (23, Named(DeckPlanTopUp.Buttons.Adverts)));
+            (21, Key(Planned.TimeoutOf(false))),
+            (22, Key(Planned.EmptyNetOf(false))),
+            (23, Key(Planned.Adverts)));
 
         var firstBreak = Keys(
-            (1, Named(DeckPlanTopUp.Buttons.BreakWithRaffle)),
-            (2, Named(DeckPlanTopUp.Buttons.BreakWithout)),
-            (3, Named(DeckPlanTopUp.Buttons.BreakMusic)));
+            (1, Key(Planned.BreakWithRaffle)),
+            (2, Key(Planned.BreakWithout)),
+            (3, Key(Planned.BreakMusic)));
 
         var secondBreak = Keys(
-            (1, Named(DeckPlanTopUp.Buttons.BreakWithout)),
-            (2, Named(DeckPlanTopUp.Buttons.BreakTwoFirst)),
-            (3, Named(DeckPlanTopUp.Buttons.RaffleMusic)),
-            (4, Named(DeckPlanTopUp.Buttons.BreakTwoSecond)));
+            (1, Key(Planned.BreakWithout)),
+            (2, Key(Planned.BreakTwoFirst)),
+            (3, Key(Planned.RaffleMusic)),
+            (4, Key(Planned.BreakTwoSecond)));
 
         var after = Keys(
             (1, Of(SpecialKey.BestPlayerAway)),
             (2, Of(SpecialKey.BestPlayerHome)),
-            (3, Named(DeckPlanTopUp.Buttons.LidlEnd)),
-            (4, Named(DeckPlanTopUp.Buttons.Win)),
-            (5, Named(DeckPlanTopUp.Buttons.Loss)));
+            (3, Key(Planned.LidlEnd)),
+            (4, Key(Planned.Win)),
+            (5, Key(Planned.Loss)));
 
         var planned = new List<TabLayout>
         {

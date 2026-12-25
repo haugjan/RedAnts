@@ -45,10 +45,10 @@ public class DeckPlanTests
         var board = Planned();
         var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before);
 
-        Assert.Equal(DeckPlanTopUp.Buttons.Warmup, layout.PlacementAt(1)!.Button);
-        Assert.Equal(DeckPlanTopUp.Buttons.Gastro, layout.PlacementAt(2)!.Button);
-        Assert.Equal(DeckPlanTopUp.Buttons.Raffle, layout.PlacementAt(3)!.Button);
-        Assert.Equal(DeckPlanTopUp.Buttons.Sponsors, layout.PlacementAt(4)!.Button);
+        Assert.Equal(DeckPlanButtons.Warmup.Id, layout.PlacementAt(1)!.Button);
+        Assert.Equal(DeckPlanButtons.Gastro.Id, layout.PlacementAt(2)!.Button);
+        Assert.Equal(DeckPlanButtons.Raffle.Id, layout.PlacementAt(3)!.Button);
+        Assert.Equal(DeckPlanButtons.Sponsors.Id, layout.PlacementAt(4)!.Button);
         Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(5)!.Button)!.Action.Special);
         Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(6)!.Button)!.Action.Special);
     }
@@ -60,7 +60,7 @@ public class DeckPlanTests
 
         Assert.Equal(DeckPlanLayout.SecondRow, run.Start);
         Assert.Equal(8, run.Buttons.Count);
-        Assert.Equal(DeckPlanTopUp.Buttons.Mobiliar, run.Buttons[0]);
+        Assert.Equal(DeckPlanButtons.Mobiliar.Id, run.Buttons[0]);
         Assert.Equal(TabBoardPhases.StartingSix(false), run.Buttons[5]);
         Assert.Equal(TabBoardPhases.StartingSix(true), run.Buttons[6]);
         Assert.Equal("bully", run.Buttons[7]);
@@ -111,8 +111,8 @@ public class DeckPlanTests
         Assert.Equal(SpecialKey.BigSaveHome, board.Button(layout.PlacementAt(20)!.Button)!.Action.Special);
         Assert.Equal(TabBoardPhases.Timeout(false), layout.PlacementAt(21)!.Button);
         Assert.Equal(TabBoardPhases.EmptyNet(false), layout.PlacementAt(22)!.Button);
-        Assert.Equal(DeckPlanTopUp.Buttons.Adverts, layout.PlacementAt(23)!.Button);
-        Assert.Equal(KeyActions.LedAdverts, StepsOf(board, DeckPlanTopUp.Buttons.Adverts).Single().Action);
+        Assert.Equal(DeckPlanButtons.Adverts.Id, layout.PlacementAt(23)!.Button);
+        Assert.Equal(KeyActions.LedAdverts, StepsOf(board, DeckPlanButtons.Adverts.Id).Single().Action);
     }
 
     [Fact]
@@ -149,8 +149,8 @@ public class DeckPlanTests
             (KeyActions.WaitForContent, null),
             (KeyActions.MusicPlay, "m-break"),
             (KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,elpag"),
-        ], StepsOf(board, DeckPlanTopUp.Buttons.BreakWithRaffle));
-        Assert.DoesNotContain(board.Button(DeckPlanTopUp.Buttons.BreakWithRaffle)!.Action.Sequence, step => step.Action == KeyActions.Wait);
+        ], StepsOf(board, DeckPlanButtons.BreakWithRaffle.Id));
+        Assert.DoesNotContain(board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Action.Sequence, step => step.Action == KeyActions.Wait);
     }
 
     [Fact]
@@ -158,14 +158,14 @@ public class DeckPlanTests
     {
         var board = Planned();
 
-        Assert.Equal([TabBoardStart.Lupl], board.Button(DeckPlanTopUp.Buttons.BreakWithRaffle)!.Leagues);
-        Assert.True(board.Button(DeckPlanTopUp.Buttons.BreakWithout)!.OfferedIn(TabBoardStart.U17));
+        Assert.Equal([TabBoardStart.Lupl], board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Leagues);
+        Assert.True(board.Button(DeckPlanButtons.BreakWithout.Id)!.OfferedIn(TabBoardStart.U17));
     }
 
     [Fact]
     public void The_break_without_the_raffle_leaves_the_film_out()
     {
-        var steps = StepsOf(Planned(), DeckPlanTopUp.Buttons.BreakWithout);
+        var steps = StepsOf(Planned(), DeckPlanButtons.BreakWithout.Id);
 
         Assert.DoesNotContain((KeyActions.LedMedium, "medium:gewinnspiel"), steps);
         Assert.Equal(KeyActions.LedLoop, steps[^1].Action);
@@ -174,7 +174,7 @@ public class DeckPlanTests
     [Fact]
     public void The_entrance_music_carries_make_some_noise_in_every_league()
     {
-        var button = Planned().Button(DeckPlanTopUp.Buttons.Entrance)!;
+        var button = Planned().Button(DeckPlanButtons.Entrance.Id)!;
 
         Assert.Equal(KeyActions.LedMedium, button.Action.Sequence[0].Action);
         Assert.Equal("vorlage:noise", button.Action.Sequence[0].Target);
@@ -190,7 +190,7 @@ public class DeckPlanTests
     {
         var board = Planned();
 
-        foreach (var id in new[] { DeckPlanTopUp.Buttons.Gastro, DeckPlanTopUp.Buttons.Raffle, DeckPlanTopUp.Buttons.LidlEnd })
+        foreach (var id in new[] { DeckPlanButtons.Gastro.Id, DeckPlanButtons.Raffle.Id, DeckPlanButtons.LidlEnd.Id })
             Assert.Equal(KeyActions.LedStop, StepsOf(board, id)[^1].Action);
     }
 

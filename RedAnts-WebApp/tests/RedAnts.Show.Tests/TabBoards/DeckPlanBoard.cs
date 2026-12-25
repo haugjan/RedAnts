@@ -54,10 +54,10 @@ public static class DeckPlanBoard
         Song(TabBoardPhases.Warmup, "Aufwärmmusik", "m-warm");
         Song(TabBoardPhases.Gastro, "Gastro Werbung", "m-gastro");
         Run(TabBoardPhases.Raffle, "Gewinnspiel Werbung");
-        Song(DeckPlanTopUp.Buttons.Mobiliar, "Mobiliar Unihockey", "m-mobiliar", luplOnly: true);
+        Song(DeckPlanButtons.Mobiliar.Id, "Mobiliar Unihockey", "m-mobiliar", luplOnly: true);
         Song("wartesong-bis-teams-bereit", "Wartesong bis Teams bereit", "m-wait", perLeague: true);
         Song(TabBoardPhases.LidlWelcome, "LIDL Welcome", "m-lidl-welcome", luplOnly: true);
-        Song(DeckPlanTopUp.Buttons.Entrance, "Einlaufmusik", "m-entry", perLeague: true);
+        Song(DeckPlanButtons.Entrance.Id, "Einlaufmusik", "m-entry", perLeague: true);
         Song("torbeschwoerung", "Torbeschwörung", "m-torbeschwoerung", perLeague: true);
         Song("bully", "Bully", "m-bully", perLeague: true);
         Fixed(TabBoardPhases.StartingSix(false), "Starting Six Gegner", SpecialKey.Starting6Away, "m-six-away");
@@ -91,7 +91,7 @@ public static class DeckPlanBoard
         Fixed(TabBoardPhases.BestAway, "Best Player Gegner", SpecialKey.BestPlayerAway);
         Song(TabBoardPhases.LidlEnd, "LIDL Ende", "m-lidl-end", luplOnly: true);
         Song(TabBoardPhases.AfterMusic, "Musik nach dem Spiel", "m-win");
-        Song(DeckPlanTopUp.Buttons.Loss, "Nach dem Spiel (Niederlage Red Ants)", "m-loss");
+        Song(DeckPlanButtons.Loss.Id, "Nach dem Spiel (Niederlage Red Ants)", "m-loss");
 
         var xl = new BoardDeck(TabBoardStart.XlDeck, "Streamdeck XL (Tabs)", 8, 4, PanicKey: 25, BackKey: 17);
         var mk2 = new BoardDeck(TabBoardStart.Mk2Deck, "Streamdeck Mk2", 5, 3, PanicKey: 11, BackKey: 1);
