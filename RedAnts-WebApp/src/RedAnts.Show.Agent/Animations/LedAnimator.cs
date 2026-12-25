@@ -10,7 +10,6 @@ public sealed class LedAnimator(
     ClipCatalog catalog,
     ClipLibrary library,
     ClipBuilder builder,
-    LedMediaFiles media,
     MediaClips pages,
     LedBand band,
     MediaPairs pairs,

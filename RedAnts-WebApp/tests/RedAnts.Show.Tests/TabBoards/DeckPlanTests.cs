@@ -61,7 +61,26 @@ public class DeckPlanTests
         Assert.Equal(DeckPlanLayout.SecondRow, run.Start);
         Assert.Equal(8, run.Buttons.Count);
         Assert.Equal(DeckPlanTopUp.Buttons.Mobiliar, run.Buttons[0]);
+        Assert.Equal(TabBoardPhases.StartingSix(false), run.Buttons[5]);
+        Assert.Equal(TabBoardPhases.StartingSix(true), run.Buttons[6]);
         Assert.Equal("bully", run.Buttons[7]);
+    }
+
+    // Zwei Tasten können dieselbe feste Funktion haben; in die Reihe «Einlaufen» gehört die mit
+    // der Musik der Liga, nicht die aus den alten Deckseiten.
+    [Fact]
+    public void The_entrance_takes_the_starting_six_that_carries_its_music()
+    {
+        var stored = DeckPlanBoard.Stored();
+        var board = DeckPlanTopUp.Fill(stored with
+        {
+            Buttons = [.. stored.Buttons, new BoardButton("starting-6-gast", "Starting 6 Gast", "#000",
+                new ButtonAction(KeyKinds.Special, Special: SpecialKey.Starting6Away))],
+        }, Full(), Music)!;
+
+        var run = Assert.Single(board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before).Sequences);
+
+        Assert.Equal(TabBoardPhases.StartingSix(false), run.Buttons[5]);
     }
 
     [Fact]

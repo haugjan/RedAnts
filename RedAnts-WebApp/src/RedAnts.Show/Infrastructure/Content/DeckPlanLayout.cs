@@ -14,6 +14,9 @@ public static class DeckPlanLayout
         var deck = board.Deck(TabBoardStart.XlDeck);
         if (deck is null) return board.Layouts;
 
+        // Es kann zwei Tasten mit derselben festen Funktion geben, etwa «Starting 6» aus den
+        // alten Deckseiten und die Taste der Reihe «Einlaufen» mit ihrer Musik. Wo die Kennung
+        // bekannt ist, gilt sie, und die Funktion ist nur der Rückfall.
         string? Named(string id) => board.Button(id)?.Id;
         string? Of(string special) =>
             board.Buttons.FirstOrDefault(b => b.Action.Kind == KeyKinds.Special && b.Action.Special == special)?.Id;
@@ -31,8 +34,8 @@ public static class DeckPlanLayout
             Named(DeckPlanTopUp.Buttons.LidlWelcome),
             Named(DeckPlanTopUp.Buttons.Entrance),
             Named("torbeschwoerung"),
-            Of(SpecialKey.Starting6Away),
-            Of(SpecialKey.Starting6Home),
+            Named(TabBoardPhases.StartingSix(false)) ?? Of(SpecialKey.Starting6Away),
+            Named(TabBoardPhases.StartingSix(true)) ?? Of(SpecialKey.Starting6Home),
             Named("bully"),
         }.OfType<string>().ToList();
 
