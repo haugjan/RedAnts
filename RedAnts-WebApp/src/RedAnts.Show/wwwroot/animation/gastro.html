@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Gastrowerbung».
+     Die Menütafel des Win4. Sie steht still, solange die Musik läuft, und wird gelesen,
+     nicht angeschaut: darum kein Schnitt, kein Blitz, keine Bewegung ausser dem leisen
+     Lauf auf der Bande.
+
+     DIE PREISE STEHEN HIER UNTEN IM KOPF DER DATEI und nirgends sonst. Wer etwas ändert,
+     ändert sie in ESSEN und TRINKEN; Zeilen dazunehmen oder wegnehmen geht auch, die
+     Tafel rechnet ihre Höhe selbst aus. -->
+<title>Gastrowerbung · ohne Spielerin</title>
+<meta name="description" content="Die Menütafel des Win4: Essen und Trinken mit Preisen, ruhig stehend, solange die Musik läuft.">
+<meta name="side" content="home">
+<meta name="height" content="768">
+<meta name="player" content="nein">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="clip.css">
+</head>
+<body>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
+<script src="bilder.js"></script>
+<script>
+const ESSEN = [
+  ['Pommes (vegan)', '6.00'],
+  ['Schnitzelbrot (vom Schwein)', '9.50'],
+  ['Sandwiches', '6.00'],
+  ['Butterbrezel / Gipfel', '2.50'],
+  ['Kuchen', '2.50'],
+  ['Wintidry', '9.90'],
+  ['Chips', '3.00'],
+  ['Schoko-Snack', '2.50'],
+  ['Gummisüsswaren', '1.00'],
+  ['Lollipop', '0.80'],
+];
+
+const TRINKEN = [
+  ['Mate', '3.50'],
+  ['Focus Water', '5.00'],
+  ['Schorle', '5.00'],
+  ['Rivella', '5.00'],
+  ['Eistee', '5.00'],
+  ['Cola, Cola-Zero', '5.00'],
+  ['Mineral (mit/ohne)', '4.00'],
+  ['Bier (mit/ohne)', '6.50'],
+  ['Kaffee', '4.00'],
+  ['Tee', '3.00'],
+];
+
+const FUSSNOTE = 'Mindestalter für Abgabe von Alkohol beträgt 18 Jahre. Alle Preise in CHF, inkl. MWST. '
+  + 'Angebot solange Vorrat. Herkunft Fleisch: Schweiz.';
+
+hallenClip({
+  wort: 'ESSEN & TRINKEN',
+  dauer: 20000,
+  mitScoreboard: false,
+  mitBande: true,
+  wand: (ctx, ms, job, W, H) => gastroBild(ctx, ms, job, W, H, { essen: ESSEN, trinken: TRINKEN, fuss: FUSSNOTE }),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'ESSEN & TRINKEN', ruhig: true }, lage),
+});
+</script>
+</body>
+</html>

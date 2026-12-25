@@ -557,3 +557,106 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
     }
   }
 }
+
+/* --------------------------------------------------------------------------
+   Gastrowerbung. Die Menuetafel des Win4, nachgebaut nach der Vorlage des
+   Vereins: oben das rote Band mit ESSEN, dem Zeichen und TRINKEN, darunter
+   zwei Spalten mit Zeilen und Preisen, unten der Hinweis.
+
+   Sie steht still. Wer eine Tafel liest, will sie lesen und nicht verfolgen,
+   und sie laeuft waehrend der Musik, also neben dem Geschehen und nicht darin.
+   Der helle Grund ist Absicht und die einzige Stelle, an der die Animationen
+   ihn verwenden: eine Preisliste auf Dunkelrot liest sich schlecht.
+   -------------------------------------------------------------------------- */
+const GASTRO = {
+  grund: '#F1EFEC',
+  bandOben: '#B01F28',
+  bandUnten: '#E8A0A6',
+  titel: F.beige,
+  zeile: '#1A1A1A',
+  linie: '#C7171A',
+  feld: '#FFFFFF',
+};
+
+function gastroBild(ctx, ms, job, W, H, o) {
+  const k = H / 768;
+  flaeche(ctx, GASTRO.grund, W, H);
+
+  const kopfHoch = 150 * k, rand = 56 * k;
+  const band = ctx.createLinearGradient(rand, 0, W - rand, 0);
+  band.addColorStop(0, GASTRO.bandOben);
+  band.addColorStop(1, GASTRO.bandUnten);
+  ctx.fillStyle = band;
+  ctx.fillRect(rand, 18 * k, W - rand * 2, kopfHoch);
+
+  const mitte = W / 2;
+  if (job.logo) einpassen(ctx, job.logo, mitte - 60 * k, 24 * k, 120 * k, kopfHoch - 12 * k, false);
+  kopfWort(ctx, 'ESSEN', mitte - 120 * k, 18 * k + kopfHoch / 2, 72 * k, 'right');
+  kopfWort(ctx, 'TRINKEN', mitte + 120 * k, 18 * k + kopfHoch / 2, 72 * k, 'left');
+
+  const spalte = (W - rand * 2 - 52 * k) / 2;
+  gastroSpalte(ctx, o.essen, rand, 200 * k, spalte, H, k);
+  gastroSpalte(ctx, o.trinken, rand + spalte + 52 * k, 200 * k, spalte, H, k);
+
+  ctx.fillStyle = GASTRO.zeile;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = '600 ' + Math.round(17 * k) + 'px Poppins, sans-serif';
+  umbruch(ctx, o.fuss, rand, H - 64 * k, W - rand * 2, 24 * k);
+}
+
+function kopfWort(ctx, text, x, y, groesse, wohin) {
+  ctx.save();
+  ctx.font = '900 ' + Math.round(groesse) + 'px Poppins, sans-serif';
+  ctx.textAlign = wohin;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillText(text, x + groesse * 0.05, y + groesse * 0.06);
+  ctx.fillStyle = GASTRO.titel;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// Eine Spalte Zeilen: Name links, Preis rechts in einem eigenen Feld, wie auf der Vorlage.
+function gastroSpalte(ctx, zeilen, x, oben, breit, H, k) {
+  if (!zeilen || !zeilen.length) return;
+  const platz = H - oben - 86 * k;
+  const hoch = Math.min(52 * k, platz / zeilen.length);
+  const preis = 92 * k;
+  zeilen.forEach((paar, i) => {
+    const y = oben + i * hoch;
+    ctx.strokeStyle = GASTRO.linie;
+    ctx.lineWidth = Math.max(1, 1.5 * k);
+    ctx.fillStyle = GASTRO.feld;
+    ctx.fillRect(x, y, breit, hoch);
+    ctx.strokeRect(x, y, breit, hoch);
+    ctx.beginPath();
+    ctx.moveTo(x + breit - preis, y);
+    ctx.lineTo(x + breit - preis, y + hoch);
+    ctx.stroke();
+
+    ctx.fillStyle = GASTRO.zeile;
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 ' + Math.round(hoch * 0.42) + 'px Poppins, sans-serif';
+    ctx.textAlign = 'left';
+    passend(ctx, paar[0], hoch * 0.42, 700, breit - preis - 28 * k);
+    ctx.fillText(paar[0], x + 16 * k, y + hoch / 2);
+    ctx.textAlign = 'right';
+    ctx.font = '700 ' + Math.round(hoch * 0.42) + 'px Poppins, sans-serif';
+    ctx.fillText(paar[1], x + breit - 16 * k, y + hoch / 2);
+  });
+}
+
+// Fliesstext ueber mehrere Zeilen, weil der Hinweis laenger ist als eine Zeile.
+function umbruch(ctx, text, x, y, breit, hoch) {
+  let zeile = '';
+  for (const wort of String(text).split(' ')) {
+    const naechste = zeile ? zeile + ' ' + wort : wort;
+    if (ctx.measureText(naechste).width > breit && zeile) {
+      ctx.fillText(zeile, x, y);
+      y += hoch;
+      zeile = wort;
+    } else zeile = naechste;
+  }
+  if (zeile) ctx.fillText(zeile, x, y);
+}
