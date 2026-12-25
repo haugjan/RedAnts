@@ -36,6 +36,7 @@ public sealed class ShowExampleSeeder(
             await TopUpTitleSponsorsAsync();
             await TopUpTitleTopScorerAsync();
             await TopUpTitleKindsAsync();
+            await TopUpLedKindsAsync();
             await TopUpClockPortAsync();
             await TopUpOverlayAsync();
             await SeedFirstHallAsync(library);
@@ -174,6 +175,21 @@ public sealed class ShowExampleSeeder(
                 string.Join(", ", TitleKindTopUp.Missing(show).Select(t => t.Kind)));
         }
         await documents.WriteAsync(TitleKindTopUp.SettingKey, TitleKindTopUp.Version);
+    }
+
+    private async Task TopUpLedKindsAsync()
+    {
+        if (await documents.ReadAsync(LedKindTopUp.SettingKey) == LedKindTopUp.Version) return;
+
+        var show = await setup.GetAsync();
+        if (LedKindTopUp.Fill(show) is { } filled)
+        {
+            await setup.SaveAsync(filled);
+            await push.AllAsync();
+            log.LogInformation("Neue LED-Vorlagen ergänzt: {Events}",
+                string.Join(", ", LedKindTopUp.Missing(show).Select(t => t.Event)));
+        }
+        await documents.WriteAsync(LedKindTopUp.SettingKey, LedKindTopUp.Version);
     }
 
     private async Task CarryTitlesOverAsync()
