@@ -13,6 +13,7 @@ public sealed class LedAnimator(
     LedMediaFiles media,
     MediaClips pages,
     LedBand band,
+    MediaPairs pairs,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -179,19 +180,34 @@ public sealed class LedAnimator(
     public async Task ShowMediumAsync(LedMediumPayload medium, Func<string, Task> showScreen, CancellationToken stop)
     {
         var output = Ready();
-        var file = medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop);
         CancelReturn();
-        await BandWithAsync(medium.Id, stop);
-        if (medium.IsClip || medium.IsHtml)
+        if (medium.IsHtml)
         {
-            await PlayAndHoldAsync(output, file, medium.Name, showScreen, stop);
+            await PlayAndHoldAsync(output, await pages.ClipAsync(medium, stop), medium.Name, showScreen, stop, MediumScreen(null));
             return;
         }
-        var devices = payload.Hall.Devices;
-        output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), stop));
-        OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
+        // Screen und Bande sind zwei Dateien, die Halle bekommt ein Bild: hier werden sie
+        // zusammengelegt. Welche Bande zu diesem Medium gehoert, steht im Backoffice.
+        var band = payload.BandFor(medium.Id);
+        var pair = await pairs.OfAsync(medium, band, stop);
+        var screen = MediumScreen(band);
+        if (pair.Clip is { } clip)
+        {
+            await PlayAndHoldAsync(output, clip, medium.Name, showScreen, stop, screen);
+            return;
+        }
+        output.ShowStill(pair.Still!);
+        OnWall = new NdiPicture(LedMediaFiles.PathOf(medium), false, DateTimeOffset.UtcNow.Ticks);
         Content = Task.CompletedTask;
-        if (await SwitchedAsync(showScreen) is { } refused) throw new LedSwitchException(refused);
+        if (await SwitchedAsync(showScreen, screen) is { } refused) throw new LedSwitchException(refused);
+    }
+
+    // Ein Medium sagt nichts ueber das Scoreboard, also bleibt es stehen; die Bande laeuft mit,
+    // sobald eine zum Medium gehoert.
+    string MediumScreen(LedMediumPayload? band)
+    {
+        var wanted = ScreenPlaylists.Name(band is not null, scoreboard: true);
+        return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
     }
 
     // A clip without a player, shown from a step the way a medium is: it plays once, keeps its
