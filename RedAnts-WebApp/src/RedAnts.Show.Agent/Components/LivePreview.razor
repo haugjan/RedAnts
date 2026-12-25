@@ -273,8 +273,10 @@
         _ => title.Info.Length > 0 ? "lines2" : "lines1",
     };
 
+    // Das echte Bild, sobald die Halle auf eine der Grafik-Playlists geschaltet ist. Nur auf
+    // «live» zu prüfen hiesse, die vier neuen Namen als Grundbild auszugeben.
     private NdiPicture? Original =>
-        States.IsOn(ShowStates.Led) && Runner.LedShown.Equals(LedAnimator.LiveScreen, StringComparison.OrdinalIgnoreCase) ? Animator.OnWall : null;
+        States.IsOn(ShowStates.Led) && ScreenPlaylists.Is(Runner.LedShown) ? Animator.OnWall : null;
 
     private string? LedEvent
     {

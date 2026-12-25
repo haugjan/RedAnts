@@ -159,6 +159,22 @@
                             <span class="led-mid">Sponsoren</span>
                             <span class="led-small led-loop">Danke für die Unterstützung</span>
                             break;
+                        case "medium":
+                            <span class="led-mid">@Preview.LedText</span>
+                            <span class="led-small">Screen und Bande</span>
+                            break;
+                        case "animation":
+                            <span class="led-mid">@Preview.LedText</span>
+                            <span class="led-small">Animation</span>
+                            break;
+                        case "sequence":
+                            <span class="led-mid">Abfolge</span>
+                            <span class="led-small led-loop">@Preview.LedText</span>
+                            break;
+                        case "adverts":
+                            <span class="led-mid">Werbeschlaufe</span>
+                            <span class="led-small led-loop">Spielerinnen und ihre Sponsoren</span>
+                            break;
                         case "other":
                             <span class="led-mid">@Preview.Led</span>
                             <span class="led-small">LED-Vorlage</span>
@@ -221,6 +237,10 @@
     private string LedLook => Preview.Led switch
     {
         null or "" or "logo" => "screen",
+        BoardPreview.Medium => "medium",
+        BoardPreview.Animation => "animation",
+        BoardPreview.Sequence => "sequence",
+        BoardPreview.Adverts => "adverts",
         "tor-heim" or "tor" => "goal",
         "tor-gast" => "guest-goal",
         "spielerin" or "einlauf" => "player",

@@ -2,6 +2,7 @@
 @using RedAnts.Show.Features.Agents
 @using RedAnts.Show.Features.Games
 @using RedAnts.Show.Features.Halls
+@using RedAnts.Show.Features.LedMedia
 @using RedAnts.Show.Features.Music
 @using RedAnts.Show.Features.TabBoards
 @implements IDisposable
@@ -10,6 +11,7 @@
 @inject GetGames.Handler GamesQuery
 @inject GetGame.Handler GameQuery
 @inject GetHalls.Handler HallsQuery
+@inject GetLedMedia.Handler MediaQuery
 @inject SwitchHallBoard.Handler HallBoard
 @inject IJSRuntime JS
 
@@ -191,7 +193,7 @@ else
                         : key is null || switchedOff ? WebKey.Nothing : WebKey.Of(key.Action);
                     var music = web.MusicId is { } musicId ? _music.FirstOrDefault(m => m.Id == musicId) : null;
                     var works = panic || (key is not null && !switchedOff);
-                    <button class="key @(works ? "" : "flat") @(music is not null && music.Id == _playing ? "playing" : "")"
+                    <button class="key @(works ? "" : "flat") @((music is not null && music.Id == _playing) || Running(key) ? "playing" : "")"
                             style="background:@(key?.Button.Color ?? (reserved ? "#3a3f47" : "#111"));color:#fff"
                             disabled="@(!works)"
                             title="@(panic ? "Alles sofort aus" : switchedOff ? "Für dieses Spiel ausgeschaltet" : key is not null && !web.Works ? "Livestream und LED nur als Vorschau" : "")"
@@ -303,7 +305,7 @@ else
         var game = await GameQuery.HandleAsync(new GetGame.Query(active));
         _game = game;
         _roster = game is null ? [] : PreviewTeams.Team(game, "home").Players.Concat(PreviewTeams.Team(game, "away").Players).ToList();
-        _preview = _preview with { Names = game is null ? null : PreviewTeams.From(game) };
+        _preview = _preview with { Names = game is null ? null : PreviewTeams.From(game), Media = _media };
     }
 
     private void ChooseLeague(string id)
@@ -340,7 +342,8 @@ else
         _pick = null;
         if (Hall is { } hall) _functions = _functions.Within(BoardFunctions.Available(hall.Offers)) with { Players = PlayersShown };
         _tab = BoardTabs.Before;
-        _preview = BoardPreview.Start with { Names = game is null ? null : PreviewTeams.From(game) };
+        _media = (await MediaQuery.HandleAsync(new GetLedMedia.Query())).Library.Items;
+        _preview = BoardPreview.Start with { Names = game is null ? null : PreviewTeams.From(game), Media = _media };
         _started = true;
         await FollowAsync();
     }
@@ -357,6 +360,7 @@ else
         _followed = HallId is { } hall && await HallBoard.HandleAsync(new SwitchHallBoard.Command(hall, _league, _tab, _icons));
     private string? _playing;
     private BoardPreview _preview = BoardPreview.Start;
+    private IReadOnlyList<LedMedium> _media = [];
     private IReadOnlyList<GameRow> _games = [];
     private string _gameId = "";
     private Game? _game;
@@ -479,7 +483,7 @@ else
 
     private async Task PressAsync(ResolvedKey? key, WebKey web, MusicItem? music)
     {
-        if (key is not null) PreviewPress(key.Action);
+        if (key is not null) PreviewPress(key);
         if (music is not null)
         {
             if (_playing == music.Id)
@@ -501,24 +505,42 @@ else
         await JS.InvokeVoidAsync("hallBoard.control", what);
     }
 
-    private void PreviewPress(ButtonAction action)
+    private void PreviewPress(ResolvedKey key)
     {
-        var (preview, pick) = _preview.Press(action, _functions);
+        var (preview, pick) = _preview.Press(key.Action, _functions);
         _preview = preview;
         _done.Clear();
         _entry = "";
         _pick = pick;
-        _ = LaterAsync(action, ++_press);
+        _ = LaterAsync(key, ++_press);
     }
 
-    private async Task LaterAsync(ButtonAction action, int press)
+    // Ein Ablauf, der wartet, bleibt als laufend markiert, bis seine letzte Stufe durch ist:
+    // sonst sähe man auf dem Bord nicht, dass die Pause noch läuft.
+    private readonly HashSet<string> _running = [];
+
+    private bool Running(ResolvedKey? key) =>
+        key is not null && _running.Contains(key.Button.Id);
+
+    private async Task LaterAsync(ResolvedKey key, int press)
     {
-        foreach (var (ms, steps) in BoardPreview.Phases(action).Skip(1))
+        var phases = BoardPreview.Phases(key.Action).Skip(1).ToList();
+        if (phases.Count == 0) return;
+        _running.Add(key.Button.Id);
+        try
         {
-            await Task.Delay(ms);
-            if (press != _press) return;
-            _preview = _preview.Run(steps, _functions);
-            await InvokeAsync(StateHasChanged);
+            foreach (var (ms, steps) in phases)
+            {
+                await Task.Delay(ms);
+                if (press != _press) return;
+                _preview = _preview.Run(steps, _functions);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        finally
+        {
+            _running.Remove(key.Button.Id);
+            if (press == _press) await InvokeAsync(StateHasChanged);
         }
     }
 

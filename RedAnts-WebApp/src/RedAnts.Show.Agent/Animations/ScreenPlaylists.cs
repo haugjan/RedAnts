@@ -23,6 +23,16 @@ public static class ScreenPlaylists
     public static string Name(bool band, bool scoreboard) =>
         Live + (band ? "-bande" : "") + (scoreboard ? "-scoreboard" : "-voll");
 
+    // Alle Namen, unter denen die Halle das Bild des Agenten zeigen kann. Eine Halle, die nur
+    // die vier neuen Playlists kennt, darf nicht daran scheitern, dass «live» fehlt.
+    public static IReadOnlyList<string> All { get; } =
+    [
+        Name(false, true), Name(false, false), Name(true, true), Name(true, false), Live,
+    ];
+
+    public static bool Is(string? name) =>
+        name is { Length: > 0 } && All.Contains(name, StringComparer.OrdinalIgnoreCase);
+
     // Das kombinierte Bild der Halle: so breit wie die Bande, so hoch wie Screen und Bande
     // zusammen. Die Halle kann keine zwei NDI-Quellen nebeneinander zeigen, also ist es eine.
     public static (int Width, int Height) Canvas(Cloud.HallDevices hall) =>

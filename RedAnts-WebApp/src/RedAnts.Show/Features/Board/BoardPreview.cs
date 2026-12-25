@@ -81,8 +81,15 @@ public sealed record BoardPreview(
     int Away = 0,
     PreviewTeams? Names = null,
     PreviewMemory? HomeMemory = null,
-    PreviewMemory? AwayMemory = null)
+    PreviewMemory? AwayMemory = null,
+    IReadOnlyList<LedMedium>? Media = null)
 {
+    // Die Namen der LED-Medien, damit in der Vorschau «Ochsner Sport» steht und nicht «ochsner».
+    public const string Medium = "medium";
+    public const string Animation = "animation";
+    public const string Sequence = "abfolge";
+    public const string Adverts = "werbung";
+
     public const string OwnGoal = "Eigentor";
 
     public static readonly BoardPreview Start = new();
@@ -219,6 +226,17 @@ public sealed record BoardPreview(
                 return name is "" or "stopp" ? this with { Led = null, LedText = "" } : WithLed(name, "");
             case KeyActions.LedStop when functions.Led:
                 return this with { Led = null, LedText = "" };
+            case KeyActions.LedMedium when functions.Led:
+                var target = step.Target ?? "";
+                return target.StartsWith(KeyActions.ClipPrefix, StringComparison.OrdinalIgnoreCase)
+                    ? WithLed(Animation, target[KeyActions.ClipPrefix.Length..])
+                    : WithLed(Medium, NameOfMedium(Id(target)));
+            case KeyActions.LedBand when functions.Led:
+                return this;
+            case KeyActions.LedLoop when functions.Led:
+                return WithLed(Sequence, string.Join(" · ", KeyActions.LoopIds(step.Target).Select(NameOfMedium)));
+            case KeyActions.LedAdverts when functions.Led:
+                return WithLed(Adverts, "");
             default:
                 return this;
         }
@@ -235,6 +253,14 @@ public sealed record BoardPreview(
     };
 
     BoardPreview WithLed(string name, string text) => this with { Led = name, LedText = text };
+
+    static string Id(string target) =>
+        target.StartsWith(KeyActions.MediumPrefix, StringComparison.OrdinalIgnoreCase)
+            ? target[KeyActions.MediumPrefix.Length..]
+            : target;
+
+    string NameOfMedium(string id) =>
+        (Media ?? []).FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.Name ?? id;
 
     public PreviewTitle TitleOf(string kind, string side, string text = "")
     {

@@ -28,16 +28,23 @@ public sealed class LedAnimator(
 
     public bool Enabled => payload.Hall.PlayerAnimations || config.Rehearsal;
 
-    bool CanSwitch => config.Rehearsal || payload.Hall.LedCommand(LiveScreen) is { Length: > 0 };
+    // Eine Halle zeigt das Bild des Agenten, sobald sie irgendeine seiner Playlists kennt. Nur
+    // «live» zu verlangen hiesse, eine Halle auszusperren, die bloss die vier neuen Namen fuehrt.
+    bool CanSwitch => config.Rehearsal || Switch is { Length: > 0 };
+
+    string Switch => ScreenPlaylists.All.FirstOrDefault(name => payload.Hall.LedCommand(name) is { Length: > 0 }) ?? "";
 
     // Welche Playlist die Halle oeffnet, sagt der Clip: ob die Bande darin steckt und ob das
-    // Scoreboard eingeblendet bleibt. Fehlt die Vorlage in dieser Halle, bleibt es bei «live».
+    // Scoreboard eingeblendet bleibt. Fehlt die Vorlage in dieser Halle, nimmt sie die erste,
+    // die sie kennt.
     string ScreenFor(ClipJob job)
     {
         var (band, scoreboard) = library.ShapeOf(job);
-        var wanted = ScreenPlaylists.Name(band, scoreboard);
-        return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
+        return Offered(ScreenPlaylists.Name(band, scoreboard));
     }
+
+    string Offered(string wanted) =>
+        payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : Switch is { Length: > 0 } other ? other : LiveScreen;
 
     public string Source => $"{NdiNames.Machine(payload.Hall.Devices, config)} ({NdiNames.Wall(payload.Hall.Devices, config)})";
 
@@ -101,7 +108,7 @@ public sealed class LedAnimator(
         if (job is null) return false;
         if (!CanSwitch)
         {
-            log.LogWarning("Keine LED-Vorlage {Screen} für die NDI-Animation", LiveScreen);
+            log.LogWarning("Keine LED-Vorlage für die NDI-Animation; erwartet wird eine von {Screens}", string.Join(", ", ScreenPlaylists.All));
             return false;
         }
         await BandWithAsync(job.Clip, stop);
@@ -197,18 +204,14 @@ public sealed class LedAnimator(
             return;
         }
         output.ShowStill(pair.Still!);
-        OnWall = new NdiPicture(LedMediaFiles.PathOf(medium), false, DateTimeOffset.UtcNow.Ticks);
+        OnWall = new NdiPicture(pair.Picture ?? LedMediaFiles.PathOf(medium), false, DateTimeOffset.UtcNow.Ticks);
         Content = Task.CompletedTask;
         if (await SwitchedAsync(showScreen, screen) is { } refused) throw new LedSwitchException(refused);
     }
 
     // Ein Medium sagt nichts ueber das Scoreboard, also bleibt es stehen; die Bande laeuft mit,
     // sobald eine zum Medium gehoert.
-    string MediumScreen(LedMediumPayload? band)
-    {
-        var wanted = ScreenPlaylists.Name(band is not null, scoreboard: true);
-        return payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : LiveScreen;
-    }
+    string MediumScreen(LedMediumPayload? band) => Offered(ScreenPlaylists.Name(band is not null, scoreboard: true));
 
     // A clip without a player, shown from a step the way a medium is: it plays once, keeps its
     // last frame and waits for the next LED action instead of returning to the game screen.
@@ -251,7 +254,7 @@ public sealed class LedAnimator(
         if (!Enabled || _output is not { } output)
             throw new InvalidOperationException("die NDI-Ausgabe des Agenten läuft nicht");
         if (!CanSwitch)
-            throw new InvalidOperationException($"es fehlt die LED-Vorlage «{LiveScreen}» für die NDI-Ausgabe");
+            throw new InvalidOperationException($"es fehlt eine LED-Vorlage für die NDI-Ausgabe ({string.Join(", ", ScreenPlaylists.All)})");
         return output;
     }
 
@@ -294,11 +297,26 @@ public sealed class LedAnimator(
     {
         var output = Ready();
         if (wanted.Count == 0) throw new InvalidOperationException("die Abfolge enthält kein Medium");
-        var items = new List<(LedMediumPayload Medium, string File)>();
+
+        // Jedes Stueck der Abfolge ist das ganze Hallenbild: Screen und zugehoerige Bande in
+        // einem. Welche Bande dazugehoert, steht im Backoffice, und ob zwei Bilder ein Standbild
+        // oder ein Clip ergeben, entscheidet das Material.
+        var items = new List<(string Name, string? Clip, NdiFrame? Still, string? Picture)>();
+        var withBand = false;
         foreach (var medium in wanted)
-            items.Add((medium, medium.IsHtml ? await pages.ClipAsync(medium, stop) : await media.LocalAsync(medium, stop)));
+        {
+            if (medium.IsHtml)
+            {
+                items.Add((medium.Name, await pages.ClipAsync(medium, stop), null, null));
+                continue;
+            }
+            var band = payload.BandFor(medium.Id);
+            withBand |= band is not null;
+            var pair = await pairs.OfAsync(medium, band, stop);
+            items.Add((medium.Name, pair.Clip, pair.Still, pair.Picture));
+        }
         CancelReturn();
-        var fault = await SwitchedAsync(showScreen);
+        var fault = await SwitchedAsync(showScreen, Offered(ScreenPlaylists.Name(withBand, scoreboard: true)));
         var running = new CancellationTokenSource();
         lock (_gate) _running = running;
         _ = Task.Run(() => LoopAsync(output, items, holdMs, running));
@@ -344,25 +362,25 @@ public sealed class LedAnimator(
         }
     }
 
-    async Task LoopAsync(NdiOutput output, List<(LedMediumPayload Medium, string File)> items, int holdMs, CancellationTokenSource running)
+    async Task LoopAsync(NdiOutput output, List<(string Name, string? Clip, NdiFrame? Still, string? Picture)> items, int holdMs, CancellationTokenSource running)
     {
         var hold = TimeSpan.FromMilliseconds(Math.Clamp(holdMs, 1000, 600000));
         try
         {
             while (!running.IsCancellationRequested)
-                foreach (var (medium, file) in items)
+                foreach (var (name, clip, still, picture) in items)
                 {
                     if (running.IsCancellationRequested) break;
-                    if (medium.IsClip || medium.IsHtml)
+                    if (clip is { Length: > 0 } file)
                     {
                         await output.PrepareAsync(file, running.Token);
                         OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
                         await output.PlayAsync(file, running.Token);
                         continue;
                     }
-                    var devices = payload.Hall.Devices;
-                    output.ShowStill(await Task.Run(() => Stills.Of(file, devices.LedWidth, devices.LedHeight), running.Token));
-                    OnWall = new NdiPicture(file, false, DateTimeOffset.UtcNow.Ticks);
+                    if (still is not { } frame) continue;
+                    output.ShowStill(frame);
+                    OnWall = new NdiPicture(picture ?? name, false, DateTimeOffset.UtcNow.Ticks);
                     await Task.Delay(hold, running.Token);
                 }
         }

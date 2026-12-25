@@ -27,9 +27,13 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
 
     public const double PictureSeconds = 20;
 
-    public sealed record Combined(string? Clip, NdiFrame? Still)
+    // Picture ist dieselbe Ansicht als Datei: die Vorschau im Bord zeigt, was wirklich auf der
+    // Flaeche steht, und nicht nur den Screen-Teil davon.
+    public sealed record Combined(string? Clip, NdiFrame? Still, string? Picture = null)
     {
         public bool IsClip => Clip is { Length: > 0 };
+
+        public string? File => Clip ?? Picture;
     }
 
     public async Task<Combined> OfAsync(LedMediumPayload wall, LedMediumPayload? band, CancellationToken stop)
@@ -40,14 +44,36 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
         var bandFile = band is { IsPicture: true } ? await media.LocalAsync(band, stop) : null;
         var bandClip = band is { IsClip: true } ? await media.LocalAsync(band, stop) : null;
 
-        if (wallClip is null && bandClip is null)
-            return new Combined(null, await Task.Run(() => Still(wallFile, bandFile, shape), stop));
-
         Directory.CreateDirectory(Folder);
-        var target = Path.Combine(Folder, Key(wall, band, shape) + ".mp4");
+        var key = Path.Combine(Folder, Key(wall, band, shape));
+        if (wallClip is null && bandClip is null)
+            return await Task.Run(() => Frozen(key + ".png", wallFile, bandFile, shape), stop);
+
+        var target = key + ".mp4";
         if (!File.Exists(target))
             await Task.Run(() => Write(target, wallFile, wallClip, bandFile, bandClip, shape, wall.Name, band?.Name), stop);
         return new Combined(target, null);
+    }
+
+    static Combined Frozen(string picture, string? wallFile, string? bandFile, HallShape shape)
+    {
+        var bgra = Ground(wallFile, bandFile, shape);
+        if (!File.Exists(picture)) Save(picture, bgra, shape);
+        return new Combined(null, Stills.FromBgra(bgra, shape.Width, shape.Height), picture);
+    }
+
+    static void Save(string picture, byte[] bgra, HallShape shape)
+    {
+        try
+        {
+            using var canvas = NewCanvas(shape.Width, shape.Height);
+            Marshal.Copy(bgra, 0, canvas.GetPixels(), bgra.Length);
+            using var image = SKImage.FromBitmap(canvas);
+            using var data = image.Encode(SKEncodedImageFormat.Png, 85);
+            using var stream = File.Create(picture);
+            data.SaveTo(stream);
+        }
+        catch (IOException) { }
     }
 
     // Dieselbe Arbeit mit blossen Pfaden, damit sie sich mit echtem Material pruefen laesst.

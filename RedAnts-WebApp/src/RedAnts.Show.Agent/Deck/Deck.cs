@@ -36,6 +36,10 @@ public sealed class Deck
     readonly Dictionary<string, Player> _scorers = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, (Player Player, string Penalty)> _penalized = new(StringComparer.OrdinalIgnoreCase);
 
+    // Welche Befehlsfolge gerade läuft. Ein Ablauf mit Wartezeiten läuft weiter, nachdem die
+    // Taste losgelassen ist, und ohne diese Spur sähe man auf dem Deck nicht, dass etwas läuft.
+    readonly HashSet<string> _steps = new(StringComparer.OrdinalIgnoreCase);
+
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
     long _musicOrder;
@@ -357,8 +361,9 @@ public sealed class Deck
                     symbol: Symbol(key.Icon), subtitle: music.Subtitle);
                 return;
             case KeyKinds.Steps:
-                builder.Action(key.Number, key.Label, OnAir(key) ? CActive : color, () => StepsAsync(deckId, key),
-                    Picture(key.Icon), OnAir(key), symbol: Symbol(key.Icon));
+                var busy = OnAir(key) || Running(deckId, key);
+                builder.Action(key.Number, key.Label, busy ? CActive : color, () => StepsAsync(deckId, key),
+                    Picture(key.Icon), busy, symbol: Symbol(key.Icon));
                 return;
             case KeyKinds.Special:
                 SpecialKeyOn(builder, deck, deckId, key);
@@ -518,6 +523,25 @@ public sealed class Deck
                 : target
             : null;
 
+    static string StepsId(string deckId, DeckKey key) => $"{deckId}#{key.Number}";
+
+    bool Running(string deckId, DeckKey key)
+    {
+        lock (_gate) return _steps.Contains(StepsId(deckId, key));
+    }
+
+    // Ein laufender Ablauf hält seine Taste gelb, bis er fertig ist. Ein zweiter Druck darauf
+    // bricht ihn nicht ab: dafür gibt es PANIC.
+    void NoteSteps(string id, bool running)
+    {
+        lock (_gate)
+        {
+            if (running) _steps.Add(id);
+            else _steps.Remove(id);
+        }
+        Bump();
+    }
+
     async Task StepsAsync(string deckId, DeckKey key)
     {
         if (OnAir(key) && TitleOf(key) is { } live)
@@ -526,12 +550,22 @@ public sealed class Deck
             return;
         }
         var ctx = new KeyContext(SideOf(key));
-        if (key.Sequence.Any(step => step.Action == KeyActions.Wait))
-            _ = Safe(() => _runner.RunAsync(key.Sequence, ctx, CancellationToken.None));
-        else
-            await _runner.RunAsync(key.Sequence, ctx, CancellationToken.None);
+        var id = StepsId(deckId, key);
+        NoteSteps(id, true);
+        async Task RunAsync()
+        {
+            try { await _runner.RunAsync(key.Sequence, ctx, CancellationToken.None); }
+            finally { NoteSteps(id, false); }
+        }
+        if (Detached(key)) _ = Safe(RunAsync);
+        else await RunAsync();
         if (key.HomeAfter) Go(deckId, DeckPage.HomeId);
     }
+
+    // Ein Ablauf, der auf etwas wartet, darf den Tastendruck nicht festhalten: das Deck bliebe
+    // sonst stehen, bis die Musik oder der Clip fertig ist.
+    static bool Detached(DeckKey key) =>
+        key.Sequence.Any(step => step.Action is KeyActions.Wait or KeyActions.WaitForMusic or KeyActions.WaitForContent);
 
     static string SideOf(DeckKey key)
     {
