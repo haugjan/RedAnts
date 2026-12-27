@@ -40,6 +40,8 @@ public sealed class Deck
     // Taste losgelassen ist, und ohne diese Spur sähe man auf dem Deck nicht, dass etwas läuft.
     readonly HashSet<string> _steps = new(StringComparer.OrdinalIgnoreCase);
 
+    CancellationTokenSource? _run;
+
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
     long _musicOrder;
@@ -115,6 +117,7 @@ public sealed class Deck
     public void NoteFromBoard(string? musicId)
     {
         if (_payload.MusicOf(musicId) is not { } music) return;
+        EndRun();
         if (string.Equals(_music, music.Id, StringComparison.OrdinalIgnoreCase)) _runner.Control("fade");
         else
         {
@@ -239,7 +242,28 @@ public sealed class Deck
         if (slot is null) return Task.FromResult<string?>($"Taste {number} gibt es nicht");
         if (!slot.Pressable || slot.Press is null) return Task.FromResult<string?>(null);
         _log.LogInformation("Deck {Deck}/{Page}: {Label}", deckId, Title(deckId), slot.Label.Replace('\n', ' '));
+        EndRun();
         return Run(slot.Press);
+    }
+
+    // Eine Taste nach der anderen. Ein neuer Druck beendet den Ablauf, der noch läuft: sonst
+    // wartet die alte Folge weiter auf ihre Musik, bleibt auf dem Deck gelb und schickt die
+    // Wand irgendwann mitten im neuen Bild auf das Grundbild zurück.
+    public void EndRun()
+    {
+        CancellationTokenSource? running;
+        lock (_gate) { running = _run; _run = null; }
+        if (running is null) return;
+        try { running.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
+
+    CancellationTokenSource NewRun()
+    {
+        EndRun();
+        var fresh = new CancellationTokenSource();
+        lock (_gate) _run = fresh;
+        return fresh;
     }
 
     async Task<string?> Run(Func<Task> press)
@@ -264,6 +288,7 @@ public sealed class Deck
             _trail.Clear();
             _flow.Clear();
         }
+        EndRun();
         _runner.StopMusic();
         await Safe(() => _runner.HideAllAsync(stop));
         await Safe(() => _runner.LedHomeAsync(stop));
@@ -551,11 +576,17 @@ public sealed class Deck
         }
         var ctx = new KeyContext(SideOf(key));
         var id = StepsId(deckId, key);
+        var run = NewRun();
         NoteSteps(id, true);
         async Task RunAsync()
         {
-            try { await _runner.RunAsync(key.Sequence, ctx, CancellationToken.None); }
-            finally { NoteSteps(id, false); }
+            try { await _runner.RunAsync(key.Sequence, ctx, run.Token); }
+            finally
+            {
+                NoteSteps(id, false);
+                lock (_gate) if (_run == run) _run = null;
+                run.Dispose();
+            }
         }
         if (Detached(key)) _ = Safe(RunAsync);
         else await RunAsync();
