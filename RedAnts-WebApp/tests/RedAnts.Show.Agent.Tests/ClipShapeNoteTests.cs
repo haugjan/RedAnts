@@ -30,6 +30,25 @@ public class ClipShapeNoteTests
         }
     }
 
+    // Ein Clip aus einer früheren Fassung hat keine Notiz. Er muss trotzdem laufen: lieber die
+    // angenommene Playlist als ein Standbild statt der Animation.
+    [Fact]
+    public void A_clip_without_a_note_is_still_played()
+    {
+        var library = new ClipLibrary();
+        var job = Job("ohne-notiz-" + Guid.NewGuid().ToString("N"));
+        var clip = library.PathOf(job);
+        Directory.CreateDirectory(ClipLibrary.Folder);
+        File.WriteAllBytes(clip, [0]);
+        try
+        {
+            Assert.True(library.Has(job));
+            Assert.False(library.Noted(job));
+            Assert.Equal((true, true), library.ShapeOf(job));
+        }
+        finally { File.Delete(clip); }
+    }
+
     [Fact]
     public void The_playlist_follows_what_the_clip_says()
     {

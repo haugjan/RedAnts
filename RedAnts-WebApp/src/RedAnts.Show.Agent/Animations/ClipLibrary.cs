@@ -12,9 +12,13 @@ public sealed class ClipLibrary
 
     public string StillPathOf(ClipJob job) => Path.Combine(Folder, job.Key + ".png");
 
-    // Ein Clip ohne seine Notiz ist nicht fertig: die Halle wüsste nicht, welche Playlist sie
-    // öffnen soll, und würde raten. Er wird dann wie ein fehlender behandelt und nachgeholt.
-    public bool Has(ClipJob job) => File.Exists(PathOf(job)) && File.Exists(ShapePathOf(PathOf(job)));
+    // Ein Clip, der da ist, wird gespielt. Die Notiz daneben sagt, welche Playlist die Halle
+    // dazu öffnet; fehlt sie, weil ein früherer Agent den Clip gerendert hat, gilt die Annahme
+    // aus `ShapeOf`. Den Clip deswegen für fehlend zu halten hiesse, statt der Animation ein
+    // Standbild zu zeigen, und das wäre der schlechtere Tausch.
+    public bool Has(ClipJob job) => File.Exists(PathOf(job));
+
+    public bool Noted(ClipJob job) => File.Exists(ShapePathOf(PathOf(job)));
 
     public void Announce(ClipJob job) => _jobs[job.Key] = job;
 
