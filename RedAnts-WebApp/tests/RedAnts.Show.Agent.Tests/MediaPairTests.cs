@@ -71,6 +71,17 @@ public class MediaPairTests
         Assert.True(Helligkeit(frame, 0, 576, 2304, 768) < 17, "unten steht etwas, obwohl keine Bande da ist");
     }
 
+    // Beim Aufräumen zählt, zu welchem Medium eine Datei gehört, nicht mit welcher Bande sie
+    // zusammengelegt wurde: sonst löscht der Vorlauf, was eine Taste eben erst gebaut hat.
+    [Fact]
+    public void A_composed_file_says_which_medium_it_belongs_to()
+    {
+        Assert.True(MediaPairs.Belongs("fp-screen+fp-bande+2304x1344.mp4", "fp-screen"));
+        Assert.True(MediaPairs.Belongs("fp-screen+ohne+2304x1344.png", "fp-screen"));
+        Assert.False(MediaPairs.Belongs("fp-screen+fp-bande+2304x1344.mp4", "fp-bande"));
+        Assert.False(MediaPairs.Belongs("kempa+kempa-bande+2304x1344.mp4", "kempa-bande"));
+    }
+
     [Fact]
     public void A_clip_and_a_picture_become_one_clip_of_the_hall()
     {

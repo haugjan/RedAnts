@@ -40,31 +40,27 @@ public sealed class MediaPairWarmup(
     {
         var wanted = payload.Media.Where(m => !m.IsHtml).ToList();
         if (wanted.Count == 0) return;
-        var keep = new List<string>();
         foreach (var wall in wanted)
         {
             if (payload.BandFor(wall.Id) is not { } band) continue;
-            try
-            {
-                var combined = await pairs.OfAsync(wall, band, stop);
-                if (combined.File is { Length: > 0 } file) keep.Add(file);
-            }
+            try { await pairs.OfAsync(wall, band, stop); }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 log.LogWarning("{Wall} und {Band} liessen sich nicht zusammenlegen: {Message}", wall.Name, band.Name, e.Message);
             }
         }
-        Prune(keep);
+        Prune(wanted.Select(m => m.Id).ToList());
     }
 
-    // Ändert sich ein Medium, bekommt sein Paar einen neuen Namen und das alte bleibt liegen.
-    static void Prune(IReadOnlyCollection<string> keep)
+    // Ein Medium, das es nicht mehr gibt, lässt sein Bild liegen. Was zu einem bekannten Medium
+    // gehört, bleibt: auch ein Bild ohne Bande, das eine Taste eben erst zusammengelegt hat.
+    static void Prune(IReadOnlyCollection<string> known)
     {
-        if (keep.Count == 0 || !Directory.Exists(MediaPairs.Folder)) return;
+        if (known.Count == 0 || !Directory.Exists(MediaPairs.Folder)) return;
         foreach (var file in Directory.GetFiles(MediaPairs.Folder))
         {
             if (file.EndsWith(".part.mp4", StringComparison.OrdinalIgnoreCase)) continue;
-            if (keep.Contains(file, StringComparer.OrdinalIgnoreCase)) continue;
+            if (known.Any(id => MediaPairs.Belongs(Path.GetFileName(file), id))) continue;
             try { File.Delete(file); }
             catch (IOException) { }
         }

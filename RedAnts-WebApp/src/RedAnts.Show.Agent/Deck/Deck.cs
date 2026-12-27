@@ -555,8 +555,8 @@ public sealed class Deck
         lock (_gate) return _steps.Contains(StepsId(deckId, key));
     }
 
-    // Ein laufender Ablauf hält seine Taste gelb, bis er fertig ist. Ein zweiter Druck darauf
-    // bricht ihn nicht ab: dafür gibt es PANIC.
+    // Ein laufender Ablauf hält seine Taste gelb, bis er fertig ist oder bis die nächste Taste
+    // ihn beendet.
     void NoteSteps(string id, bool running)
     {
         lock (_gate)

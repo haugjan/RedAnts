@@ -91,6 +91,11 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
     static string Stamp(string value) =>
         new([.. value.Where(c => char.IsLetterOrDigit(c) || c == '-').Take(40)]);
 
+    // Gehört diese Datei zu dem Medium? Der Name beginnt mit seiner Kennung, und so lässt sich
+    // aufräumen, ohne zu wissen, mit welcher Bande sie einmal zusammengelegt wurde.
+    public static bool Belongs(string fileName, string mediumId) =>
+        fileName.StartsWith(Stamp(mediumId) + "+", StringComparison.OrdinalIgnoreCase);
+
     // Der unbewegte Teil: was als Bild vorliegt, steht hier schon an seinem Platz, und was als
     // Clip kommt, bleibt schwarz und wird Bild fuer Bild darueber gelegt.
     static byte[] Ground(string? wallFile, string? bandFile, HallShape shape)
