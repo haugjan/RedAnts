@@ -14,7 +14,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "5-spieltag";
+    public const string Version = "4-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -225,8 +225,8 @@ internal sealed class DeckPlan
                 Play(Planned.GoalOf(home)));
             Special(home ? SpecialKey.PenaltyHome : SpecialKey.PenaltyAway, home ? "Strafe RA" : "Strafe Gast", color,
                 Play(Planned.PenaltyOf(home)));
-            Special(home ? SpecialKey.GoalSpeakerHome : SpecialKey.GoalSpeakerAway, home ? "Tor Speaker RA" : "Tor Speaker Gast", color);
-            Special(home ? SpecialKey.PenaltySpeakerHome : SpecialKey.PenaltySpeakerAway, home ? "Strafe Speaker RA" : "Strafe Speaker Gast", color);
+            Special(home ? SpecialKey.GoalSpeakerHome : SpecialKey.GoalSpeakerAway, "Tor Speaker", color);
+            Special(home ? SpecialKey.PenaltySpeakerHome : SpecialKey.PenaltySpeakerAway, "Strafe Speaker", color);
             Sequence(Planned.TimeoutOf(home), color,
                 OwnMusic(Planned.TimeoutOf(home)),
                 new KeyStep(KeyActions.VmixShow, "title:timeout", Event: "timeout", Side: side),
@@ -272,8 +272,8 @@ internal sealed class DeckPlan
 
     void AfterGame()
     {
-        Special(SpecialKey.BestPlayerAway, "Best Player Gast", TabBoardPhases.Away, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
-        Special(SpecialKey.BestPlayerHome, "Best Player RA", TabBoardPhases.Home, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
+        Special(SpecialKey.BestPlayerAway, "Best Player", TabBoardPhases.Away, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
+        Special(SpecialKey.BestPlayerHome, "Best Player", TabBoardPhases.Home, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
         Sequence(Planned.LidlEnd, TabBoardPhases.Open,
             OwnMusic(Planned.LidlEnd), Show(DeckPlanTopUp.Media.Lidl), UntilContentEnds, Home);
         Named(Planned.Win);

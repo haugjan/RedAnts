@@ -35,6 +35,8 @@ public class ClipDefaultPictureTests
         var job = Catalog(away).For("away", guest, "penalty", "2")!;
 
         Assert.Equal("team-chur.png", job.Logo);
-        Assert.Null(job.Photo);
+        // Ohne Foto steht das Zeichen des Vereins an seiner Stelle: eine leere Flaeche waere
+        // schlimmer, und bei den Gaesten fehlen die Fotos oefter als bei uns.
+        Assert.Equal("team-chur.png", job.Photo);
     }
 }
