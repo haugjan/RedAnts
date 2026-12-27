@@ -74,17 +74,19 @@ public static class DeckPlanButtons
     public static readonly PlannedButton Loss =
         new("nach-dem-spiel-niederlage-red-ants", "Nach Spiel (Niederlage)", "nach-spiel-niederlage");
 
+    // Rot und blau sagen die Seite, aber bei Timeout und Empty Net entscheidet sie, was in den
+    // Livestream geht. Darum steht sie auch im Text und nicht nur in der Farbe.
     public static readonly PlannedButton Timeout =
-        new(TabBoardPhases.Timeout(true), "Timeout", "timeout-heim");
+        new(TabBoardPhases.Timeout(true), "Timeout RA", "timeout-heim", "Timeout", "Timeout Red Ants");
 
     public static readonly PlannedButton TimeoutAway =
-        new(TabBoardPhases.Timeout(false), "Timeout", "timeout-gast");
+        new(TabBoardPhases.Timeout(false), "Timeout Gast", "timeout-gast", "Timeout Gegner");
 
     public static readonly PlannedButton EmptyNet =
-        new(TabBoardPhases.EmptyNet(true), "Empty Net");
+        new(TabBoardPhases.EmptyNet(true), "Empty Net RA", "Empty Net", "Empty Net Red Ants");
 
     public static readonly PlannedButton EmptyNetAway =
-        new(TabBoardPhases.EmptyNet(false), "Empty Net");
+        new(TabBoardPhases.EmptyNet(false), "Empty Net Gast", "Empty Net Gegner");
 
     public static readonly PlannedButton StartingSix =
         new(TabBoardPhases.StartingSix(true), "Starting Six Red Ants");

@@ -69,10 +69,12 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
         return TeamJob(side, home, game.Side(side), kind.Clip);
     }
 
+    // Ein Clip der Mannschaft zeigt kein Gesicht, sondern das Zeichen des Vereins. Es gehoert
+    // beiden Seiten: auf dem weissen Feld der Tor-Animation steht sonst nichts.
     ClipJob TeamJob(string side, bool home, GameTeam team, string clip)
     {
         var logo = ClubIcon(team, home);
-        var job = new ClipJob("", clip, "", side, 0, "", team.ShortName.Length > 0 ? team.ShortName : team.LongName, logo, [], team.LongName, home ? null : logo);
+        var job = new ClipJob("", clip, "", side, 0, "", team.ShortName.Length > 0 ? team.ShortName : team.LongName, logo, [], team.LongName, logo);
         return job with { Key = KeyOf(job) };
     }
 
@@ -86,7 +88,9 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
             : [];
         var club = match?.Club.Name is { Length: > 0 } name ? name : team.LongName;
         var logo = File(match?.Club.Logo) ?? ClubIcon(team, home);
-        var photo = File(rostered?.Portrait) ?? (home ? logo : null);
+        // Wer kein Foto hat, bekommt das Zeichen ihres Vereins: eine leere Flaeche waere
+        // schlimmer als ein Logo, und bei den Gaesten fehlen die Fotos oefter.
+        var photo = File(rostered?.Portrait) ?? logo;
         var job = new ClipJob("", clip, penalty, side, player.Number, first, last, photo, sponsors, club, home ? null : logo);
         return job with { Key = KeyOf(job) };
     }

@@ -42,6 +42,10 @@ public sealed class Deck
 
     CancellationTokenSource? _run;
 
+    // Welche Taste das laufende Stück angeworfen hat. Zwei Abläufe können mit demselben Stück
+    // beginnen, etwa beide Pausen mit der LIDL-Durchsage; dann leuchtet nur der, der läuft.
+    string _musicFrom = "";
+
     TaskCompletionSource<bool> _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string _music = "";
     long _musicOrder;
@@ -118,6 +122,7 @@ public sealed class Deck
     {
         if (_payload.MusicOf(musicId) is not { } music) return;
         EndRun();
+        lock (_gate) _musicFrom = "";
         if (string.Equals(_music, music.Id, StringComparison.OrdinalIgnoreCase)) _runner.Control("fade");
         else
         {
@@ -132,7 +137,7 @@ public sealed class Deck
         {
             _control = what;
             _controlOrder++;
-            if (what is "fade" or "stop") _music = "";
+            if (what is "fade" or "stop") { _music = ""; _musicFrom = ""; }
         }
         Bump();
     }
@@ -143,6 +148,7 @@ public sealed class Deck
         {
             _music = music?.Id ?? "";
             _musicOrder++;
+            if (music is null) _musicFrom = "";
         }
         Bump();
     }
@@ -386,7 +392,7 @@ public sealed class Deck
                     symbol: Symbol(key.Icon), subtitle: music.Subtitle);
                 return;
             case KeyKinds.Steps:
-                var busy = OnAir(key) || Running(deckId, key) || Sounds(key);
+                var busy = OnAir(key) || Running(deckId, key) || Sounds(deckId, key);
                 builder.Action(key.Number, key.Label, busy ? CActive : color, () => StepsAsync(deckId, key),
                     Picture(key.Icon), busy, symbol: Symbol(key.Icon));
                 return;
@@ -544,8 +550,15 @@ public sealed class Deck
 
     // Eine Befehlsfolge, die ein Stück anwirft, leuchtet so lange wie eine Musiktaste: was sie
     // spielt, steht in ihrem ersten Musikbefehl.
-    bool Sounds(DeckKey key) =>
-        MusicOf(key) is { } played && string.Equals(_music, played, StringComparison.OrdinalIgnoreCase);
+    bool Sounds(string deckId, DeckKey key) =>
+        MusicOf(key) is { } played
+        && string.Equals(_music, played, StringComparison.OrdinalIgnoreCase)
+        && Started(deckId, key);
+
+    bool Started(string deckId, DeckKey key)
+    {
+        lock (_gate) return _musicFrom == StepsId(deckId, key);
+    }
 
     static string? MusicOf(DeckKey key) =>
         key.Sequence.FirstOrDefault(step => step.Action == KeyActions.MusicPlay)?.Target is { Length: > 0 } played
@@ -594,6 +607,7 @@ public sealed class Deck
         var id = StepsId(deckId, key);
         var run = NewRun();
         HandOverMusic(key);
+        if (MusicOf(key) is not null) lock (_gate) _musicFrom = id;
         NoteSteps(id, true);
         async Task RunAsync()
         {
@@ -1013,9 +1027,11 @@ public sealed class Deck
         var six = team.Starting6Players;
         if (position > six.Count)
         {
-            // Nach der letzten gehen Screen und Bande auf das Standardbild zurueck: die
-            // Vorstellung ist zu Ende, und was danach stehenbliebe, stuende ohne Anlass da.
+            // Nach der letzten ist die Vorstellung zu Ende: Screen und Bande gehen auf das
+            // Standardbild zurueck und die Musik hoert auf. Was danach stehenbliebe oder
+            // weiterliefe, stuende ohne Anlass da.
             Home(deckId);
+            _runner.StopMusic();
             if (OnLivestream(flow)) await Quietly(() => _runner.HideTitleAsync("starting6", CancellationToken.None));
             if (OnLed(flow)) await Safe(() => _runner.LedBackToGameAsync(CancellationToken.None));
             return;
