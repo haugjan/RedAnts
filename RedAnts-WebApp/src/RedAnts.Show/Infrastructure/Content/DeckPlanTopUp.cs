@@ -14,7 +14,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "4-spieltag";
+    public const string Version = "5-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -108,9 +108,11 @@ internal sealed class DeckPlan
     KeyStep? Play(PlannedButton wanted) =>
         MusicOf(wanted) is { } id ? new KeyStep(KeyActions.MusicPlay, id) : null;
 
-    // Die eigene Musik der Taste. Hat die Taste selbst keine, bleibt der Platz dafür trotzdem
-    // stehen: die Liga-Fassungen bringen ihre eigene mit, und ohne diesen Platz fiele sie weg.
-    KeyStep OwnMusic(PlannedButton wanted) => Play(wanted) ?? Gap;
+    // Der Platz für die eigene Musik der Taste. Welches Stück es ist, trägt erst `Played` ein:
+    // die Taste selbst oder, wo es sie gibt, die Fassung der Liga. Ein Platzhalter statt einer
+    // festen Kennung, damit eine Folge daneben fremde Stücke nennen darf, ohne dass sie
+    // überschrieben werden.
+    static KeyStep OwnMusic => Gap;
 
     static KeyStep Gap => new(KeyActions.MusicPlay);
 
@@ -155,14 +157,13 @@ internal sealed class DeckPlan
         });
     }
 
-    // Jede Liga bekommt dieselben Schritte mit ihrer eigenen Musik. Wo keine da ist, fällt der
-    // Platz dafür weg, statt eine Taste ohne Ziel zu hinterlassen.
+    // Jede Liga bekommt dieselben Schritte mit ihrer eigenen Musik. Gefüllt wird nur der
+    // Platzhalter: ein Schritt, der ein Stück nennt, meint dieses Stück und kein anderes, sonst
+    // spielte die Pause dreimal dieselbe Durchsage. Ist keine Musik da, fällt der Platz weg.
     static KeyStep[] Played(IReadOnlyList<KeyStep> steps, string? music) =>
     [
         .. steps
-            .Select(step => step.Action == KeyActions.MusicPlay && (IsGap(step) || music is not null)
-                ? step with { Target = music ?? step.Target }
-                : step)
+            .Select(step => IsGap(step) && music is not null ? step with { Target = music } : step)
             .Where(step => !IsGap(step)),
     ];
 
@@ -195,7 +196,7 @@ internal sealed class DeckPlan
     {
         Named(Planned.Warmup);
         Sequence(Planned.Gastro, TabBoardPhases.Open,
-            Animation(DeckPlanTopUp.GastroClip), OwnMusic(Planned.Gastro), UntilMusicEnds, Home);
+            Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
         Sequence(Planned.Raffle, TabBoardPhases.Open,
             Show(DeckPlanTopUp.Media.Raffle), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilContentEnds, Home);
         Set(Planned.Sponsors, TabBoardPhases.Open, TabBoardStart.Categories.Before, null,
@@ -204,12 +205,12 @@ internal sealed class DeckPlan
         Special(SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardPhases.Home);
 
         Sequence(Planned.Mobiliar, TabBoardPhases.Open,
-            OwnMusic(Planned.Mobiliar), Show(DeckPlanTopUp.Media.Mobiliar), UntilContentEnds, Home);
+            OwnMusic, Show(DeckPlanTopUp.Media.Mobiliar), UntilContentEnds, Home);
         Named(Planned.Waiting);
         Sequence(Planned.LidlWelcome, TabBoardPhases.Open,
-            OwnMusic(Planned.LidlWelcome), Show(DeckPlanTopUp.Media.LidlStart), UntilContentEnds, Home);
+            OwnMusic, Show(DeckPlanTopUp.Media.LidlStart), UntilContentEnds, Home);
         Sequence(Planned.Entrance, TabBoardPhases.Open,
-            Animation(DeckPlanTopUp.NoiseClip), OwnMusic(Planned.Entrance));
+            Animation(DeckPlanTopUp.NoiseClip), OwnMusic);
         Named(Planned.Conjuring);
         Named(Planned.Bully);
     }
@@ -228,7 +229,7 @@ internal sealed class DeckPlan
             Special(home ? SpecialKey.GoalSpeakerHome : SpecialKey.GoalSpeakerAway, "Tor Speaker", color);
             Special(home ? SpecialKey.PenaltySpeakerHome : SpecialKey.PenaltySpeakerAway, "Strafe Speaker", color);
             Sequence(Planned.TimeoutOf(home), color,
-                OwnMusic(Planned.TimeoutOf(home)),
+                OwnMusic,
                 new KeyStep(KeyActions.VmixShow, "title:timeout", Event: "timeout", Side: side),
                 Show(DeckPlanTopUp.Media.Timeout));
             Set(Planned.EmptyNetOf(home), color, TabBoardPhases.Categories.During, null,
@@ -263,7 +264,7 @@ internal sealed class DeckPlan
         Named(Planned.BreakMusic);
         Set(Planned.BreakTwoFirst, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Play(Planned.LidlBreak), Show(DeckPlanTopUp.Media.Lidl), UntilMusicEnds,
-            Animation(DeckPlanTopUp.GastroClip), OwnMusic(Planned.Gastro), UntilMusicEnds, Home);
+            Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
         Set(Planned.RaffleMusic, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Home, PlayTrack(DeckPlanTopUp.RaffleMusicName));
         Set(Planned.BreakTwoSecond, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
@@ -275,7 +276,7 @@ internal sealed class DeckPlan
         Special(SpecialKey.BestPlayerAway, "Best Player", TabBoardPhases.Away, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
         Special(SpecialKey.BestPlayerHome, "Best Player", TabBoardPhases.Home, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
         Sequence(Planned.LidlEnd, TabBoardPhases.Open,
-            OwnMusic(Planned.LidlEnd), Show(DeckPlanTopUp.Media.Lidl), UntilContentEnds, Home);
+            OwnMusic, Show(DeckPlanTopUp.Media.Lidl), UntilContentEnds, Home);
         Named(Planned.Win);
         Named(Planned.Loss);
     }

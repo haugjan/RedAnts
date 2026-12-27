@@ -153,6 +153,34 @@ public class DeckPlanTests
         Assert.DoesNotContain(board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Action.Sequence, step => step.Action == KeyActions.Wait);
     }
 
+    // Eine Folge nennt drei verschiedene Stücke. Keines davon darf durch die eigene Musik der
+    // Taste ersetzt werden, sonst läuft dreimal dieselbe Durchsage.
+    [Fact]
+    public void A_run_keeps_every_track_it_names()
+    {
+        var board = Planned();
+
+        var gespielt = board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Action.Sequence
+            .Where(step => step.Action == KeyActions.MusicPlay)
+            .Select(step => step.Target)
+            .ToList();
+
+        Assert.Equal(["m-lidl-break", "m-gastro", "m-gewinn", "m-break"], gespielt);
+        Assert.Equal(gespielt.Count, gespielt.Distinct().Count());
+    }
+
+    // Dasselbe nach einem zweiten Lauf: die Belegung liest ihre eigene Arbeit und darf sie
+    // nicht gegen das erste Stück der Taste eintauschen.
+    [Fact]
+    public void A_second_run_over_the_same_board_changes_nothing()
+    {
+        var once = Planned();
+        var twice = DeckPlanTopUp.Fill(once, Full(), Music)!;
+
+        foreach (var id in new[] { DeckPlanButtons.BreakWithRaffle.Id, DeckPlanButtons.BreakWithout.Id, DeckPlanButtons.Gastro.Id })
+            Assert.Equal(StepsOf(once, id), StepsOf(twice, id));
+    }
+
     [Fact]
     public void The_break_with_the_raffle_is_offered_in_the_top_league_only()
     {
