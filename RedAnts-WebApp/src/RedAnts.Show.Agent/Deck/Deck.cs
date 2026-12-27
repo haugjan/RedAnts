@@ -545,8 +545,24 @@ public sealed class Deck
     // Eine Befehlsfolge, die ein Stück anwirft, leuchtet so lange wie eine Musiktaste: was sie
     // spielt, steht in ihrem ersten Musikbefehl.
     bool Sounds(DeckKey key) =>
+        MusicOf(key) is { } played && string.Equals(_music, played, StringComparison.OrdinalIgnoreCase);
+
+    static string? MusicOf(DeckKey key) =>
         key.Sequence.FirstOrDefault(step => step.Action == KeyActions.MusicPlay)?.Target is { Length: > 0 } played
-        && string.Equals(_music, played, StringComparison.OrdinalIgnoreCase);
+            ? played
+            : null;
+
+    // Wer eine Taste drückt, die eigene Musik mitbringt, will die alte sofort nicht mehr hören.
+    // Sie hört im Moment des Drucks auf und nicht erst, wenn die Folge bei ihrem Musikbefehl
+    // ankommt: davor steht manchmal ein Bild, das erst gebaut werden muss, und so lange liefe
+    // das alte Stück weiter und seine Taste bliebe gelb.
+    void HandOverMusic(DeckKey key)
+    {
+        if (_music.Length == 0) return;
+        if (MusicOf(key) is not { } wanted) return;
+        if (string.Equals(_music, wanted, StringComparison.OrdinalIgnoreCase)) return;
+        _runner.StopMusic();
+    }
 
     static string StepsId(string deckId, DeckKey key) => $"{deckId}#{key.Number}";
 
@@ -577,6 +593,7 @@ public sealed class Deck
         var ctx = new KeyContext(SideOf(key));
         var id = StepsId(deckId, key);
         var run = NewRun();
+        HandOverMusic(key);
         NoteSteps(id, true);
         async Task RunAsync()
         {
@@ -627,6 +644,7 @@ public sealed class Deck
 
     async Task SpecialAsync(string deckId, DeckKey key, string special)
     {
+        HandOverMusic(key);
         var side = SpecialKeys.Side(special);
         var nobodyToPick = SpecialKeys.ShowsWithoutPlayer(special) && _payload.Game.Side(side).Players.Count == 0;
         if (SpecialKeys.ChoosesPlayer(special) && (nobodyToPick || !(Shows(key) && SpecialKeys.PicksPlayer(special, _payload.Hall.Offers))))

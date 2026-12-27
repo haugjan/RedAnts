@@ -64,6 +64,47 @@ public class RunEndsTests
         Assert.True(Lit(deck, 2), "die zweite Taste müsste laufen");
     }
 
+    // Die Musik der neuen Taste kommt erst nach einem Bild, das gebaut werden muss. Bis dahin
+    // darf das alte Stück nicht weiterlaufen und seine Taste nicht gelb bleiben.
+    [Fact]
+    public async Task The_old_music_stops_the_moment_the_next_key_is_pressed()
+    {
+        var spaet = new DeckKey(2, KeyKinds.Steps, "Spät", "#000", Steps:
+        [
+            new KeyStep(KeyActions.Wait, Ms: 3000),
+            new KeyStep(KeyActions.MusicPlay, Zwei.Id),
+        ]);
+        var deck = Board(new DeckKey(1, KeyKinds.Music, "Erste", "#000", MusicId: Eins.Id), spaet);
+
+        await deck.PressAsync(DeckId, 1);
+        await Task.Delay(200);
+        Assert.True(Lit(deck, 1), "die Musiktaste müsste leuchten");
+
+        await deck.PressAsync(DeckId, 2);
+        await Task.Delay(200);
+
+        Assert.False(Lit(deck, 1), "die alte Musik läuft immer noch");
+    }
+
+    // Dieselbe Musik noch einmal: kein Stottern, die Taste bleibt wie sie ist.
+    [Fact]
+    public async Task The_same_music_is_not_interrupted()
+    {
+        var gleiche = new DeckKey(2, KeyKinds.Steps, "Gleiche", "#000", Steps:
+        [
+            new KeyStep(KeyActions.MusicPlay, Eins.Id),
+            new KeyStep(KeyActions.WaitForMusic),
+        ]);
+        var deck = Board(new DeckKey(1, KeyKinds.Music, "Erste", "#000", MusicId: Eins.Id), gleiche);
+
+        await deck.PressAsync(DeckId, 1);
+        await Task.Delay(200);
+        await deck.PressAsync(DeckId, 2);
+        await Task.Delay(200);
+
+        Assert.True(Lit(deck, 1), "dieselbe Musik müsste weiterlaufen");
+    }
+
     [Fact]
     public async Task Panic_ends_the_run_too()
     {
