@@ -95,4 +95,31 @@ public class DeckPlanGrownBoardTests
     {
         Planned().Validated();
     }
+
+    // Auf dem gewachsenen Bord trägt die Einlaufmusik ihre Musik nur in den Liga-Fassungen.
+    // Die Belegung darf sie nicht verlieren, bloss weil die Basis-Taste keine hat.
+    [Fact]
+    public void A_key_whose_music_lives_only_in_its_leagues_keeps_it()
+    {
+        var grown = Grown();
+        var ohneBasis = grown.Buttons.Select(b => b.Id == DeckPlanButtons.Entrance.Id
+            ? b with
+            {
+                Action = new ButtonAction(KeyKinds.Steps, Steps: [new KeyStep(KeyActions.LedMedium, "vorlage:noise")]),
+                PerLeague = new Dictionary<string, ButtonAction>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [TabBoardStart.Lupl] = new(KeyKinds.Steps, Steps: [new KeyStep(KeyActions.MusicPlay, "m-entry-lupl")]),
+                    [TabBoardStart.U21] = new(KeyKinds.Steps, Steps: [new KeyStep(KeyActions.MusicPlay, "m-entry-u21")]),
+                },
+            }
+            : b).ToList();
+
+        var board = DeckPlanTopUp.Fill(grown with { Buttons = ohneBasis }, DeckPlanBoard.Media(), DeckPlanBoard.Music)!;
+        var key = board.Button(DeckPlanButtons.Entrance.Id)!;
+
+        Assert.Equal("m-entry-lupl", key.PerLeague![TabBoardStart.Lupl].Sequence.Single(s => s.Action == KeyActions.MusicPlay).Target);
+        Assert.Equal("m-entry-u21", key.PerLeague[TabBoardStart.U21].Sequence.Single(s => s.Action == KeyActions.MusicPlay).Target);
+        Assert.Equal("vorlage:noise", key.PerLeague[TabBoardStart.Lupl].Sequence[0].Target);
+        Assert.DoesNotContain(key.Action.Sequence, s => s.Action == KeyActions.MusicPlay);
+    }
 }
