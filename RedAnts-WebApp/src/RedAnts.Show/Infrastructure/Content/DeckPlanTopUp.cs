@@ -15,7 +15,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "10-spieltag";
+    public const string Version = "11-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -29,7 +29,7 @@ public static class DeckPlanTopUp
 
     public const string RaffleMusicName = "Gewinnspiel";
     public const string LidlEndMusicName = "Lidl nach Spiel";
-    public const string BestPlayerMusicName = "Best Player";
+
 
     // Fehlt ein Medium, wird nichts geschrieben: eine halbe Belegung wäre schlimmer als die alte.
     public static TabBoard? Fill(TabBoard board, LedMediaLibrary media, IReadOnlyList<MusicItem> music)
@@ -186,12 +186,12 @@ internal sealed class DeckPlan
 
     void Special(string special, string label, string color, params KeyStep?[] steps)
     {
-        var filled = Steps(steps);
+        var planned = Steps(steps);
         Rework(FindSpecial(special), b => b with
         {
             Label = label,
             Color = color,
-            Action = b.Action with { Steps = filled.Length > 0 ? filled : b.Action.Steps },
+            Action = b.Action with { Steps = planned.Length > 0 ? Played(planned, MusicIn(b.Action)) : b.Action.Steps },
         });
     }
 
@@ -322,7 +322,7 @@ internal sealed class DeckPlan
         foreach (var home in new[] { false, true })
             Special(home ? SpecialKey.BestPlayerHome : SpecialKey.BestPlayerAway, "Best Player",
                 home ? TabBoardPhases.Home : TabBoardPhases.Away,
-                PlayTrack(DeckPlanTopUp.BestPlayerMusicName), ShowIfThere(Media.BestPlayerAd));
+                OwnMusic, ShowIfThere(Media.BestPlayerAd));
         Sequence(Planned.LidlEnd, TabBoardPhases.Open,
             OwnMusic, Show(Media.Lidl), UntilContentEnds, Home);
         // Nach dem Spiel läuft immer zuerst die Werbung von LIDL, danach das Stück der Taste
