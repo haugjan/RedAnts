@@ -253,6 +253,23 @@ public class DeckPlanTests
         }
     }
 
+    // Jede Werbung bringt ihr eigenes Stück mit. Die Taste trägt die Durchsage als erstes
+    // Stück, und wer die Gastro-Tafel damit füllte, liesse die Durchsage zweimal laufen.
+    [Fact]
+    public void The_second_break_plays_the_gastro_track_over_the_gastro_board()
+    {
+        Assert.Equal(
+        [
+            (KeyActions.MusicPlay, "m-lidl-break"),
+            (KeyActions.LedMedium, "medium:lidl"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedMedium, "vorlage:gastro"),
+            (KeyActions.MusicPlay, "m-gastro"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedStop, null),
+        ], StepsOf(Planned(), DeckPlanButtons.BreakTwoFirst.Id));
+    }
+
     // Das Gewinnspiel ist eine Animation wie die anderen und kein Film mehr: sie steht, solange
     // die Ansage läuft, und wartet darum auf das Stück und nicht auf eine Laufzeit.
     [Fact]

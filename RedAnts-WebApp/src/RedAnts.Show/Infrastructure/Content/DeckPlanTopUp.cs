@@ -14,7 +14,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "6-spieltag";
+    public const string Version = "7-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -267,7 +267,7 @@ internal sealed class DeckPlan
         Named(Planned.BreakMusic);
         Set(Planned.BreakTwoFirst, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Play(Planned.LidlBreak), Show(DeckPlanTopUp.Media.Lidl), UntilMusicEnds,
-            Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
+            Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds, Home);
         Set(Planned.RaffleMusic, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Home, PlayTrack(DeckPlanTopUp.RaffleMusicName));
         Set(Planned.BreakTwoSecond, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
