@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Gast».
-     Was daraus folgt, gehört uns, darum steht Powerplay am Schluss im
-     Vereinsrot und nicht mehr auf der grauen Tafel.
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Nur die bestrafte Gegnerin auf der grauen Tafel, sonst nichts: wer Powerplay
+     ankündigen will, hat dafür eine eigene Taste.
+
+     Nur der Screen. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Gast · mit Spielerin</title>
-<meta name="description" content="Die bestrafte Gegnerin auf der grauen Tafel, und zuletzt gross, worauf es ankommt: Powerplay.">
+<meta name="description" content="Die bestrafte Gegnerin auf der grauen Tafel: Verein, Strafmass, Nummer und Name.">
 <meta name="side" content="away">
 <meta name="height" content="576">
 <meta name="player" content="ja">
@@ -27,9 +26,8 @@ hallenClip({
   wort: 'STRAFE',
   dauer: 5600,
   mitScoreboard: true,
-  mitBande: true,
-  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, { betonung: 'POWERPLAY' }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'STRAFE' }, lage),
+  mitBande: false,
+  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
 });
 </script>
 </body>

@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Assist Heim».
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Folgt auf das Tor und die Torschützin: kein Vorspann, kein Pfeil, die Vorbereiterin
+     steht vom ersten Bild an da, das Wort im Signalband über ihr.
+
+     Nur der Screen: die Bande hat beim Tor gerade geschnitten und läuft inzwischen
+     wieder in ihrer eigenen Schlaufe. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Assist Heim · mit Spielerin</title>
-<meta name="description" content="Der Assist der Red Ants, mit dem Pfeil, der nachsetzt.">
+<meta name="description" content="Die Vorbereiterin der Red Ants, ohne Vorspann: Foto, Nummer und Name, darüber das Wort im Signalband.">
 <meta name="side" content="home">
 <meta name="height" content="576">
 <meta name="player" content="ja">
@@ -24,9 +26,8 @@ hallenClip({
   wort: 'ASSIST',
   dauer: 5600,
   mitScoreboard: true,
-  mitBande: true,
-  wand: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: pfeil }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'ASSIST' }, lage),
+  mitBande: false,
+  wand: (ctx, ms, job, W, H) => spielerinBild(ctx, ms, job, W, H, { p: HEIM }),
 });
 </script>
 </body>

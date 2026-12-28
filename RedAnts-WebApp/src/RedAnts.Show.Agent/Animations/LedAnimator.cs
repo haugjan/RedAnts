@@ -13,6 +13,7 @@ public sealed class LedAnimator(
     MediaClips pages,
     LedBand band,
     MediaPairs pairs,
+    AnimationTemplates templates,
     ILogger<LedAnimator> log) : IAsyncDisposable
 {
     public const string LiveScreen = "live";
@@ -125,7 +126,7 @@ public sealed class LedAnimator(
         OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
         var fault = await SwitchedAsync(showScreen, ScreenFor(job));
         lock (_gate) _running = running;
-        _ = Task.Run(() => PlayThenReturnAsync(output, clip, backToGame, running));
+        _ = Task.Run(() => PlayThenReturnAsync(output, clip, templates.EndOf(job.Clip), backToGame, running));
         if (fault is not null) throw new LedSwitchException(fault);
         return true;
     }
@@ -145,7 +146,8 @@ public sealed class LedAnimator(
         OnWall = new NdiPicture(library.StillPathOf(job), false, DateTimeOffset.UtcNow.Ticks);
         var fault = await SwitchedAsync(showScreen, ScreenFor(job));
         lock (_gate) _running = running;
-        _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
+        if (templates.EndOf(job.Clip) == ClipEnd.Back)
+            _ = Task.Run(() => HoldThenReturnAsync(Hold(TimeSpan.Zero), backToGame, running));
         builder.Rush(job);
         if (fault is not null) throw new LedSwitchException(fault);
         return true;
@@ -154,10 +156,18 @@ public sealed class LedAnimator(
     public TimeSpan Hold(TimeSpan played) =>
         TimeSpan.FromSeconds(Math.Max(0, HoldSeconds - played.TotalSeconds) + Math.Max(0, config.AnimationHold));
 
-    async Task PlayThenReturnAsync(NdiOutput output, string clip, Func<Task> backToGame, CancellationTokenSource running)
+    async Task PlayThenReturnAsync(NdiOutput output, string clip, string ende, Func<Task> backToGame, CancellationTokenSource running)
     {
         var watch = Stopwatch.StartNew();
-        try { await output.PlayAsync(clip, running.Token); }
+        try
+        {
+            await output.PlayAsync(clip, running.Token);
+            while (ende == ClipEnd.Loop && !running.IsCancellationRequested)
+            {
+                await output.PrepareAsync(clip, running.Token);
+                await output.PlayAsync(clip, running.Token);
+            }
+        }
         catch (OperationCanceledException) { running.Dispose(); return; }
         catch (Exception e)
         {
@@ -165,7 +175,16 @@ public sealed class LedAnimator(
             running.Dispose();
             return;
         }
+        if (ende != ClipEnd.Back) { Done(running); return; }
         await HoldThenReturnAsync(Hold(watch.Elapsed), backToGame, running);
+    }
+
+    // Eine Animation, die stehenbleibt, gibt ihren Platz frei, ohne die Wand heimzuschicken:
+    // das letzte Bild gehört jetzt der nächsten Taste und nicht mehr der Uhr.
+    void Done(CancellationTokenSource running)
+    {
+        lock (_gate) if (_running == running) _running = null;
+        running.Dispose();
     }
 
     async Task HoldThenReturnAsync(TimeSpan hold, Func<Task> backToGame, CancellationTokenSource running)
@@ -230,7 +249,8 @@ public sealed class LedAnimator(
             if (await SwitchedAsync(showScreen, ScreenFor(job)) is { } refused) throw new LedSwitchException(refused);
             return;
         }
-        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job));
+        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job),
+            templates.EndOf(job.Clip) == ClipEnd.Loop);
     }
 
     // The band belongs to the wall: whatever goes up there takes its band along, and a wall
@@ -261,18 +281,43 @@ public sealed class LedAnimator(
     // somebody had to guess. A still picture has no end, so it is done the moment it is up.
     public Task Content { get; private set; } = Task.CompletedTask;
 
-    // Plays a file once and leaves its last frame standing until the next LED action.
-    async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop, string? screen = null)
+    // Plays a file once and leaves its last frame standing until the next LED action. Eine
+    // Schlaufe spielt danach weiter, bis die nächste LED-Aktion kommt; `Content` bleibt der
+    // erste Durchgang, damit ein «warten.inhalt» davon nicht ewig steht.
+    async Task PlayAndHoldAsync(NdiOutput output, string file, string label, Func<string, Task> showScreen, CancellationToken stop, string? screen = null, bool loop = false)
     {
         await output.PrepareAsync(file, stop);
         OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
         var fault = await SwitchedAsync(showScreen, screen);
-        Content = Task.Run(async () =>
+        var first = Task.Run(async () =>
         {
             try { await output.PlayAsync(file, CancellationToken.None); }
             catch (Exception e) { log.LogWarning("{Label} brach ab: {Message}", label, e.Message); }
         });
+        Content = first;
+        if (loop)
+        {
+            var running = new CancellationTokenSource();
+            lock (_gate) _running = running;
+            _ = Task.Run(() => RepeatAsync(output, file, label, first, running));
+        }
         if (fault is not null) throw new LedSwitchException(fault);
+    }
+
+    async Task RepeatAsync(NdiOutput output, string file, string label, Task first, CancellationTokenSource running)
+    {
+        try
+        {
+            await first;
+            while (!running.IsCancellationRequested)
+            {
+                await output.PrepareAsync(file, running.Token);
+                await output.PlayAsync(file, running.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) { log.LogWarning("{Label} brach ab: {Message}", label, e.Message); }
+        finally { Done(running); }
     }
 
     // Switches the wall to the agent's own source and keeps a refusal instead of throwing it:
@@ -292,18 +337,28 @@ public sealed class LedAnimator(
 
     // A sequence of media that repeats until the next LED action: the pause loop. The loop outlives
     // the key press, so it hangs on its own token instead of the one the key run carries.
-    public async Task ShowLoopAsync(IReadOnlyList<LedMediumPayload> wanted, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
+    public async Task ShowLoopAsync(IReadOnlyList<LoopPart> wanted, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
     {
         var output = Ready();
         if (wanted.Count == 0) throw new InvalidOperationException("die Abfolge enthält kein Medium");
 
         // Jedes Stueck der Abfolge ist das ganze Hallenbild: Screen und zugehoerige Bande in
         // einem. Welche Bande dazugehoert, steht im Backoffice, und ob zwei Bilder ein Standbild
-        // oder ein Clip ergeben, entscheidet das Material.
+        // oder ein Clip ergeben, entscheidet das Material. Eine Animation bringt beide Flaechen
+        // schon mit; sie wird nachgezogen, wenn sie noch nicht gerendert ist, und die Schlaufe
+        // laeuft solange ohne sie weiter.
         var items = new List<(string Name, string? Clip, NdiFrame? Still, string? Picture)>();
         var withBand = false;
-        foreach (var medium in wanted)
+        foreach (var part in wanted)
         {
+            if (part.Clip is { } job)
+            {
+                withBand |= library.ShapeOf(job).Band;
+                if (library.Has(job)) items.Add((part.Name, library.PathOf(job), null, library.StillPathOf(job)));
+                else builder.Rush(job);
+                continue;
+            }
+            if (part.Medium is not { } medium) continue;
             if (medium.IsHtml)
             {
                 items.Add((medium.Name, await pages.ClipAsync(medium, stop), null, null));
@@ -314,6 +369,7 @@ public sealed class LedAnimator(
             var pair = await pairs.OfAsync(medium, band, stop);
             items.Add((medium.Name, pair.Clip, pair.Still, pair.Picture));
         }
+        if (items.Count == 0) throw new InvalidOperationException("von der Abfolge liegt noch kein Stück bereit");
         CancelReturn();
         var fault = await SwitchedAsync(showScreen, Offered(ScreenPlaylists.Name(withBand, scoreboard: true)));
         var running = new CancellationTokenSource();
@@ -325,40 +381,19 @@ public sealed class LedAnimator(
     // Die Werbeschlaufe: eine Spielerin nach der anderen, jede so lange, wie ihr Clip dauert,
     // und danach von vorn. Sie laeuft weiter, bis eine andere LED-Aktion sie abloest, darum
     // haengt sie an ihrem eigenen Token und nicht an dem des Tastendrucks.
-    public async Task ShowAdvertsAsync(IReadOnlyList<ClipJob> jobs, Func<string, Task> showScreen, CancellationToken stop)
+    // Die Werbeschlaufe: eine Spielerin, dann die ganze Sponsorenschlaufe, dann die nächste
+    // Spielerin. Beides zusammen ist eine Abfolge wie jede andere, darum geht sie denselben Weg.
+    public Task ShowAdvertsAsync(IReadOnlyList<ClipJob> jobs, IReadOnlyList<LoopPart> between, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
     {
-        var output = Ready();
         var ready = jobs.Where(library.Has).ToList();
         if (ready.Count == 0) throw new InvalidOperationException("Für die Werbeschlaufe liegt noch kein Clip bereit");
-        CancelReturn();
-        var fault = await SwitchedAsync(showScreen, ScreenFor(ready[0]));
-        var running = new CancellationTokenSource();
-        lock (_gate) _running = running;
-        _ = Task.Run(() => AdvertsAsync(output, ready, running));
-        if (fault is not null) throw new LedSwitchException(fault);
-    }
-
-    async Task AdvertsAsync(NdiOutput output, List<ClipJob> jobs, CancellationTokenSource running)
-    {
-        try
+        var parts = new List<LoopPart>();
+        foreach (var job in ready)
         {
-            while (!running.IsCancellationRequested)
-                foreach (var job in jobs)
-                {
-                    if (running.IsCancellationRequested) break;
-                    var file = library.PathOf(job);
-                    await output.PrepareAsync(file, running.Token);
-                    OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
-                    await output.PlayAsync(file, running.Token);
-                }
+            parts.Add(new LoopPart(job.Label, null, job));
+            parts.AddRange(between);
         }
-        catch (OperationCanceledException) { }
-        catch (Exception e) { log.LogWarning("Werbeschlaufe brach ab: {Message}", e.Message); }
-        finally
-        {
-            lock (_gate) if (_running == running) _running = null;
-            running.Dispose();
-        }
+        return ShowLoopAsync(parts, holdMs, showScreen, stop);
     }
 
     async Task LoopAsync(NdiOutput output, List<(string Name, string? Clip, NdiFrame? Still, string? Picture)> items, int holdMs, CancellationTokenSource running)

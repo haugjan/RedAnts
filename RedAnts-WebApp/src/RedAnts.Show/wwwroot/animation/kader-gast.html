@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Kader Gast».
+     Das Wort KADER steht nicht auf dem Screen: es läuft auf der Bande durch, und zweimal
+     dasselbe nebeneinander liest niemand. Der Screen gehört dem Namen und dem Gesicht.
+
      Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
      sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
      was zeichne() bekommt, steht oben in clip.js. -->
@@ -10,6 +13,7 @@
 <meta name="description" content="Die alte graue Tafel der Gegnerinnen, ruhig aufgebaut: Verein, Titel, Nummer und Name.">
 <meta name="side" content="away">
 <meta name="height" content="576">
+<meta name="end" content="stehen">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="clip.css">
@@ -25,7 +29,7 @@ hallenClip({
   dauer: 5000,
   mitScoreboard: true,
   mitBande: true,
-  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
+  wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, { ohneWort: true }),
   bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'KADER' }, lage),
 });
 </script>

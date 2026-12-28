@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Strafe Heim».
-     Was daraus folgt, steht am Schluss: Boxplay.
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Ohne Trillerpfeife davor: den Pfiff hat die Halle gerade selbst gehört, gefragt ist
+     nur noch, wen es trifft. Die Spielerin steht vom ersten Bild an da, was daraus folgt,
+     steht am Schluss: Boxplay.
+
+     Nur der Screen. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Strafe Heim · mit Spielerin</title>
-<meta name="description" content="Trillerpfeife, die bestrafte Spielerin mit ihrem Strafmass, und zuletzt gross: Boxplay.">
+<meta name="description" content="Die bestrafte Spielerin mit ihrem Strafmass, ohne Vorspann, und zuletzt gross: Boxplay.">
 <meta name="side" content="home">
 <meta name="height" content="576">
 <meta name="player" content="ja">
@@ -26,9 +27,8 @@ hallenClip({
   wort: 'STRAFE',
   dauer: 5600,
   mitScoreboard: true,
-  mitBande: true,
-  wand: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM, betonung: 'BOXPLAY' }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STRAFE' }, lage),
+  mitBande: false,
+  wand: (ctx, ms, job, W, H) => strafeBild(ctx, ms, job, W, H, { p: HEIM, betonung: 'BOXPLAY', sofort: true }),
 });
 </script>
 </body>

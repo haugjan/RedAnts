@@ -1028,10 +1028,10 @@ public sealed class Deck
         if (position > six.Count)
         {
             // Nach der letzten ist die Vorstellung zu Ende: Screen und Bande gehen auf das
-            // Standardbild zurueck und die Musik hoert auf. Was danach stehenbliebe oder
-            // weiterliefe, stuende ohne Anlass da.
+            // Standardbild zurueck und die Musik blendet aus. Hart abgeschnitten klingt das
+            // Ende der Vorstellung wie ein Fehler, ausgeblendet wie ein Schluss.
             Home(deckId);
-            _runner.StopMusic();
+            _runner.Control("fade");
             if (OnLivestream(flow)) await Quietly(() => _runner.HideTitleAsync("starting6", CancellationToken.None));
             if (OnLed(flow)) await Safe(() => _runner.LedBackToGameAsync(CancellationToken.None));
             return;

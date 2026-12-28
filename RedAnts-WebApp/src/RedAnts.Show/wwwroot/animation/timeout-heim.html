@@ -5,11 +5,14 @@
 <!-- Animation «Timeout Red Ants».
      Sachlich und ohne Schnitt: das Wort, der Verein, das Zeichen. Es gibt sie zweimal,
      einmal je Seite, weil in der Halle zählt, wessen Auszeit läuft; die Farbe sagt es,
-     nicht die Beschriftung. Das Bild bleibt stehen, bis die nächste Taste kommt. -->
+     nicht die Beschriftung. Das Bild bleibt stehen, bis die nächste Taste kommt.
+
+     Das Scoreboard bleibt eingeblendet: eine Auszeit ist der Moment, in dem alle auf den
+     Stand und die Zeit schauen. Auf der Bande läuft TIMEOUT durch, wie bei den Gästen. -->
 <title>Timeout Red Ants · ohne Spielerin</title>
-<meta name="description" content="Die Auszeit der Red Ants: das Wort TIMEOUT im Vereinsrot, darunter der Verein und sein Zeichen.">
+<meta name="description" content="Die Auszeit der Red Ants: das Wort TIMEOUT im Vereinsrot, darunter der Verein und sein Zeichen, auf der Bande der durchlaufende Ticker.">
 <meta name="side" content="home">
-<meta name="height" content="768">
+<meta name="height" content="576">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="clip.css">
@@ -23,10 +26,10 @@
 hallenClip({
   wort: 'TIMEOUT',
   dauer: 2600,
-  mitScoreboard: false,
+  mitScoreboard: true,
   mitBande: true,
   wand: (ctx, ms, job, W, H) => timeoutBild(ctx, ms, job, W, H, { gast: false }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'TIMEOUT', ruhig: true }, lage),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'TIMEOUT', ticker: true }, lage),
 });
 </script>
 </body>

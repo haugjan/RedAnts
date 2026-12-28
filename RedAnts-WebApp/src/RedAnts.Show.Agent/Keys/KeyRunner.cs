@@ -359,6 +359,26 @@ public sealed class KeyRunner(
         Changed?.Invoke();
     }
 
+    // Ein Glied der Abfolge ist ein Medium oder eine Animation: «vorlage:gastro» neben einer
+    // Kennung aus der Mediathek.
+    List<LoopPart> Parts(string? target)
+    {
+        var parts = new List<LoopPart>();
+        foreach (var id in KeyActions.LoopIds(target))
+        {
+            if (id.StartsWith(KeyActions.ClipPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var name = id[KeyActions.ClipPrefix.Length..];
+                if (clips?.Standalone(name) is { } job) parts.Add(new LoopPart(name, null, job));
+                else Fail($"Die Animation «{name}» ist nicht erfasst");
+                continue;
+            }
+            if (payload.MediumOf(id) is { } medium) parts.Add(new LoopPart(medium.Name, medium, null));
+            else Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
+        }
+        return parts;
+    }
+
     async Task LoopAsync(string? target, int holdMs, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led) return;
@@ -368,12 +388,7 @@ public sealed class KeyRunner(
             Fail("Die Abfolge hat kein Medium");
             return;
         }
-        var wanted = new List<LedMediumPayload>();
-        foreach (var id in ids)
-        {
-            if (payload.MediumOf(id) is { } medium) wanted.Add(medium);
-            else Fail($"LED-Medium «{id}» ist nicht (mehr) erfasst");
-        }
+        var wanted = Parts(target);
         if (wanted.Count == 0) return;
         if (animator is null)
         {
@@ -405,12 +420,14 @@ public sealed class KeyRunner(
 
     // Die Werbeschlaufe laeuft waehrend des Spiels: jede Spielerin mit ihren Sponsoren, bis
     // die naechste LED-Aktion kommt.
-    async Task AdvertsAsync(KeyContext ctx, CancellationToken stop)
+    // Die Werbeschlaufe zeigt eine Spielerin nach der anderen, und dazwischen laeuft, was die
+    // Taste als Schlaufe mitgibt: die ganze Sponsorenrunde zwischen zwei Spielerinnen.
+    async Task AdvertsAsync(string? between, int holdMs, KeyContext ctx, CancellationToken stop)
     {
         if (!payload.Hall.Offers.Led || clips is null || animator is null) return;
         try
         {
-            await animator.ShowAdvertsAsync(clips.Adverts(), screen => LedAsync(screen, ctx, stop), stop);
+            await animator.ShowAdvertsAsync(clips.Adverts(), Parts(between), holdMs, screen => LedAsync(screen, ctx, stop), stop);
         }
         catch (LedSwitchException e)
         {
@@ -535,7 +552,7 @@ public sealed class KeyRunner(
                 await LoopAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);
                 break;
             case KeyActions.LedAdverts:
-                await AdvertsAsync(ctx, stop);
+                await AdvertsAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);

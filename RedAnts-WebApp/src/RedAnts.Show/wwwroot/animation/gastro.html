@@ -7,11 +7,14 @@
      nicht angeschaut: darum kein Schnitt, kein Blitz, keine Bewegung ausser dem leisen
      Lauf auf der Bande.
 
-     DIE PREISE STEHEN HIER UNTEN IM KOPF DER DATEI und nirgends sonst. Wer etwas ändert,
-     ändert sie in ESSEN und TRINKEN; Zeilen dazunehmen oder wegnehmen geht auch, die
-     Tafel rechnet ihre Höhe selbst aus. -->
+     Sie nennt Beispiele, keine Preise: was es gibt, bleibt eine Saison lang gleich, was
+     es kostet, nicht.
+
+     DIE BEISPIELE STEHEN HIER UNTEN IM KOPF DER DATEI und nirgends sonst. Wer etwas
+     ändert, ändert es in ESSEN und TRINKEN; Zeilen dazunehmen oder wegnehmen geht auch,
+     die Tafel rechnet ihre Höhe selbst aus. -->
 <title>Gastrowerbung · ohne Spielerin</title>
-<meta name="description" content="Die Menütafel des Win4: Essen und Trinken mit Preisen, ruhig stehend, solange die Musik läuft.">
+<meta name="description" content="Die Menütafel des Win4: Beispiele aus Essen und Trinken, ruhig stehend, solange die Musik läuft.">
 <meta name="side" content="home">
 <meta name="height" content="768">
 <meta name="player" content="nein">
@@ -25,33 +28,33 @@
 <script src="bilder.js"></script>
 <script>
 const ESSEN = [
-  ['Pommes (vegan)', '6.00'],
-  ['Schnitzelbrot (vom Schwein)', '9.50'],
-  ['Sandwiches', '6.00'],
-  ['Butterbrezel / Gipfel', '2.50'],
-  ['Kuchen', '2.50'],
-  ['Wintidry', '9.90'],
-  ['Chips', '3.00'],
-  ['Schoko-Snack', '2.50'],
-  ['Gummisüsswaren', '1.00'],
-  ['Lollipop', '0.80'],
+  'Pommes (vegan)',
+  'Schnitzelbrot (vom Schwein)',
+  'Sandwiches',
+  'Butterbrezel / Gipfel',
+  'Kuchen',
+  'Wintidry',
+  'Chips',
+  'Schoko-Snack',
+  'Gummisüsswaren',
+  'Lollipop',
 ];
 
 const TRINKEN = [
-  ['Mate', '3.50'],
-  ['Focus Water', '5.00'],
-  ['Schorle', '5.00'],
-  ['Rivella', '5.00'],
-  ['Eistee', '5.00'],
-  ['Cola, Cola-Zero', '5.00'],
-  ['Mineral (mit/ohne)', '4.00'],
-  ['Bier (mit/ohne)', '6.50'],
-  ['Kaffee', '4.00'],
-  ['Tee', '3.00'],
+  'Mate',
+  'Focus Water',
+  'Schorle',
+  'Rivella',
+  'Eistee',
+  'Cola, Cola-Zero',
+  'Mineral (mit/ohne)',
+  'Bier (mit/ohne)',
+  'Kaffee',
+  'Tee',
 ];
 
-const FUSSNOTE = 'Mindestalter für Abgabe von Alkohol beträgt 18 Jahre. Alle Preise in CHF, inkl. MWST. '
-  + 'Angebot solange Vorrat. Herkunft Fleisch: Schweiz.';
+const FUSSNOTE = 'Eine Auswahl aus unserem Angebot, solange Vorrat. Die Preise stehen am Buffet. '
+  + 'Mindestalter für Abgabe von Alkohol beträgt 18 Jahre. Herkunft Fleisch: Schweiz.';
 
 hallenClip({
   wort: 'ESSEN & TRINKEN',
@@ -59,7 +62,7 @@ hallenClip({
   mitScoreboard: false,
   mitBande: true,
   wand: (ctx, ms, job, W, H) => gastroBild(ctx, ms, job, W, H, { essen: ESSEN, trinken: TRINKEN, fuss: FUSSNOTE }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'ESSEN & TRINKEN', ruhig: true }, lage),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'ÄN GUETÄ!', ticker: true }, lage),
 });
 </script>
 </body>

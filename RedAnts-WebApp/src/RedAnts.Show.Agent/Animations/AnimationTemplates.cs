@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using RedAnts.Show.Agent.Cloud;
 
 namespace RedAnts.Show.Agent.Animations;
 
-public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload, ILogger<AnimationTemplates> log) : BackgroundService
+public sealed partial class AnimationTemplates(AgentConfig config, PayloadStore payload, ILogger<AnimationTemplates> log) : BackgroundService
 {
     static readonly string[] Types = [".html", ".js", ".css"];
     static readonly TimeSpan Idle = TimeSpan.FromMinutes(10);
@@ -14,6 +15,7 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
     readonly object _gate = new();
     readonly ConcurrentDictionary<string, string> _clipVersions = new();
+    readonly ConcurrentDictionary<string, string> _clipEnds = new();
     string? _version;
     TaskCompletionSource _wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -36,6 +38,23 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
         _clipVersions.GetOrAdd(clip, wanted => EffectiveFolder is { } folder ? VersionOf(folder, wanted) : AgentConfig.Version + "/" + wanted);
 
     public bool Exists(string clip) => EffectiveFolder is { } folder && File.Exists(Path.Combine(folder, ClipFile(clip)));
+
+    // Was am Ende geschieht, sagt die Vorlage selbst, mit <meta name="end">: «zurueck» geht nach
+    // einer Weile auf das Spielbild, «stehen» lässt das letzte Bild stehen, bis die nächste Taste
+    // kommt, «schlaufe» spielt von vorn. Ohne Angabe bleibt es beim bisherigen Verhalten.
+    public string EndOf(string clip) => _clipEnds.GetOrAdd(clip, ReadEnd);
+
+    string ReadEnd(string clip)
+    {
+        if (EffectiveFolder is not { } folder) return ClipEnd.Back;
+        var file = Path.Combine(folder, ClipFile(clip));
+        if (!File.Exists(file)) return ClipEnd.Back;
+        try { return ClipEnd.Of(EndMeta().Match(File.ReadAllText(file)) is { Success: true } found ? found.Groups[1].Value : ""); }
+        catch (IOException) { return ClipEnd.Back; }
+    }
+
+    [GeneratedRegex("<meta\\s+name=\"end\"\\s+content=\"([^\"]*)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex EndMeta();
 
     public static string ClipFile(string clip) => clip + ".html";
 
@@ -122,6 +141,7 @@ public sealed class AnimationTemplates(AgentConfig config, PayloadStore payload,
             Directory.Delete(fresh, true);
             _version = null;
             _clipVersions.Clear();
+            _clipEnds.Clear();
         }
     }
 

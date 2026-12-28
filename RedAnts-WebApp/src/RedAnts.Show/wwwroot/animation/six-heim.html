@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Starting Six Heim».
+     Die Bande bleibt ruhig: ein Ticker mit dem Wort, kein Schnitt. Eine Aufstellung wird
+     gelesen, und ein Band, das dazu blitzt, nimmt den Blick vom Namen weg.
+
      Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
      sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
      was zeichne() bekommt, steht oben in clip.js. -->
@@ -10,6 +13,7 @@
 <meta name="description" content="Eine Spielerin der Startformation, mit den sechs Punkten der Aufstellung.">
 <meta name="side" content="home">
 <meta name="height" content="768">
+<meta name="end" content="stehen">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="clip.css">
@@ -26,7 +30,7 @@ hallenClip({
   mitScoreboard: false,
   mitBande: true,
   wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, sofort: true }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STARTING SIX' }, lage),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'STARTING SIX', ticker: true }, lage),
 });
 </script>
 </body>

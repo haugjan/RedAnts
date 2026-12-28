@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Tor Heim».
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Die Taste kommt, wenn der Jubel schon läuft und die Speakerin die Schützin nennt:
+     dann zählt nur noch, wer sie ist. Kein Vorspann, keine Kugel, sie steht vom ersten
+     Bild an da, das Wort im Signalband über ihr.
+
+     Nur der Screen: «Tor» hat die Bande eben erst bespielt, und zweimal dasselbe Band
+     hintereinander liest niemand. Was zeichne() bekommt, steht oben in clip.js. -->
 <title>Tor Heim · mit Spielerin</title>
-<meta name="description" content="Die Torschützin der Red Ants: dieselbe Kugel und derselbe Takt, am Schluss Foto, Nummer und Name.">
+<meta name="description" content="Die Torschützin der Red Ants, ohne Vorspann: Foto, Nummer und Name, darüber das Wort im Signalband.">
 <meta name="side" content="home">
 <meta name="height" content="576">
 <meta name="player" content="ja">
@@ -24,9 +27,8 @@ hallenClip({
   wort: 'TOOOR!',
   dauer: 5600,
   mitScoreboard: true,
-  mitBande: true,
-  wand: (ctx, ms, job, W, H) => torBild(ctx, ms, job, W, H, { p: HEIM, ende: 'karte' }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'TOOOR!', kugel: true }, lage),
+  mitBande: false,
+  wand: (ctx, ms, job, W, H) => spielerinBild(ctx, ms, job, W, H, { p: HEIM }),
 });
 </script>
 </body>

@@ -6,25 +6,26 @@
    ruhiges Bild, das neun Sekunden haengen bleibt. Jeder Anlass bekommt dabei
    sein eigenes Zeichen, damit nicht alles gleich aussieht.
 
-   Was den Gegnerinnen gilt, sieht anders aus: die alte graue Tafel, ruhig,
-   fast ohne Bewegung. Ein Gegentor ist kein eigener Treffer, und es soll sich
-   auch nicht so anfuehlen.
+   Was den Gegnerinnen gilt, sieht anders aus: die graue Tafel, ruhig, fast
+   ohne Bewegung. Ein Gegentor ist kein eigener Treffer, und es soll sich auch
+   nicht so anfuehlen.
 
    Die fliegende Hohlkugel bleibt den eigenen Toren vorbehalten.
 
    DIE FAMILIEN
    ------------
-     torBild      Tor, Tor Heim: Kugel, Wort, Splitter, Schluss
-     jubelBild    Assist, Big Save: Zeichen des Anlasses, Wort, Splitter, Spielerin
-     listeBild    Best Player, Kader, Starting Six: ruhiger, mit ihrem Zeichen
-     strafeBild   Strafe Heim: Trillerpfeife, die Spielerin, dann Boxplay
-     gastBild     alles, was den Gegnerinnen gilt: die alte graue Tafel
-     ansageBild   Powerplay, Boxplay allein: Trillerpfeife, ohne Spielerin
-     rufBild      Eigentor, Make some Noise: nur das Wort
-     tafelBild    Gewinnspiel: ein Wort, ein Satz, das Zeichen, dann steht es
-     timeoutBild  Timeout: ohne Schnitt, die Seite traegt die Farbe
-     gastroBild   die Karte des Win4: zwei Spalten mit Preisen
-     bandenBild   die Bandenkachel
+     torBild        Tor: Kugel, Wort, Splitter, Schluss
+     spielerinBild  Tor Speaker, Assist: ohne Vorspann, gleich die Spielerin
+     jubelBild      Big Save: Zeichen des Anlasses, Wort, Splitter, Spielerin
+     listeBild      Best Player, Kader, Starting Six: ruhiger, mit ihrem Zeichen
+     strafeBild     Strafe Heim: die Spielerin, dann Boxplay
+     gastBild       alles, was den Gegnerinnen gilt: die graue Tafel
+     ansageBild     Powerplay, Boxplay allein: Trillerpfeife, ohne Spielerin
+     rufBild        Eigentor, Make some Noise: nur das Wort
+     tafelBild      Gewinnspiel: ein Wort, ein Satz, das Zeichen, dann steht es
+     timeoutBild    Timeout: ohne Schnitt, die Seite traegt die Farbe
+     gastroBild     die Karte des Win4: zwei Spalten mit Beispielen
+     bandenBild     die Bandenkachel
 
    Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet unten ab.
    ========================================================================== */
@@ -38,18 +39,23 @@ const HEIM = {
   linie: F.signal,
 };
 
-/* Die Farben der alten Gast-Tafel, aus animation.css uebernommen. Sie stehen
-   ausserhalb der fuenf Vereinsfarben, und das ist Absicht: die Gegnerinnen
-   bekommen kein Vereinsrot, sondern das Grau, das sie immer hatten. */
+/* Die Farben der Gast-Tafel. Sie stehen ausserhalb der fuenf Vereinsfarben,
+   und das ist Absicht: die Gegnerinnen bekommen kein Vereinsrot, sondern ihr
+   eigenes Grau.
+
+   Hell, nicht mehr dunkel wie frueher: die Koepfe der Gegnerinnen kommen aus
+   fremden Mannschaftsbildern und sind oft grob freigestellt. Auf dunklem Grund
+   leuchtet jeder helle Rand um Haare und Schultern auf, auf hellem verschwindet
+   er. Die Schrift ist dafuer dunkel statt hell. */
 const GRAU = {
-  obenGrund: '#23211F',
-  untenGrund: '#171513',
-  panelOben: '#2C2A27',
-  panelMitte: '#46433E',
-  panelUnten: '#6B665F',
-  titel: '#D8D4CD',
-  text: '#A8A39B',
-  name: '#F0ECE4',
+  obenGrund: '#EDEBE7',
+  untenGrund: '#D3D0CA',
+  panelOben: '#F3F1ED',
+  panelMitte: '#E4E1DB',
+  panelUnten: '#C6C1B9',
+  titel: '#2B2825',
+  text: '#6A645C',
+  name: '#121110',
 };
 
 // Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
@@ -151,6 +157,35 @@ function jubelBild(ctx, ms, job, W, H, o) {
 }
 
 /* --------------------------------------------------------------------------
+   Tor Speaker, Assist. Ohne Vorspann: keine Kugel, kein Pfeil, kein Aufbau.
+   Die Spielerin steht vom ersten Bild an da, und das Ereignis steht im
+   Signalband ueber ihr.
+
+   Der Grund ist der Ablauf in der Halle: diese beiden Tasten kommen, wenn das
+   Tor schon gefallen und gejubelt ist. Wer es war, ist dann die ganze Frage,
+   und eine Einleitung davor waere nur Wartezeit.
+   -------------------------------------------------------------------------- */
+function spielerinBild(ctx, ms, job, W, H, o) {
+  const p = (o && o.p) || HEIM;
+  flaeche(ctx, p.grund, W, H);
+
+  const bandHoch = H * 0.17;
+  ctx.fillStyle = p.laut;
+  ctx.fillRect(0, 0, W, bandHoch);
+  wort(ctx, job.wort, W / 2, bandHoch / 2, bandHoch * 0.62, p.lautSchrift, takten(ms, 0, 1.05));
+
+  // Der Auftritt liegt vor der Zeit null: das erste Bild steht schon fertig da.
+  // Unter dem Band bleibt nur wenig Luft, denn was das Band nimmt, fehlt dem
+  // Portrait, und angesehen wird die Spielerin.
+  karte(ctx, ms, -1000, job, W, H, {
+    farbe: p.schrift,
+    werbung: true,
+    von: bandHoch + H * 0.03,
+    bis: H - H * 0.035,
+  });
+}
+
+/* --------------------------------------------------------------------------
    Best Player, Kader, Starting Six der Red Ants. Hier wird jemand vorgestellt,
    nicht gejubelt: ein Schnitt weniger, das Zeichen des Anlasses neben dem
    Wort, und die Spielerin steht laenger.
@@ -194,12 +229,16 @@ function listeBild(ctx, ms, job, W, H, o) {
 }
 
 /* --------------------------------------------------------------------------
-   Strafe Heim. Die Trillerpfeife, dann die bestrafte Spielerin, und zuletzt
-   das, worauf es der Halle ankommt: Boxplay.
+   Strafe Heim. Die bestrafte Spielerin, und zuletzt das, worauf es der Halle
+   ankommt: Boxplay.
+
+   Mit sofort faellt die Trillerpfeife davor weg: wer sitzt, ist die Nachricht,
+   und die Halle hat den Pfiff der Schiedsrichterin gerade selbst gehoert.
    -------------------------------------------------------------------------- */
 function strafeBild(ctx, ms, job, W, H, o) {
-  const S1 = 800, S2 = 3400, ENDE = 5600;
-  [S1, S2].forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
+  const sofort = o.sofort === true;
+  const S1 = sofort ? 0 : 800, S2 = 3400;
+  [S1, S2].filter(t => t > 0).forEach(t => ruck(ctx, ms, t, W, H, 180, 0));
   const p = o.p;
 
   if (ms < S1) {
@@ -207,7 +246,8 @@ function strafeBild(ctx, ms, job, W, H, o) {
     pfeife(ctx, W / 2 + 14, H / 2 + 24, 0.72 + 0.36 * ruhigRaus(Math.min(1, ms / 260)), ms / S1, p.linie);
   } else if (ms < S2) {
     flaeche(ctx, p.grund, W, H);
-    karte(ctx, ms, S1, job, W, H, { farbe: p.schrift, strafe: true });
+    // Vor der Zeit null begonnen heisst: das erste Bild zeigt sie schon ganz.
+    karte(ctx, ms, sofort ? -1000 : S1, job, W, H, { farbe: p.schrift, strafe: true });
   } else {
     flaeche(ctx, p.laut, W, H);
     splitterWort(ctx, o.betonung, W, H, ms, S2, 168, p.lautSchrift);
@@ -217,35 +257,27 @@ function strafeBild(ctx, ms, job, W, H, o) {
     ctx.restore();
   }
 
-  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+  [S1, S2].filter(t => t > 0).forEach(t => blitz(ctx, ms, t, W, H));
 }
 
 /* --------------------------------------------------------------------------
    Alles, was den Gegnerinnen gilt: Gegentor, Assist, Best Player, Starting
    Six, Kader und ihre Strafe.
 
-   Die alte graue Tafel, Zug um Zug: Verlauf im Grund, Panel rechts mit dem
-   Foto, Zeichen und Verein oben links, darunter Titel, Strich, Nummer und
-   Name. Keine Schnitte, keine Blitze, kein Splitter; alles blendet nur auf.
+   Die graue Tafel, Zug um Zug: Verlauf im Grund, Panel rechts mit dem Foto,
+   Zeichen und Verein oben links, darunter Titel, Strich, Nummer und Name.
+   Keine Schnitte, keine Blitze, kein Splitter; alles blendet nur auf.
 
-   Nur bei ihrer Strafe kommt am Schluss ein eigenes Bild dazu, denn Powerplay
-   gilt uns und nicht ihnen.
+   Zwei Schalter:
+
+     sofort     ohne Aufbau, alles steht im ersten Bild
+     ohneWort   ohne den Titel, denn er laeuft schon auf der Bande
    -------------------------------------------------------------------------- */
 function gastBild(ctx, ms, job, W, H, o) {
   o = o || {};
-  const BETONUNG = 3600;
-
-  if (o.betonung && ms >= BETONUNG) {
-    const p = HEIM;
-    flaeche(ctx, p.laut, W, H);
-    splitterWort(ctx, o.betonung, W, H, ms, BETONUNG, 168, p.lautSchrift);
-    ctx.save();
-    ctx.globalAlpha = blende(ms, BETONUNG + 500, 300);
-    zeile(ctx, job.strafe, W / 2, H - 92, 44, p.lautSchrift, 600);
-    ctx.restore();
-    blitz(ctx, ms, BETONUNG, W, H);
-    return;
-  }
+  // Wird eine Liste schnell runtergelesen, waere ein Aufbau vor jeder
+  // Spielerin nur Wartezeit. Dann stehen alle Blenden von Anfang an offen.
+  const auf = (ab, dauer) => (o.sofort ? 1 : blende(ms, ab, dauer));
 
   const k = H / 576;
   const grund = ctx.createLinearGradient(0, 0, 0, H);
@@ -260,7 +292,7 @@ function gastBild(ctx, ms, job, W, H, o) {
   panel.addColorStop(0.62, GRAU.panelMitte);
   panel.addColorStop(1, GRAU.panelUnten);
   ctx.save();
-  ctx.globalAlpha = blende(ms, 0, 420);
+  ctx.globalAlpha = auf(0, 420);
   ctx.fillStyle = panel;
   ctx.fillRect(W - 480, 0, 480, H);
   ctx.restore();
@@ -270,16 +302,14 @@ function gastBild(ctx, ms, job, W, H, o) {
   // Strich unter dem Kinn.
   if (job.foto) {
     ctx.save();
-    ctx.globalAlpha = blende(ms, 240, 520);
+    ctx.globalAlpha = auf(240, 520);
     einpassen(ctx, job.foto, W - 480, H - 480 * k, 480, 480 * k, false, 1);
     ctx.restore();
   }
 
-  // Bei ihrer Strafe bleibt ihr Zeichen weg. Die Ankuendigung gehoert uns, und
-  // ein Vereinslogo waere an dieser Stelle Werbung fuer die Falsche.
-  if (job.logo && !o.betonung) {
+  if (job.logo) {
     ctx.save();
-    ctx.globalAlpha = blende(ms, 160, 360);
+    ctx.globalAlpha = auf(160, 360);
     einpassen(ctx, job.logo, 40, 34 * k, 110, 104 * k, false);
     ctx.restore();
   }
@@ -288,7 +318,7 @@ function gastBild(ctx, ms, job, W, H, o) {
   ctx.textBaseline = 'top';
 
   ctx.save();
-  ctx.globalAlpha = blende(ms, 240, 360);
+  ctx.globalAlpha = auf(240, 360);
   ctx.fillStyle = GRAU.text;
   passend(ctx, (job.verein || '').toUpperCase(), 24 * k, 600, 340);
   ctx.fillText((job.verein || '').toUpperCase(), 166, 62 * k);
@@ -296,47 +326,52 @@ function gastBild(ctx, ms, job, W, H, o) {
 
   // Der Titel endet vor dem Panel, wie im alten Layout: 460 statt der ganzen
   // Breite. Ein langes Wort wird kleiner gesetzt, nicht abgeschnitten.
-  ctx.save();
-  ctx.globalAlpha = blende(ms, 420, 420);
-  ctx.fillStyle = GRAU.titel;
-  passend(ctx, job.wort, 120 * k, 300, 460);
-  ctx.fillText(job.wort, 34, 160 * k);
-  ctx.restore();
+  if (!o.ohneWort) {
+    ctx.save();
+    ctx.globalAlpha = auf(420, 420);
+    ctx.fillStyle = GRAU.titel;
+    passend(ctx, job.wort, 120 * k, 300, 460);
+    ctx.fillText(job.wort, 34, 160 * k);
+    ctx.restore();
+  }
 
-  const strich = 60 * blende(ms, 760, 300);
+  // Der Strich traegt alles, was unter ihm steht. Faellt der Titel weg, rueckt
+  // der ganze Block nach oben, statt eine Luecke zu bewachen.
+  const strichY = (o.ohneWort ? 285 : 336) * k;
+  const strich = 60 * auf(760, 300);
   if (strich > 0) {
     ctx.fillStyle = GRAU.text;
-    ctx.fillRect(40, 336 * k, strich, 4);
+    ctx.fillRect(40, strichY, strich, 4);
   }
 
   if (job.strafe) {
     ctx.save();
-    ctx.globalAlpha = blende(ms, 860, 300);
+    ctx.globalAlpha = auf(860, 300);
     ctx.font = '500 ' + (30 * k) + 'px Poppins, sans-serif';
     ctx.fillStyle = GRAU.text;
-    ctx.fillText(job.strafe, 116, 318 * k);
+    ctx.fillText(job.strafe, 116, strichY - 18 * k);
     ctx.restore();
   }
 
   ctx.save();
-  ctx.globalAlpha = blende(ms, 980, 300);
+  ctx.globalAlpha = auf(980, 300);
   ctx.font = '400 ' + (44 * k) + 'px Poppins, sans-serif';
   ctx.fillStyle = GRAU.titel;
-  ctx.fillText(job.nummer, 40, 356 * k);
+  ctx.fillText(job.nummer, 40, strichY + 20 * k);
   ctx.restore();
 
   ctx.save();
-  ctx.globalAlpha = blende(ms, 1140, 300);
+  ctx.globalAlpha = auf(1140, 300);
   ctx.fillStyle = GRAU.text;
   passend(ctx, (job.vorname || '').toUpperCase(), 30 * k, 500, 470);
-  ctx.fillText((job.vorname || '').toUpperCase(), 40, 418 * k);
+  ctx.fillText((job.vorname || '').toUpperCase(), 40, strichY + 82 * k);
   ctx.restore();
 
   ctx.save();
-  ctx.globalAlpha = blende(ms, 1280, 300);
+  ctx.globalAlpha = auf(1280, 300);
   ctx.fillStyle = GRAU.name;
   passend(ctx, (job.nachname || '').toUpperCase(), 54 * k, 600, 470);
-  ctx.fillText((job.nachname || '').toUpperCase(), 38, 452 * k);
+  ctx.fillText((job.nachname || '').toUpperCase(), 38, strichY + 116 * k);
   ctx.restore();
 
   ctx.textAlign = 'center';
@@ -451,6 +486,18 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
     return;
   }
 
+  // Dasselbe ruhige Bild in unseren Farben: ein Wort, das durchlaeuft, und
+  // sonst nichts. Fuer alles, was gelesen und nicht bejubelt wird; Schnitte
+  // und Blitze waeren dort nur Unruhe neben einer Liste oder einer Karte.
+  if (o.ticker) {
+    flaeche(ctx, HEIM.grund, W, H);
+    ticker(ctx, text, W, H, H * 0.48, F.beige, ms * 0.03, HEIM.linie);
+    ctx.fillStyle = HEIM.linie;
+    ctx.fillRect(0, 0, W, 8);
+    ctx.fillRect(0, H - 8, W, 8);
+    return;
+  }
+
   // Waehrend des Spiels soll die Bande nicht schneiden. Dann traegt sie nur die
   // Logos, ruhig und ohne Takt, und der Grund bleibt stehen.
   if (o.ruhig) {
@@ -555,8 +602,12 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
   // ganze Band. Sie laeuft genau einmal, nicht in jeder Kachel: die Kachel
   // weiss durch lage, wo sie auf dem Streifen liegt, und zeichnet den Ball nur,
   // wenn er gerade bei ihr vorbeikommt.
-  if (o.kugel && lage && ms < 1700) {
-    const weg = scharfRein(ms / 1700) * lage.lang;
+  //
+  // Sie nimmt sich dafuer Zeit und rollt gleichmaessig. Zehn Meter Bande in
+  // anderthalb Sekunden sah niemand als Ball, sondern nur als hellen Streifen.
+  const ROLLEN = 3400;
+  if (o.kugel && lage && ms < ROLLEN) {
+    const weg = (ms / ROLLEN) * lage.lang;
     const hier = weg - lage.x;
     if (hier > -H && hier < W + H) {
       kugel3d(ctx, hier, H / 2, H * 0.36, ms * 0.004, ms * 0.02, laut ? F.signal : F.dunkel);
@@ -624,7 +675,7 @@ function timeoutBild(ctx, ms, job, W, H, o) {
   wort(ctx, job.wort, W / 2, H * 0.31, 148 * k, schrift, gast ? 1 : anschlag(ms, 0));
   ctx.restore();
 
-  deckel(ctx, ms, 220, W, gast ? GRAU.panelUnten : HEIM.linie, H * 0.42);
+  deckel(ctx, ms, 220, W, gast ? GRAU.text : HEIM.linie, H * 0.42);
 
   ctx.save();
   ctx.globalAlpha = blende(ms, 300, 420);
@@ -639,29 +690,32 @@ function timeoutBild(ctx, ms, job, W, H, o) {
 
 /* --------------------------------------------------------------------------
    Gastrowerbung. Die Karte des Win4 im Kleid der anderen Animationen:
-   dunkelroter Grund, beige Schrift, oben das Signalband mit ESSEN, dem Zeichen
-   und TRINKEN, darunter zwei Spalten mit Zeilen und Preisen, unten der Hinweis.
-   Nur das Vereinszeichen steht auf Weiss, sonst keine Flaeche.
+   dunkelroter Grund, beige Schrift, zuoberst das Signalband mit ESSEN, dem
+   Zeichen und TRINKEN, darunter zwei Spalten mit Beispielen, unten der
+   Hinweis. Nur das Vereinszeichen steht auf Weiss, sonst keine Flaeche.
 
    Sie steht still. Wer eine Karte liest, will sie lesen und nicht verfolgen,
    und sie laeuft waehrend der Musik, also neben dem Geschehen und nicht darin.
 
-   DIE PREISE STEHEN IM KOPF VON gastro.html und nirgends sonst.
+   DIE BEISPIELE STEHEN IM KOPF VON gastro.html und nirgends sonst.
    -------------------------------------------------------------------------- */
 function gastroBild(ctx, ms, job, W, H, o) {
   const k = H / 768, p = HEIM;
   flaeche(ctx, p.grund, W, H);
 
-  const rand = 54 * k, kopfOben = 26 * k, kopfHoch = 96 * k;
+  // Das Band laeuft ueber die ganze Breite und sitzt auf der Oberkante. Mit
+  // Rand ringsum sah es aus wie ein Plakat, das jemand aufgeklebt hat; die
+  // Halle liest einen Kopf, der die Flaeche fuellt, schneller.
+  const rand = 54 * k, kopfHoch = 108 * k;
   ctx.fillStyle = p.linie;
-  ctx.fillRect(rand, kopfOben, W - rand * 2, kopfHoch);
+  ctx.fillRect(0, 0, W, kopfHoch);
 
-  const mitte = W / 2, plattenB = 132 * k, luft = 9 * k;
-  platte(ctx, mitte - plattenB / 2, kopfOben + luft, plattenB, kopfHoch - luft * 2, 1, job.logo);
-  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - 26 * k, kopfOben + kopfHoch / 2, 58 * k, 'right');
-  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + 26 * k, kopfOben + kopfHoch / 2, 58 * k, 'left');
+  const mitte = W / 2, plattenB = 132 * k, luft = 11 * k;
+  platte(ctx, mitte - plattenB / 2, luft, plattenB, kopfHoch - luft * 2, 1, job.logo);
+  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - 26 * k, kopfHoch / 2, 58 * k, 'right');
+  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + 26 * k, kopfHoch / 2, 58 * k, 'left');
 
-  const spalte = (W - rand * 2 - 44 * k) / 2, oben = kopfOben + kopfHoch + 38 * k;
+  const spalte = (W - rand * 2 - 44 * k) / 2, oben = kopfHoch + 44 * k;
   gastroSpalte(ctx, o.essen, rand, oben, spalte, H, k);
   gastroSpalte(ctx, o.trinken, rand + spalte + 44 * k, oben, spalte, H, k);
 
@@ -682,29 +736,25 @@ function kopfWort(ctx, text, x, y, groesse, wohin) {
   ctx.restore();
 }
 
-// Eine Spalte Zeilen: Name links, Preis rechts, dazwischen nichts als eine
-// duenne Linie. Die Zeilenhoehe richtet sich nach der Anzahl, damit eine Karte
-// mit zwoelf Zeilen genauso in die Flaeche passt wie eine mit acht.
+// Eine Spalte Beispiele: ein Name je Zeile, mittig, dazwischen nichts als eine
+// duenne Linie. Ohne Preise, denn die Tafel haengt eine Saison lang und eine
+// Zahl, die nicht mehr stimmt, ist schlimmer als gar keine. Die Zeilenhoehe
+// richtet sich nach der Anzahl, damit eine Karte mit zwoelf Zeilen genauso in
+// die Flaeche passt wie eine mit acht.
 function gastroSpalte(ctx, zeilen, x, oben, breit, H, k) {
   if (!zeilen || !zeilen.length) return;
   const platz = H - 92 * k - oben;
-  const hoch = Math.min(54 * k, platz / zeilen.length);
-  const preis = 104 * k;
+  const hoch = Math.min(60 * k, platz / zeilen.length);
   ctx.textBaseline = 'middle';
-  zeilen.forEach((paar, i) => {
-    const y = oben + i * hoch + hoch / 2;
+  ctx.textAlign = 'center';
+  zeilen.forEach((name, i) => {
     if (i > 0) {
       ctx.fillStyle = 'rgba(227,216,178,0.20)';
       ctx.fillRect(x, oben + i * hoch, breit, Math.max(1, k));
     }
-    const groesse = Math.round(hoch * 0.40);
     ctx.fillStyle = F.beige;
-    ctx.textAlign = 'left';
-    passend(ctx, paar[0], groesse, 600, breit - preis);
-    ctx.fillText(paar[0], x, y);
-    ctx.textAlign = 'right';
-    ctx.font = '800 ' + groesse + 'px Poppins, sans-serif';
-    ctx.fillText(paar[1], x + breit, y);
+    passend(ctx, name, Math.round(hoch * 0.44), 600, breit - 28 * k);
+    ctx.fillText(name, x + breit / 2, oben + i * hoch + hoch / 2);
   });
 }
 

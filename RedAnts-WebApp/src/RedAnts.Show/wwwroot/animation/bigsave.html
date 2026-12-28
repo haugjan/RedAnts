@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Big Save».
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Nur der Screen: die Parade fällt mitten ins Spiel, und die Bande läuft dabei in
+     ihrer eigenen Schlaufe weiter. Die Bilder stehen in bilder.js, was zeichne()
+     bekommt, steht oben in clip.js. -->
 <title>Big Save · mit Spielerin</title>
 <meta name="description" content="Die Parade, mit dem Schild, an dem der Ball abprallt.">
 <meta name="side" content="home">
@@ -24,9 +24,8 @@ hallenClip({
   wort: 'BIG SAVE!',
   dauer: 5600,
   mitScoreboard: true,
-  mitBande: true,
+  mitBande: false,
   wand: (ctx, ms, job, W, H) => jubelBild(ctx, ms, job, W, H, { p: HEIM, zeichen: schild }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'BIG SAVE!' }, lage),
 });
 </script>
 </body>
