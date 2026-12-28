@@ -9,5 +9,6 @@ public sealed class TicketsComposer : IComposer
         builder.Services.AddScoped<IEventTicketRepository, EventTicketRepository>();
         builder.Services.AddScoped<IEventTicketListReader, EventTicketListReader>();
         builder.Services.AddScoped<IPrintItemsReader, PrintItemsReader>();
+        builder.Services.AddScoped<IMatchTicketReader, MatchTicketReader>();
     }
 }

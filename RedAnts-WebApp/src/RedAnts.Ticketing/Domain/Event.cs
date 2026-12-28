@@ -2,6 +2,8 @@ namespace RedAnts.Ticketing.Domain;
 
 public sealed class Event
 {
+    private static readonly string[] OpponentSeparators = [" vs. ", " vs ", " gegen ", " – ", " - "];
+
     public int Id { get; private set; }
     public string Name { get; private set; }
     public string? Text { get; private set; }
@@ -15,10 +17,14 @@ public sealed class Event
     public string? HomeTeamLogoUrl { get; private set; }
     public string? AwayTeamLogoUrl { get; private set; }
     public string? AccessSecret { get; private set; }
+    public string? Opponent { get; private set; }
+    public string? Competition { get; private set; }
+
+    public string OpponentName => string.IsNullOrWhiteSpace(Opponent) ? OpponentFromName(Name) : Opponent.Trim();
 
     private Event(int id, string name, string? text, int seasonId, DateOnly date, TimeOnly startTime,
         bool timeUnknown, int venueId, EventStatus status, string? imageUrl, string? homeTeamLogoUrl,
-        string? awayTeamLogoUrl, string? accessSecret)
+        string? awayTeamLogoUrl, string? accessSecret, string? opponent, string? competition)
     {
         Id = id;
         Name = name;
@@ -33,11 +39,25 @@ public sealed class Event
         HomeTeamLogoUrl = homeTeamLogoUrl;
         AwayTeamLogoUrl = awayTeamLogoUrl;
         AccessSecret = accessSecret;
+        Opponent = opponent;
+        Competition = competition;
     }
 
     public static Event FromPersistence(int id, string name, string? text, int seasonId, DateOnly date,
         TimeOnly startTime, bool timeUnknown, int venueId, EventStatus status, string? imageUrl,
-        string? homeTeamLogoUrl, string? awayTeamLogoUrl, string? accessSecret) =>
+        string? homeTeamLogoUrl, string? awayTeamLogoUrl, string? accessSecret,
+        string? opponent = null, string? competition = null) =>
         new(id, name ?? "", text, seasonId, date, startTime, timeUnknown, venueId, status,
-            imageUrl, homeTeamLogoUrl, awayTeamLogoUrl, accessSecret);
+            imageUrl, homeTeamLogoUrl, awayTeamLogoUrl, accessSecret, opponent, competition);
+
+    public static string OpponentFromName(string? eventName)
+    {
+        var name = (eventName ?? "").Trim();
+        foreach (var separator in OpponentSeparators)
+        {
+            var at = name.IndexOf(separator, StringComparison.OrdinalIgnoreCase);
+            if (at >= 0) return name[(at + separator.Length)..].Trim();
+        }
+        return name;
+    }
 }

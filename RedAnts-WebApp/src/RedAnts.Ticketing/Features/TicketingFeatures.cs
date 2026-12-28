@@ -145,6 +145,7 @@ public static class TicketingFeatures
         typeof(SendEventTicketMail.Handler),
         typeof(CreateEventTicket.Handler),
         typeof(PrintTickets.Handler),
+        typeof(GetMatchTicketPdf.Handler),
         typeof(CreateFlexBundle.Handler),
         typeof(CreateEmptyFlexBundle.Handler),
         typeof(AddFlexTickets.Handler),

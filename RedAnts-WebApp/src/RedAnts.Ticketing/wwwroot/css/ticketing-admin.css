@@ -117,6 +117,21 @@
 .ta-qr-link:hover { opacity: 0.75; }
 .ta-col-actions > * + *, .ta-links > * + * { margin-left: 1rem; }
 
+.ta-pdf-actions { display: inline-flex; }
+.ta-menu-backdrop { position: fixed; inset: 0; z-index: 1200; }
+.ta-menu {
+    position: fixed; z-index: 1201; transform: translateX(-100%);
+    min-width: 11rem; padding: 0.25rem; background: #fff;
+    border: 1px solid var(--ta-border); border-radius: 4px; box-shadow: 0 6px 18px rgba(27, 38, 79, 0.18);
+    display: flex; flex-direction: column;
+}
+.ta-menu-item {
+    appearance: none; background: none; border: 0; cursor: pointer; text-align: left;
+    font-family: var(--ta-font); font-size: 0.82rem; color: var(--ta-ink); text-decoration: none;
+    padding: 0.45rem 0.6rem; border-radius: 3px; white-space: nowrap;
+}
+.ta-menu-item:hover { background: #eef6fc; color: var(--ta-accent); }
+
 .ta-status-actions { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; margin-top: 0.35rem; }
 .ta-status-actions .ta-link-btn { padding: 0; font-size: 0.78rem; color: var(--ta-accent); }
 .ta-status-actions .ta-link-btn:hover:not(:disabled) { background: none; border-color: transparent; text-decoration: underline; }

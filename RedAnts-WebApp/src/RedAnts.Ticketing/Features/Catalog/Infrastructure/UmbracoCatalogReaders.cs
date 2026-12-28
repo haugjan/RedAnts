@@ -72,7 +72,9 @@ internal static class CatalogContentMapper
             MediaUrl(node, A.EventImage),
             MediaUrl(node, A.EventHomeTeamLogo),
             MediaUrl(node, A.EventAwayTeamLogo),
-            SecretFromKey(node.Key));
+            SecretFromKey(node.Key),
+            node.Value<string>(A.EventOpponent),
+            node.Value<string>(A.EventCompetition));
     }
 }
 

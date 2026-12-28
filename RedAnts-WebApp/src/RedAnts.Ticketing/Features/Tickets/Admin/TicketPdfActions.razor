@@ -1,0 +1,70 @@
+@using Microsoft.AspNetCore.Components.Web
+
+@if (Compact)
+{
+    <span class="ta-pdf-actions">
+        <button type="button" class="ta-icon-btn" title="Als PDF drucken" @onclick="Open">🖨</button>
+        @if (_menuOpen)
+        {
+            <div class="ta-menu-backdrop" @onclick="Close"></div>
+            <div class="ta-menu" style="top:@(_top)px; left:@(_left)px">
+                <button type="button" class="ta-menu-item" @onclick="OpenTemplate">PDF (eigene Vorlage)</button>
+                <a class="ta-menu-item" href="@MatchPdfUrl" target="_blank" rel="noopener" @onclick="Close">PDF Ticket</a>
+            </div>
+        }
+    </span>
+}
+else if (Enabled)
+{
+    <button type="button" class="ta-btn ta-btn-ghost" title="Eigene Druckvorlage hochladen und QR-Codes daraufsetzen"
+            @onclick="OpenTemplate">PDF (eigene Vorlage)</button>
+    <a class="ta-btn ta-btn-ghost ta-btn-link" href="@MatchPdfUrl" target="_blank" rel="noopener"
+       title="Alle Tickets dieses Bundles im Red Ants Ticketlayout, eine Seite pro Ticket">PDF Tickets</a>
+}
+else
+{
+    <button type="button" class="ta-btn ta-btn-ghost" disabled title="@DisabledHint">PDF (eigene Vorlage)</button>
+    <button type="button" class="ta-btn ta-btn-ghost" disabled title="@DisabledHint">PDF Tickets</button>
+}
+
+@if (_showTemplate)
+{
+    <PrintEventTicketsDialog Uuid="Uuid"
+                             BundleId="BundleId"
+                             Subtitle="@Subtitle"
+                             OnClosed="() => _showTemplate = false" />
+}
+
+@code {
+    [Parameter] public int? BundleId { get; set; }
+    [Parameter] public Guid? Uuid { get; set; }
+    [Parameter] public string Subtitle { get; set; } = "";
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public string DisabledHint { get; set; } = "Zum Drucken zuerst ein Bundle wählen";
+
+    private bool _menuOpen;
+    private bool _showTemplate;
+    private double _top;
+    private double _left;
+
+    private bool Enabled => Uuid is not null || BundleId is > 0;
+
+    private string MatchPdfUrl => Uuid is { } u
+        ? $"/admin/tickets/pdf?uuid={u}"
+        : $"/admin/tickets/pdf?bundleId={BundleId}";
+
+    private void Open(MouseEventArgs e)
+    {
+        _top = e.ClientY + 8;
+        _left = e.ClientX + 8;
+        _menuOpen = true;
+    }
+
+    private void Close() => _menuOpen = false;
+
+    private void OpenTemplate()
+    {
+        _menuOpen = false;
+        _showTemplate = true;
+    }
+}

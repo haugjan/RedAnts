@@ -35,6 +35,6 @@ src/RedAnts.Ticketing/Features/Orders/Admin/AdminOrdersComponent.razor 368
 src/RedAnts.Ticketing/Features/SeasonPasses/Admin/AdminSeasonCardsComponent.razor 402
 src/RedAnts.Ticketing/Features/Stats/Admin/AdminStatsComponent.razor 629
 src/RedAnts.Ticketing/Features/Stats/Infrastructure/VisitStatsReaders.cs 400
-src/RedAnts.Ticketing/Features/Tickets/Admin/AdminTicketsComponent.razor 518
-src/RedAnts.Ticketing/Infrastructure/Content/TicketingContentTypeSeeder.cs 706
+src/RedAnts.Ticketing/Features/Tickets/Admin/AdminTicketsComponent.razor 488
+src/RedAnts.Ticketing/Infrastructure/Content/TicketingContentTypeSeeder.cs 708
 src/RedAnts.Ticketing/Infrastructure/TicketingMigration.cs 1082

@@ -61,11 +61,7 @@
                 <button type="button" class="ta-btn ta-btn-ghost" disabled="@(_result.Bundles.Count == 0)" @onclick="() => _showExport = true">
                     Export CSV
                 </button>
-                <button type="button" class="ta-btn ta-btn-ghost" disabled="@(_bundleFilter <= 0)"
-                        title="@(_bundleFilter <= 0 ? "Zum Drucken zuerst ein Bundle wählen" : "Alle Tickets dieses Bundles als PDF drucken")"
-                        @onclick="OpenBundlePrint">
-                    PDF drucken
-                </button>
+                <TicketPdfActions BundleId="@(_bundleFilter > 0 ? _bundleFilter : null)" Subtitle="@BundlePrintSubtitle" />
                 <button type="button" class="ta-btn ta-btn-ghost" disabled="@(_result.Tickets.Count == 0)" @onclick="() => _showBulk = true"
                         title="Die aktuell gefilterten Tickets mit E-Mail versenden">Tickets versenden</button>
                 <button type="button" class="ta-btn ta-btn-ghost" disabled="@(SelectedEventId <= 0)" @onclick="() => _showCreateBundle = true">
@@ -191,7 +187,7 @@
                                 <td class="ta-col-actions">
                                     <button type="button" class="ta-icon-btn" title="@(HasEmail(t) ? "E-Mail senden" : "Keine E-Mail hinterlegt")" disabled="@(!HasEmail(t))" @onclick="() => _mailFor = t">✉</button>
                                     <button type="button" class="ta-icon-btn" title="Bearbeiten" @onclick="() => _editing = t">✎</button>
-                                    <button type="button" class="ta-icon-btn" title="Als PDF drucken" @onclick="() => OpenSinglePrint(t.Uuid)">🖨</button>
+                                    <TicketPdfActions Compact="true" Uuid="t.Uuid" Subtitle="@($"Ticket-Nr. {AdminFormat.TicketNo(t.Uuid)}")" />
                                     @if (Identity?.IsAdmin == true)
                                     {
                                         <button type="button" class="ta-icon-btn ta-icon-btn-danger" title="Löschen" @onclick="() => _deleteTarget = t">🗑</button>
@@ -266,14 +262,6 @@
 @if (_showExport)
 {
     <ExportEventTicketsDialog Bundles="_result.Bundles" OnClosed="() => _showExport = false" />
-}
-
-@if (_showPrint)
-{
-    <PrintEventTicketsDialog Uuid="_printUuid"
-                             BundleId="_printBundleId"
-                             Subtitle="@_printSubtitle"
-                             OnClosed="() => _showPrint = false" />
 }
 
 @if (_mailFor is not null)
@@ -463,28 +451,10 @@
     private bool _showExport;
     private bool _showBulk;
 
-    private bool _showPrint;
-    private int? _printBundleId;
-    private Guid? _printUuid;
-    private string _printSubtitle = "";
-
-    private void OpenBundlePrint()
-    {
-        if (_bundleFilter <= 0) return;
-        var bundle = _result.Bundles.FirstOrDefault(b => b.Id == _bundleFilter);
-        _printBundleId = _bundleFilter;
-        _printUuid = null;
-        _printSubtitle = bundle is null ? "" : $"{bundle.Reference} · {bundle.TicketCount} Tickets · eine Seite pro Ticket";
-        _showPrint = true;
-    }
-
-    private void OpenSinglePrint(Guid uuid)
-    {
-        _printUuid = uuid;
-        _printBundleId = null;
-        _printSubtitle = $"Ticket-Nr. {AdminFormat.TicketNo(uuid)}";
-        _showPrint = true;
-    }
+    private string BundlePrintSubtitle =>
+        _result.Bundles.FirstOrDefault(b => b.Id == _bundleFilter) is { } bundle
+            ? $"{bundle.Reference} · {bundle.TicketCount} Tickets · eine Seite pro Ticket"
+            : "";
 
     private async Task CreatedAsync()
     {

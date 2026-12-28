@@ -6,8 +6,16 @@ using Umbraco.Cms.Core;
 namespace RedAnts.Ticketing.Features.Tickets.Admin;
 
 [Authorize(AuthenticationSchemes = Constants.Security.BackOfficeAuthenticationType)]
-public sealed class TicketPrintController(PrintTickets.Handler printing) : Controller
+public sealed class TicketPrintController(PrintTickets.Handler printing, GetMatchTicketPdf.Handler matchTickets) : Controller
 {
+    [HttpGet("/admin/tickets/pdf")]
+    public async Task<IActionResult> MatchTickets(int? bundleId, Guid? uuid)
+    {
+        if (bundleId is null && uuid is null) return BadRequest("Es wurde weder ein Bundle noch ein Ticket gewählt.");
+        var pdf = await matchTickets.HandleAsync(new GetMatchTicketPdf.Query(bundleId, uuid));
+        return pdf is null ? NotFound("Keine Tickets zum Drucken gefunden.") : File(pdf.Bytes, "application/pdf", pdf.FileName);
+    }
+
     [HttpPost("/admin/tickets/print")]
     [RequestSizeLimit(64 * 1024 * 1024)]
     public async Task<IActionResult> Print(

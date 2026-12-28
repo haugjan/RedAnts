@@ -1,3 +1,4 @@
+using RedAnts.Ticketing.Domain;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
@@ -32,9 +33,25 @@ public sealed class TicketingContentDefaults(
         using var _ = umbracoContextFactory.EnsureUmbracoContext();
         foreach (var entity in nodes)
         {
-            if (!TicketingLinks.TryApply(entity, urlProvider)) continue;
-            contentService.Save(entity);
+            var changed = TicketingLinks.TryApply(entity, urlProvider);
+            changed |= EventOpponentDefault.TryApply(entity);
+            if (changed) contentService.Save(entity);
         }
+    }
+}
+
+internal static class EventOpponentDefault
+{
+    public static bool TryApply(IContent node)
+    {
+        if (node.ContentType.Alias != A.EventType) return false;
+        if (!string.IsNullOrWhiteSpace(node.GetValue<string>(A.EventOpponent))) return false;
+
+        var opponent = Event.OpponentFromName(node.Name);
+        if (string.IsNullOrWhiteSpace(opponent)) return false;
+
+        node.SetValue(A.EventOpponent, opponent);
+        return true;
     }
 }
 

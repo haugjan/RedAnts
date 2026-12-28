@@ -40,6 +40,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Features\Tickets\Infrastructure\Fonts\TicketSans.ttf" />
+    <EmbeddedResource Include="Features\Tickets\Infrastructure\Fonts\Poppins-Regular.ttf" />
+    <EmbeddedResource Include="Features\Tickets\Infrastructure\Fonts\Poppins-Bold.ttf" />
   </ItemGroup>
 
   <ItemGroup>

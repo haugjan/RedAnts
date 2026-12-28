@@ -30,6 +30,8 @@ internal static class TicketingAliases
     public const string SeasonImage = "image";
 
     public const string EventText = "text";
+    public const string EventOpponent = "opponent";
+    public const string EventCompetition = "competition";
     public const string EventStart = "start";
     public const string EventTimeUnknown = "timeUnknown";
     public const string EventVenue = "venue";

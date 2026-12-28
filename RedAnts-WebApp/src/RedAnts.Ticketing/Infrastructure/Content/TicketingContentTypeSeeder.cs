@@ -41,6 +41,10 @@ public sealed class TicketingContentTypeSeeder(
     ILogger<TicketingContentTypeSeeder> logger) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     private const int SuperUser = Constants.Security.SuperUserId;
+    private const string OpponentLabel = "Gegner";
+    private const string OpponentHint = "Steht so auf dem gedruckten Ticket. Leer lassen übernimmt den Teil des Anlassnamens nach «vs.».";
+    private const string CompetitionLabel = "Wettbewerb";
+    private const string CompetitionHint = "Zusatz neben HEIMSPIEL auf dem gedruckten Ticket, etwa «CUP 1/2 Final». Leer lassen zeigt nur HEIMSPIEL.";
     private const string Group = "content";
     private const string GroupName = "Inhalt";
 
@@ -51,8 +55,7 @@ public sealed class TicketingContentTypeSeeder(
             EnsureContentTypes();
             EnsurePublicPageTypes();
             EnsureExternalEventType();
-            EnsureEventExtraProperties();
-            EnsureVenueArrivalProperty();
+            EnsureAddedProperties();
             EnsureVenueAddressProperty();
             EnsureContentStructure();
             EnsureMailSettings();
@@ -130,6 +133,8 @@ public sealed class TicketingContentTypeSeeder(
             Alias = A.EventType, Name = "Anlass", Icon = "icon-calendar"
         };
         evt.AddPropertyType(Prop(richText, A.EventText, "Text"), Group, GroupName);
+        evt.AddPropertyType(PropWithHint(textBox, A.EventOpponent, OpponentLabel, OpponentHint), Group, GroupName);
+        evt.AddPropertyType(PropWithHint(textBox, A.EventCompetition, CompetitionLabel, CompetitionHint), Group, GroupName);
         evt.AddPropertyType(Prop(dateTimeCh, A.EventStart, "Beginn"), Group, GroupName);
         evt.AddPropertyType(PropWithHint(boolean, A.EventTimeUnknown, "Zeit noch unbekannt", "Wenn aktiviert, wird überall nur das Datum angezeigt."), Group, GroupName);
         evt.AddPropertyType(Prop(contentPicker, A.EventVenue, "Ort"), Group, GroupName);
@@ -298,30 +303,27 @@ public sealed class TicketingContentTypeSeeder(
         logger.LogInformation("TicketingContentTypeSeeder: allowed external events below a season.");
     }
 
-    private void EnsureEventExtraProperties()
+    private void EnsureAddedProperties()
     {
-        var evt = contentTypeService.Get(A.EventType);
-        if (evt is null || evt.PropertyTypeExists(A.EventTimeUnknown)) return;
-
-        var all = dataTypeService.GetAll().ToList();
-        var boolean = all.FirstOrDefault(d => d.EditorAlias == "Umbraco.TrueFalse") ?? EnsureToggle(all);
-        evt.AddPropertyType(PropWithHint(boolean, A.EventTimeUnknown, "Zeit noch unbekannt", "Wenn aktiviert, wird überall nur das Datum angezeigt."), Group, GroupName);
-        contentTypeService.Save(evt, SuperUser);
-        logger.LogInformation("TicketingContentTypeSeeder: added '{Alias}' to the event type.", A.EventTimeUnknown);
+        EnsureProperty(A.EventType, "Umbraco.TrueFalse", A.EventTimeUnknown, "Zeit noch unbekannt", "Wenn aktiviert, wird überall nur das Datum angezeigt.");
+        EnsureProperty(A.EventType, "Umbraco.TextBox", A.EventOpponent, OpponentLabel, OpponentHint);
+        EnsureProperty(A.EventType, "Umbraco.TextBox", A.EventCompetition, CompetitionLabel, CompetitionHint);
+        EnsureProperty(A.VenueType, "Umbraco.RichText", A.VenueArrival, "Anreise");
     }
 
-    private void EnsureVenueArrivalProperty()
+    private void EnsureProperty(string typeAlias, string editorAlias, string propertyAlias, string name, string? hint = null)
     {
-        var venue = contentTypeService.Get(A.VenueType);
-        if (venue is null || venue.PropertyTypeExists(A.VenueArrival)) return;
+        var type = contentTypeService.Get(typeAlias);
+        if (type is null || type.PropertyTypeExists(propertyAlias)) return;
 
         var all = dataTypeService.GetAll().ToList();
-        var textBox = all.First(d => d.EditorAlias == "Umbraco.TextBox");
-        var richText = all.FirstOrDefault(d => d.EditorAlias == "Umbraco.RichText") ?? textBox;
-        venue.AddPropertyType(Prop(richText, A.VenueArrival, "Anreise"), Group, GroupName);
-        contentTypeService.Save(venue, SuperUser);
-        logger.LogInformation("TicketingContentTypeSeeder: added '{Alias}' to the venue type.", A.VenueArrival);
+        var dataType = all.FirstOrDefault(d => d.EditorAlias == editorAlias)
+            ?? (editorAlias == "Umbraco.TrueFalse" ? EnsureToggle(all) : all.First(d => d.EditorAlias == "Umbraco.TextBox"));
+        type.AddPropertyType(hint is null ? Prop(dataType, propertyAlias, name) : PropWithHint(dataType, propertyAlias, name, hint), Group, GroupName);
+        contentTypeService.Save(type, SuperUser);
+        logger.LogInformation("TicketingContentTypeSeeder: added '{Alias}' to '{Type}'.", propertyAlias, typeAlias);
     }
+
 
     private void EnsureVenueAddressProperty()
     {
