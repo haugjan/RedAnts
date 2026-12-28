@@ -15,7 +15,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "8-spieltag";
+    public const string Version = "9-spieltag";
 
     public const int PictureMs = 20000;
 
