@@ -23,6 +23,10 @@ public class ShippedClipsTests
     [InlineData("boxplay")]
     [InlineData("eigentor")]
     [InlineData("noise")]
+    [InlineData("gastro")]
+    [InlineData("gewinnspiel")]
+    [InlineData("timeout-heim")]
+    [InlineData("timeout-gast")]
     public void A_clip_that_belongs_to_nobody_speaks_for_the_club(string id)
     {
         Assert.True(Clip(id).Team);
@@ -54,6 +58,8 @@ public class ShippedClipsTests
     [InlineData("strafe-gast", false)]
     [InlineData("tor-heim", true)]
     [InlineData("strafe-heim", true)]
+    [InlineData("timeout-heim", true)]
+    [InlineData("timeout-gast", false)]
     public void Every_clip_knows_which_side_it_belongs_to(string id, bool home)
     {
         Assert.Equal(home, Clip(id).Home);
@@ -67,6 +73,9 @@ public class ShippedClipsTests
     [InlineData("noise", AnimationClip.FullHeight)]
     [InlineData("bp-heim", AnimationClip.FullHeight)]
     [InlineData("six-heim", AnimationClip.FullHeight)]
+    [InlineData("gewinnspiel", AnimationClip.FullHeight)]
+    [InlineData("timeout-heim", AnimationClip.FullHeight)]
+    [InlineData("timeout-gast", AnimationClip.FullHeight)]
     [InlineData("tor-heim", AnimationClip.WallHeight)]
     [InlineData("strafe-heim", AnimationClip.WallHeight)]
     [InlineData("kader-heim", AnimationClip.WallHeight)]

@@ -129,10 +129,11 @@ public class DeckPlanTests
         }
     }
 
-    // Die Pause braucht keine Zahl: sie wartet auf das Ende der Durchsage, auf das Ende der
-    // Gastro-Musik und auf das Ende des Gewinnspielfilms. Nur das Standbild der Schlaufe hat eine.
+    // Die Pause braucht keine Zahl: sie wartet dreimal auf das Ende eines Stücks, auf die
+    // Durchsage, die Gastro-Musik und die Gewinnspiel-Ansage. Nur das Standbild der Schlaufe
+    // hat eine.
     [Fact]
-    public void The_break_waits_for_the_music_and_the_film_instead_of_for_a_number()
+    public void The_break_waits_for_the_music_instead_of_for_a_number()
     {
         var board = Planned();
 
@@ -144,9 +145,9 @@ public class DeckPlanTests
             (KeyActions.LedMedium, "vorlage:gastro"),
             (KeyActions.MusicPlay, "m-gastro"),
             (KeyActions.WaitForMusic, null),
-            (KeyActions.LedMedium, "medium:gewinnspiel"),
+            (KeyActions.LedMedium, "vorlage:gewinnspiel"),
             (KeyActions.MusicPlay, "m-gewinn"),
-            (KeyActions.WaitForContent, null),
+            (KeyActions.WaitForMusic, null),
             (KeyActions.MusicPlay, "m-break"),
             (KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,elpag"),
         ], StepsOf(board, DeckPlanButtons.BreakWithRaffle.Id));
@@ -191,11 +192,11 @@ public class DeckPlanTests
     }
 
     [Fact]
-    public void The_break_without_the_raffle_leaves_the_film_out()
+    public void The_break_without_the_raffle_leaves_the_raffle_out()
     {
         var steps = StepsOf(Planned(), DeckPlanButtons.BreakWithout.Id);
 
-        Assert.DoesNotContain((KeyActions.LedMedium, "medium:gewinnspiel"), steps);
+        Assert.DoesNotContain((KeyActions.LedMedium, "vorlage:gewinnspiel"), steps);
         Assert.Equal(KeyActions.LedLoop, steps[^1].Action);
     }
 
@@ -230,6 +231,40 @@ public class DeckPlanTests
 
         Assert.Equal("Tor RA", goal.Label);
         Assert.Equal(KeyActions.MusicPlay, Assert.Single(goal.Action.Sequence).Action);
+    }
+
+    // Timeout geht an beide Flächen: an vMix, weil der Livestream die Seite nennen muss, und an
+    // die Wand, mit der Vorlage der Seite. Zwei Tasten, zwei Vorlagen: im Saal soll man nicht
+    // raten müssen, wessen Auszeit läuft.
+    [Fact]
+    public void A_timeout_names_its_side_in_the_livestream_and_on_the_wall()
+    {
+        var board = Planned();
+
+        foreach (var home in new[] { true, false })
+        {
+            var steps = StepsOf(board, TabBoardPhases.Timeout(home));
+            var title = board.Button(TabBoardPhases.Timeout(home))!.Action.Sequence
+                .Single(step => step.Action == KeyActions.VmixShow);
+
+            Assert.Equal("title:timeout", title.Target);
+            Assert.Equal(home ? "home" : "away", title.Side);
+            Assert.Equal((KeyActions.LedMedium, home ? "vorlage:timeout-heim" : "vorlage:timeout-gast"), steps[^1]);
+        }
+    }
+
+    // Das Gewinnspiel ist eine Animation wie die anderen und kein Film mehr: sie steht, solange
+    // die Ansage läuft, und wartet darum auf das Stück und nicht auf eine Laufzeit.
+    [Fact]
+    public void The_raffle_shows_its_animation_and_waits_for_the_announcement()
+    {
+        Assert.Equal(
+        [
+            (KeyActions.LedMedium, "vorlage:gewinnspiel"),
+            (KeyActions.MusicPlay, "m-gewinn"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedStop, null),
+        ], StepsOf(Planned(), DeckPlanButtons.Raffle.Id));
     }
 
     [Fact]

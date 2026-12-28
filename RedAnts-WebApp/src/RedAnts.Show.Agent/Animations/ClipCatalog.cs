@@ -29,15 +29,19 @@ public sealed class ClipCatalog(PayloadStore payload, RosterPictures pictures, A
         return jobs;
     }
 
-    // A clip that places no player, such as «Make some Noise»: it belongs to no side and to no
-    // person, so a sequence can show it the way it shows a medium.
+    // A clip that places no player, such as «Make some Noise»: it belongs to no person, so a
+    // sequence can show it the way it shows a medium. It does belong to a side, though: the
+    // guests' timeout carries their name and their crest, and the template says which side it is.
     public ClipJob? Standalone(string id)
     {
         if (id is not { Length: > 0 }) return null;
-        if (!payload.Standalone.Any(clip => clip.Id.Equals(id, StringComparison.OrdinalIgnoreCase))) return null;
+        if (payload.Standalone.FirstOrDefault(clip => clip.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } wanted) return null;
         var own = payload.Game.OwnSide(payload.Hall.TeamId);
-        return TeamJob(own, true, payload.Game.Side(own), id.ToLowerInvariant());
+        var side = wanted.Home ? own : Other(own);
+        return TeamJob(side, wanted.Home, payload.Game.Side(side), id.ToLowerInvariant());
     }
+
+    static string Other(string side) => side.Equals("away", StringComparison.OrdinalIgnoreCase) ? "home" : "away";
 
     // Die Werbeschlaufe zeigt der Reihe nach jede Spielerin der eigenen Mannschaft mit ihren
     // Sponsoren. Wer kein Foto hat, bekommt wie ueberall das Vereinszeichen.

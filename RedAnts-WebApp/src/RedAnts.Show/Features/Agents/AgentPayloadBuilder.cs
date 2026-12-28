@@ -48,7 +48,7 @@ public sealed class AgentPayloadBuilder(
     // A clip that places no player stands on its own, so a sequence may show it like a medium.
     // A band template places no player either, but it belongs on the other surface.
     private static IReadOnlyList<StandaloneClipPayload> Standalone(IReadOnlyList<AnimationTemplate> animations) =>
-        AnimationClips.From(animations).Where(clip => clip.Team && !clip.Band).Select(clip => new StandaloneClipPayload(clip.Id, clip.Label)).ToList();
+        AnimationClips.From(animations).Where(clip => clip.Team && !clip.Band).Select(clip => new StandaloneClipPayload(clip.Id, clip.Label, clip.Home)).ToList();
 
     private async Task<IReadOnlyList<LedMediumPayload>> MediaAsync()
     {

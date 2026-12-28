@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Pausen-Gewinnspiel».
+     Inhalt des alten Films, Kleid der anderen Animationen: der Anlass gross, darunter der
+     Satz, der sagt, was zu tun ist, und das Vereinszeichen auf Weiss. Nach dem Schnitt
+     bleibt die Tafel stehen, solange die Durchsage läuft; der Agent hält das letzte Bild.
+
+     DER SATZ STEHT HIER UNTEN und nirgends sonst. -->
+<title>Pausen-Gewinnspiel · ohne Spielerin</title>
+<meta name="description" content="Die Tafel zum Pausen-Gewinnspiel: «Los kaufen, treffen und gewinnen!», ruhig stehend, solange die Durchsage läuft.">
+<meta name="side" content="home">
+<meta name="height" content="768">
+<meta name="player" content="nein">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="clip.css">
+</head>
+<body>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
+<script src="bilder.js"></script>
+<script>
+const SATZ = 'Los kaufen, treffen und gewinnen!';
+
+hallenClip({
+  wort: 'PAUSEN-GEWINNSPIEL',
+  dauer: 4200,
+  mitScoreboard: false,
+  mitBande: true,
+  wand: (ctx, ms, job, W, H) => tafelBild(ctx, ms, job, W, H, { p: HEIM, unten: SATZ }),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'GEWINNSPIEL' }, lage),
+});
+</script>
+</body>
+</html>

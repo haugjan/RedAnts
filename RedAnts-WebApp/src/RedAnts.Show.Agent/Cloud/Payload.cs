@@ -427,8 +427,8 @@ public sealed record AgentPayload(
 public sealed record BandPairPayload(string Wall, string Band);
 
 // A clip that places no player: it can go on the wall on its own, like a medium, and the
-// backoffice offers it wherever an LED medium can be chosen.
-public sealed record StandaloneClipPayload(string Id, string Label);
+// backoffice offers it wherever an LED medium can be chosen. Home says whose clip it is.
+public sealed record StandaloneClipPayload(string Id, string Label, bool Home = true);
 
 public sealed record LedMediumPayload(string Id, string Name, string Kind, string Url, int Width = 0, int Height = 0)
 {

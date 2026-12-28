@@ -21,6 +21,9 @@
      gastBild     alles, was den Gegnerinnen gilt: die alte graue Tafel
      ansageBild   Powerplay, Boxplay allein: Trillerpfeife, ohne Spielerin
      rufBild      Eigentor, Make some Noise: nur das Wort
+     tafelBild    Gewinnspiel: ein Wort, ein Satz, das Zeichen, dann steht es
+     timeoutBild  Timeout: ohne Schnitt, die Seite traegt die Farbe
+     gastroBild   die Karte des Win4: zwei Spalten mit Preisen
      bandenBild   die Bandenkachel
 
    Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet unten ab.
@@ -559,50 +562,111 @@ function bandenBild(ctx, ms, job, W, H, o, lage) {
 }
 
 /* --------------------------------------------------------------------------
-   Gastrowerbung. Die Menuetafel des Win4, nachgebaut nach der Vorlage des
-   Vereins: oben das rote Band mit ESSEN, dem Zeichen und TRINKEN, darunter
-   zwei Spalten mit Zeilen und Preisen, unten der Hinweis.
-
-   Sie steht still. Wer eine Tafel liest, will sie lesen und nicht verfolgen,
-   und sie laeuft waehrend der Musik, also neben dem Geschehen und nicht darin.
-   Der helle Grund ist Absicht und die einzige Stelle, an der die Animationen
-   ihn verwenden: eine Preisliste auf Dunkelrot liest sich schlecht.
+   Eine Tafel, die gelesen wird: das Pausen-Gewinnspiel. Sie kommt wie die
+   anderen Animationen herein, mit Schnitt und Blitz, und bleibt danach stehen,
+   solange die Durchsage laeuft. Was zu tun ist, steht in einem Satz darunter,
+   und das Vereinszeichen steht auf Weiss.
    -------------------------------------------------------------------------- */
-const GASTRO = {
-  grund: '#F1EFEC',
-  bandOben: '#B01F28',
-  bandUnten: '#E8A0A6',
-  titel: F.beige,
-  zeile: '#1A1A1A',
-  linie: '#C7171A',
-  feld: '#FFFFFF',
-};
+function tafelBild(ctx, ms, job, W, H, o) {
+  const p = (o && o.p) || HEIM, k = H / 768, S1 = 900, S2 = 1800;
 
+  if (ms < S1) {
+    flaeche(ctx, p.grund, W, H);
+    ringe(ctx, ms, 0, W, H, p);
+    wort(ctx, job.wort, W / 2, H / 2, 128 * k, p.schrift, anschlag(ms, 0));
+  } else if (ms < S2) {
+    flaeche(ctx, p.laut, W, H);
+    wort(ctx, job.wort, W / 2, H / 2, 128 * k, p.lautSchrift, anschlag(ms, S1));
+  } else {
+    flaeche(ctx, p.grund, W, H);
+    ringe(ctx, ms, S2, W, H, p);
+    deckel(ctx, ms, S2, W, p.linie, H * 0.17);
+    wort(ctx, job.wort, W / 2, H * 0.30, 112 * k, p.schrift, takten(ms, S2, 1.04));
+    ctx.save();
+    ctx.globalAlpha = blende(ms, S2 + 180, 340);
+    zeile(ctx, o.unten, W / 2, H * 0.45, 48 * k, F.weiss, 700, W * 0.80);
+    ctx.restore();
+    if (job.logo) {
+      const breit = 420 * k, hoch = 230 * k;
+      platte(ctx, W / 2 - breit / 2, H * 0.56, breit, hoch, wachsen(ms, S2 + 300, 260), job.logo);
+    }
+  }
+
+  [S1, S2].forEach(t => blitz(ctx, ms, t, W, H));
+}
+
+/* --------------------------------------------------------------------------
+   Timeout. Sachlich und ohne Schnitt: wer die Auszeit nimmt, steht gross da,
+   darunter der Verein und sein Zeichen. Unsere traegt das Vereinsrot, ihre die
+   graue Tafel der Gegnerinnen; so ist auf einen Blick klar, wessen Minute
+   laeuft, auch wenn beide Tasten dasselbe Wort tragen.
+   -------------------------------------------------------------------------- */
+function timeoutBild(ctx, ms, job, W, H, o) {
+  const gast = !!(o && o.gast), k = H / 768;
+
+  if (gast) {
+    const grund = ctx.createLinearGradient(0, 0, 0, H);
+    grund.addColorStop(0, GRAU.obenGrund);
+    grund.addColorStop(1, GRAU.untenGrund);
+    ctx.fillStyle = grund;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    flaeche(ctx, HEIM.grund, W, H);
+    ringe(ctx, ms, 0, W, H, HEIM);
+  }
+
+  const schrift = gast ? GRAU.titel : HEIM.schrift;
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 0, 360);
+  wort(ctx, job.wort, W / 2, H * 0.31, 148 * k, schrift, gast ? 1 : anschlag(ms, 0));
+  ctx.restore();
+
+  deckel(ctx, ms, 220, W, gast ? GRAU.panelUnten : HEIM.linie, H * 0.42);
+
+  ctx.save();
+  ctx.globalAlpha = blende(ms, 300, 420);
+  zeile(ctx, job.verein, W / 2, H * 0.51, 54 * k, gast ? GRAU.name : HEIM.schrift, 800);
+  ctx.restore();
+
+  if (job.logo) {
+    const breit = 400 * k, hoch = 220 * k;
+    platte(ctx, W / 2 - breit / 2, H * 0.60, breit, hoch, wachsen(ms, 420, 280), job.logo);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Gastrowerbung. Die Karte des Win4 im Kleid der anderen Animationen:
+   dunkelroter Grund, beige Schrift, oben das Signalband mit ESSEN, dem Zeichen
+   und TRINKEN, darunter zwei Spalten mit Zeilen und Preisen, unten der Hinweis.
+   Nur das Vereinszeichen steht auf Weiss, sonst keine Flaeche.
+
+   Sie steht still. Wer eine Karte liest, will sie lesen und nicht verfolgen,
+   und sie laeuft waehrend der Musik, also neben dem Geschehen und nicht darin.
+
+   DIE PREISE STEHEN IM KOPF VON gastro.html und nirgends sonst.
+   -------------------------------------------------------------------------- */
 function gastroBild(ctx, ms, job, W, H, o) {
-  const k = H / 768;
-  flaeche(ctx, GASTRO.grund, W, H);
+  const k = H / 768, p = HEIM;
+  flaeche(ctx, p.grund, W, H);
 
-  const kopfHoch = 150 * k, rand = 56 * k;
-  const band = ctx.createLinearGradient(rand, 0, W - rand, 0);
-  band.addColorStop(0, GASTRO.bandOben);
-  band.addColorStop(1, GASTRO.bandUnten);
-  ctx.fillStyle = band;
-  ctx.fillRect(rand, 18 * k, W - rand * 2, kopfHoch);
+  const rand = 54 * k, kopfOben = 26 * k, kopfHoch = 96 * k;
+  ctx.fillStyle = p.linie;
+  ctx.fillRect(rand, kopfOben, W - rand * 2, kopfHoch);
 
-  const mitte = W / 2;
-  if (job.logo) einpassen(ctx, job.logo, mitte - 60 * k, 24 * k, 120 * k, kopfHoch - 12 * k, false);
-  kopfWort(ctx, 'ESSEN', mitte - 120 * k, 18 * k + kopfHoch / 2, 72 * k, 'right');
-  kopfWort(ctx, 'TRINKEN', mitte + 120 * k, 18 * k + kopfHoch / 2, 72 * k, 'left');
+  const mitte = W / 2, plattenB = 132 * k, luft = 9 * k;
+  platte(ctx, mitte - plattenB / 2, kopfOben + luft, plattenB, kopfHoch - luft * 2, 1, job.logo);
+  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - 26 * k, kopfOben + kopfHoch / 2, 58 * k, 'right');
+  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + 26 * k, kopfOben + kopfHoch / 2, 58 * k, 'left');
 
-  const spalte = (W - rand * 2 - 52 * k) / 2;
-  gastroSpalte(ctx, o.essen, rand, 200 * k, spalte, H, k);
-  gastroSpalte(ctx, o.trinken, rand + spalte + 52 * k, 200 * k, spalte, H, k);
+  const spalte = (W - rand * 2 - 44 * k) / 2, oben = kopfOben + kopfHoch + 38 * k;
+  gastroSpalte(ctx, o.essen, rand, oben, spalte, H, k);
+  gastroSpalte(ctx, o.trinken, rand + spalte + 44 * k, oben, spalte, H, k);
 
-  ctx.fillStyle = GASTRO.zeile;
+  ctx.fillStyle = 'rgba(227,216,178,0.62)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.font = '600 ' + Math.round(17 * k) + 'px Poppins, sans-serif';
-  umbruch(ctx, o.fuss, rand, H - 64 * k, W - rand * 2, 24 * k);
+  umbruch(ctx, o.fuss, rand, H - 74 * k, W - rand * 2, 23 * k);
 }
 
 function kopfWort(ctx, text, x, y, groesse, wohin) {
@@ -610,40 +674,34 @@ function kopfWort(ctx, text, x, y, groesse, wohin) {
   ctx.font = '900 ' + Math.round(groesse) + 'px Poppins, sans-serif';
   ctx.textAlign = wohin;
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.fillText(text, x + groesse * 0.05, y + groesse * 0.06);
-  ctx.fillStyle = GASTRO.titel;
+  ctx.fillStyle = F.beige;
   ctx.fillText(text, x, y);
   ctx.restore();
 }
 
-// Eine Spalte Zeilen: Name links, Preis rechts in einem eigenen Feld, wie auf der Vorlage.
+// Eine Spalte Zeilen: Name links, Preis rechts, dazwischen nichts als eine
+// duenne Linie. Die Zeilenhoehe richtet sich nach der Anzahl, damit eine Karte
+// mit zwoelf Zeilen genauso in die Flaeche passt wie eine mit acht.
 function gastroSpalte(ctx, zeilen, x, oben, breit, H, k) {
   if (!zeilen || !zeilen.length) return;
-  const platz = H - oben - 86 * k;
-  const hoch = Math.min(52 * k, platz / zeilen.length);
-  const preis = 92 * k;
+  const platz = H - 92 * k - oben;
+  const hoch = Math.min(54 * k, platz / zeilen.length);
+  const preis = 104 * k;
+  ctx.textBaseline = 'middle';
   zeilen.forEach((paar, i) => {
-    const y = oben + i * hoch;
-    ctx.strokeStyle = GASTRO.linie;
-    ctx.lineWidth = Math.max(1, 1.5 * k);
-    ctx.fillStyle = GASTRO.feld;
-    ctx.fillRect(x, y, breit, hoch);
-    ctx.strokeRect(x, y, breit, hoch);
-    ctx.beginPath();
-    ctx.moveTo(x + breit - preis, y);
-    ctx.lineTo(x + breit - preis, y + hoch);
-    ctx.stroke();
-
-    ctx.fillStyle = GASTRO.zeile;
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 ' + Math.round(hoch * 0.42) + 'px Poppins, sans-serif';
+    const y = oben + i * hoch + hoch / 2;
+    if (i > 0) {
+      ctx.fillStyle = 'rgba(227,216,178,0.20)';
+      ctx.fillRect(x, oben + i * hoch, breit, Math.max(1, k));
+    }
+    const groesse = Math.round(hoch * 0.40);
+    ctx.fillStyle = F.beige;
     ctx.textAlign = 'left';
-    passend(ctx, paar[0], hoch * 0.42, 700, breit - preis - 28 * k);
-    ctx.fillText(paar[0], x + 16 * k, y + hoch / 2);
+    passend(ctx, paar[0], groesse, 600, breit - preis);
+    ctx.fillText(paar[0], x, y);
     ctx.textAlign = 'right';
-    ctx.font = '700 ' + Math.round(hoch * 0.42) + 'px Poppins, sans-serif';
-    ctx.fillText(paar[1], x + breit - 16 * k, y + hoch / 2);
+    ctx.font = '800 ' + groesse + 'px Poppins, sans-serif';
+    ctx.fillText(paar[1], x + breit, y);
   });
 }
 

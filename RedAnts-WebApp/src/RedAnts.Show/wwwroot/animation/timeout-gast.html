@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Animation «Timeout Gegner».
+     Sachlich und ohne Schnitt: das Wort, der Verein, das Zeichen. Es gibt sie zweimal,
+     einmal je Seite, weil in der Halle zählt, wessen Auszeit läuft; die Farbe sagt es,
+     nicht die Beschriftung. Das Bild bleibt stehen, bis die nächste Taste kommt. -->
+<title>Timeout Gegner · ohne Spielerin</title>
+<meta name="description" content="Die Auszeit der Gegnerinnen: das Wort TIMEOUT auf der grauen Tafel, darunter ihr Verein und ihr Zeichen.">
+<meta name="side" content="away">
+<meta name="height" content="768">
+<meta name="player" content="nein">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="clip.css">
+</head>
+<body>
+<script src="clip.js"></script>
+<script src="zeichnen.js"></script>
+<script src="pfeife.js"></script>
+<script src="bilder.js"></script>
+<script>
+hallenClip({
+  wort: 'TIMEOUT',
+  dauer: 2600,
+  mitScoreboard: false,
+  mitBande: true,
+  wand: (ctx, ms, job, W, H) => timeoutBild(ctx, ms, job, W, H, { gast: true }),
+  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'TIMEOUT' }, lage),
+});
+</script>
+</body>
+</html>

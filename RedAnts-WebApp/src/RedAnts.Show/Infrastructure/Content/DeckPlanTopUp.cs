@@ -14,7 +14,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "5-spieltag";
+    public const string Version = "6-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -28,11 +28,9 @@ public static class DeckPlanTopUp
         public const string Mobiliar = "Mobiliar";
         public const string Lidl = "LIDL";
         public const string LidlStart = "LIDL Anfang";
-        public const string Raffle = "Gewinnspiel";
-        public const string Timeout = "Timeout Screen";
 
         public static readonly IReadOnlyList<string> All =
-            [Fp, Ochsner, Kempa, Update, Elpag, Mobiliar, Lidl, LidlStart, Raffle, Timeout];
+            [Fp, Ochsner, Kempa, Update, Elpag, Mobiliar, Lidl, LidlStart];
 
         public static readonly IReadOnlyList<string> Loop = [Fp, Ochsner, Kempa, Update, Elpag];
 
@@ -41,6 +39,11 @@ public static class DeckPlanTopUp
 
     public const string GastroClip = "gastro";
     public const string NoiseClip = "noise";
+    public const string RaffleClip = "gewinnspiel";
+
+    // Zwei Vorlagen statt einer: in der Halle zählt, wessen Auszeit läuft, und die Animation
+    // sagt es mit der Farbe und dem Vereinszeichen.
+    public static string TimeoutClip(bool home) => home ? "timeout-heim" : "timeout-gast";
 
     public const string RaffleMusicName = "Gewinnspiel";
     public const string BestPlayerMusicName = "Best Player";
@@ -198,7 +201,7 @@ internal sealed class DeckPlan
         Sequence(Planned.Gastro, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
         Sequence(Planned.Raffle, TabBoardPhases.Open,
-            Show(DeckPlanTopUp.Media.Raffle), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilContentEnds, Home);
+            Animation(DeckPlanTopUp.RaffleClip), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilMusicEnds, Home);
         Set(Planned.Sponsors, TabBoardPhases.Open, TabBoardStart.Categories.Before, null,
             Play(Planned.BreakMusic), Loop(DeckPlanTopUp.Media.BeforeGame));
         Special(SpecialKey.SquadIntroAway, "Kadervorstellung Gast", TabBoardPhases.Away);
@@ -231,7 +234,7 @@ internal sealed class DeckPlan
             Sequence(Planned.TimeoutOf(home), color,
                 OwnMusic,
                 new KeyStep(KeyActions.VmixShow, "title:timeout", Event: "timeout", Side: side),
-                Show(DeckPlanTopUp.Media.Timeout));
+                Animation(DeckPlanTopUp.TimeoutClip(home)));
             Set(Planned.EmptyNetOf(home), color, TabBoardPhases.Categories.During, null,
                 new KeyStep(KeyActions.VmixShow, "title:emptynet", Event: "emptynet", Side: side));
         }
@@ -247,9 +250,9 @@ internal sealed class DeckPlan
         [
             Play(Planned.LidlBreak), Show(DeckPlanTopUp.Media.Lidl), UntilMusicEnds,
             Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds,
-            raffle ? Show(DeckPlanTopUp.Media.Raffle) : null,
+            raffle ? Animation(DeckPlanTopUp.RaffleClip) : null,
             raffle ? PlayTrack(DeckPlanTopUp.RaffleMusicName) : null,
-            raffle ? UntilContentEnds : null,
+            raffle ? UntilMusicEnds : null,
             Play(Planned.BreakMusic), Loop(DeckPlanTopUp.Media.Loop),
         ];
     }
