@@ -55,6 +55,21 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
         return new Combined(target, null);
     }
 
+    // Eine Animation, die nur den Screen beschreibt, mit einer Bande aus der Mediathek: beide
+    // kommen in ein Bild, weil die Ausgabe immer die Masse der ganzen Halle hat und eine Bande
+    // nebenher in dieser Halle niemand sieht.
+    public async Task<string> OverAsync(string clip, LedMediumPayload band, CancellationToken stop)
+    {
+        var shape = new HallShape(payload.Hall.Devices);
+        var bandFile = await media.LocalAsync(band, stop);
+        Directory.CreateDirectory(Folder);
+        var target = Path.Combine(Folder, $"{Stamp(Path.GetFileNameWithoutExtension(clip))}+{Stamp(band.Id)}+{shape.Width}x{shape.Height}.mp4");
+        if (!File.Exists(target))
+            await Task.Run(() => Write(target, null, clip, band.IsPicture ? bandFile : null, band.IsClip ? bandFile : null,
+                shape, Path.GetFileNameWithoutExtension(clip), band.Name), stop);
+        return target;
+    }
+
     static Combined Frozen(string picture, string? wallFile, string? bandFile, HallShape shape)
     {
         var bgra = Ground(wallFile, bandFile, shape);

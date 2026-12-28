@@ -24,7 +24,7 @@
      rufBild        Eigentor, Make some Noise: nur das Wort
      tafelBild      Gewinnspiel: ein Wort, ein Satz, das Zeichen, dann steht es
      timeoutBild    Timeout: ohne Schnitt, die Seite traegt die Farbe
-     gastroBild     die Karte des Win4: zwei Spalten mit Beispielen
+     gastroBild     das Buffet des Win4: eine Folge kurzer Zeilen
      bandenBild     die Bandenkachel
 
    Alles, was zaehlt, liegt ueber 500: die AXA-Arena schneidet unten ab.
@@ -43,19 +43,23 @@ const HEIM = {
    und das ist Absicht: die Gegnerinnen bekommen kein Vereinsrot, sondern ihr
    eigenes Grau.
 
-   Hell, nicht mehr dunkel wie frueher: die Koepfe der Gegnerinnen kommen aus
-   fremden Mannschaftsbildern und sind oft grob freigestellt. Auf dunklem Grund
-   leuchtet jeder helle Rand um Haare und Schultern auf, auf hellem verschwindet
-   er. Die Schrift ist dafuer dunkel statt hell. */
+   Der Grund ist dunkel, wie er es immer war: eine Tafel, die zwischen unseren
+   Bildern haengt, soll die Halle nicht aufhellen, und die Schrift steht darauf
+   hell.
+
+   Hell ist nur das Feld hinter dem Portrait. Die Koepfe der Gegnerinnen kommen
+   aus fremden Mannschaftsbildern und sind oft grob freigestellt; auf dunklem
+   Grund leuchtet jeder Rand um Haare und Schultern auf, vor dem hellen Feld
+   verschwindet er. */
 const GRAU = {
-  obenGrund: '#EDEBE7',
-  untenGrund: '#D3D0CA',
+  obenGrund: '#23211F',
+  untenGrund: '#171513',
   panelOben: '#F3F1ED',
   panelMitte: '#E4E1DB',
   panelUnten: '#C6C1B9',
-  titel: '#2B2825',
-  text: '#6A645C',
-  name: '#121110',
+  titel: '#D8D4CD',
+  text: '#A8A39B',
+  name: '#F0ECE4',
 };
 
 // Auftauchen auf dem Takt: von klein, kurz darueber hinaus, dann ruhig atmen.
@@ -165,14 +169,22 @@ function jubelBild(ctx, ms, job, W, H, o) {
    Tor schon gefallen und gejubelt ist. Wer es war, ist dann die ganze Frage,
    und eine Einleitung davor waere nur Wartezeit.
    -------------------------------------------------------------------------- */
+// Das Signalband ueber der Karte: das Ereignis, gross, auf dem Vereinsrot. Es
+// gibt zurueck, wieviel Hoehe es der Karte wegnimmt, damit beide dieselbe Zahl
+// rechnen und das Portrait nicht darunter verschwindet.
+function signalband(ctx, ms, ab, job, W, H, p) {
+  const hoch = H * 0.17;
+  ctx.fillStyle = p.laut;
+  ctx.fillRect(0, 0, W, hoch);
+  wort(ctx, job.wort, W / 2, hoch / 2, hoch * 0.62, p.lautSchrift, takten(ms, ab, 1.05));
+  return hoch;
+}
+
 function spielerinBild(ctx, ms, job, W, H, o) {
   const p = (o && o.p) || HEIM;
   flaeche(ctx, p.grund, W, H);
 
-  const bandHoch = H * 0.17;
-  ctx.fillStyle = p.laut;
-  ctx.fillRect(0, 0, W, bandHoch);
-  wort(ctx, job.wort, W / 2, bandHoch / 2, bandHoch * 0.62, p.lautSchrift, takten(ms, 0, 1.05));
+  const bandHoch = signalband(ctx, ms, 0, job, W, H, p);
 
   // Der Auftritt liegt vor der Zeit null: das erste Bild steht schon fertig da.
   // Unter dem Band bleibt nur wenig Luft, denn was das Band nimmt, fehlt dem
@@ -189,6 +201,10 @@ function spielerinBild(ctx, ms, job, W, H, o) {
    Best Player, Kader, Starting Six der Red Ants. Hier wird jemand vorgestellt,
    nicht gejubelt: ein Schnitt weniger, das Zeichen des Anlasses neben dem
    Wort, und die Spielerin steht laenger.
+
+   Mit band bleibt das Ereignis im Signalband ueber ihr stehen, statt mit dem
+   Vorspann zu verschwinden. Das braucht, wer die Bande nicht mitnimmt: laeuft
+   dort Werbung, stuende das Wort sonst nirgends mehr.
    -------------------------------------------------------------------------- */
 function listeBild(ctx, ms, job, W, H, o) {
   // Kader und Starting Six stellen eine Spielerin nach der anderen vor. Eine
@@ -222,7 +238,11 @@ function listeBild(ctx, ms, job, W, H, o) {
     flaeche(ctx, p.grund, W, H);
     // Sofort heisst sofort: die Karte beginnt ihren Auftritt vor dem ersten Bild,
     // damit das erste Bild schon die Spielerin zeigt und nicht eine leere Flaeche.
-    karte(ctx, ms, sofort ? -1000 : S2, job, W, H, { farbe: p.schrift, werbung: true });
+    const ab = sofort ? -1000 : S2;
+    const bandHoch = o.band ? signalband(ctx, ms, S2, job, W, H, p) : 0;
+    karte(ctx, ms, ab, job, W, H, bandHoch
+      ? { farbe: p.schrift, werbung: true, von: bandHoch + H * 0.03, bis: H - H * 0.035 }
+      : { farbe: p.schrift, werbung: true });
   }
 
   [S1, S2].filter(t => t > 0).forEach(t => blitz(ctx, ms, t, W, H));
@@ -689,41 +709,67 @@ function timeoutBild(ctx, ms, job, W, H, o) {
 }
 
 /* --------------------------------------------------------------------------
-   Gastrowerbung. Die Karte des Win4 im Kleid der anderen Animationen:
+   Gastrowerbung. Das Buffet des Win4 im Kleid der anderen Animationen:
    dunkelroter Grund, beige Schrift, zuoberst das Signalband mit ESSEN, dem
-   Zeichen und TRINKEN, darunter zwei Spalten mit Beispielen, unten der
-   Hinweis. Nur das Vereinszeichen steht auf Weiss, sonst keine Flaeche.
+   Vereinszeichen und TRINKEN. Nur das Zeichen steht auf Weiss, sonst keine
+   Flaeche.
 
-   Sie steht still. Wer eine Karte liest, will sie lesen und nicht verfolgen,
-   und sie laeuft waehrend der Musik, also neben dem Geschehen und nicht darin.
+   Darunter steht keine Karte mehr, sondern Werbung: eine kurze Zeile nach der
+   anderen, «Lust auf …», «Pommes?», «Schnitzelbrot?». Wer waehrend der Musik
+   kurz hochschaut, liest ein Wort und bekommt Hunger; eine Liste mit zwanzig
+   Zeilen las in derselben Zeit niemand zu Ende.
 
-   DIE BEISPIELE STEHEN IM KOPF VON gastro.html und nirgends sonst.
+   Keine Preise: die Tafel haengt eine Saison lang und eine Zahl, die nicht
+   mehr stimmt, ist schlimmer als gar keine.
+
+   DIE ZEILEN STEHEN IM KOPF VON gastro.html und nirgends sonst.
    -------------------------------------------------------------------------- */
 function gastroBild(ctx, ms, job, W, H, o) {
-  const k = H / 768, p = HEIM;
+  const p = HEIM;
   flaeche(ctx, p.grund, W, H);
 
   // Das Band laeuft ueber die ganze Breite und sitzt auf der Oberkante. Mit
   // Rand ringsum sah es aus wie ein Plakat, das jemand aufgeklebt hat; die
   // Halle liest einen Kopf, der die Flaeche fuellt, schneller.
-  const rand = 54 * k, kopfHoch = 108 * k;
+  const kopfHoch = H * 0.17;
   ctx.fillStyle = p.linie;
   ctx.fillRect(0, 0, W, kopfHoch);
 
-  const mitte = W / 2, plattenB = 132 * k, luft = 11 * k;
+  const mitte = W / 2, plattenB = kopfHoch * 1.22, luft = kopfHoch * 0.1;
   platte(ctx, mitte - plattenB / 2, luft, plattenB, kopfHoch - luft * 2, 1, job.logo);
-  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - 26 * k, kopfHoch / 2, 58 * k, 'right');
-  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + 26 * k, kopfHoch / 2, 58 * k, 'left');
+  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - kopfHoch * 0.24, kopfHoch / 2, kopfHoch * 0.54, 'right');
+  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + kopfHoch * 0.24, kopfHoch / 2, kopfHoch * 0.54, 'left');
 
-  const spalte = (W - rand * 2 - 44 * k) / 2, oben = kopfHoch + 44 * k;
-  gastroSpalte(ctx, o.essen, rand, oben, spalte, H, k);
-  gastroSpalte(ctx, o.trinken, rand + spalte + 44 * k, oben, spalte, H, k);
+  const fussY = H - H * 0.105;
+  gastroFolge(ctx, ms, o.zeilen, o.wechsel, W, kopfHoch, fussY - H * 0.03);
 
+  if (!o.fuss) return;
   ctx.fillStyle = 'rgba(227,216,178,0.62)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.font = '600 ' + Math.round(17 * k) + 'px Poppins, sans-serif';
-  umbruch(ctx, o.fuss, rand, H - 74 * k, W - rand * 2, 23 * k);
+  ctx.font = '600 ' + Math.round(H * 0.028) + 'px Poppins, sans-serif';
+  umbruch(ctx, o.fuss, W * 0.053, fussY, W - W * 0.106, H * 0.038);
+}
+
+// Eine Zeile nach der anderen: sie steigt auf, steht ihren Takt lang und geht
+// wieder. Nach der letzten faengt die Folge von vorn an, damit die Tafel so
+// lange haengen kann, wie die Musik dauert, ohne dass jemand ein Ende sieht.
+//
+// Die Schriftgroesse holt sich die Zeile aus dem Platz zwischen Band und
+// Fussnote, und ein langes Wort wird kleiner gesetzt statt abgeschnitten: so
+// passt «Schnitzelbrot?» genauso hin wie «Kuchen?».
+function gastroFolge(ctx, ms, zeilen, wechsel, W, oben, unten) {
+  if (!zeilen || !zeilen.length) return;
+  const takt = wechsel || 1800;
+  const n = Math.floor(ms / takt), seit = ms - n * takt;
+  const hoch = unten - oben;
+  const rein = ruhigRaus(Math.min(1, seit / 320));
+  const raus = 1 - ruhigRaus(Math.max(0, (seit - (takt - 300)) / 300));
+  ctx.save();
+  ctx.globalAlpha = rein * raus;
+  wort(ctx, zeilen[n % zeilen.length], W / 2, oben + hoch / 2 + (1 - rein) * hoch * 0.12,
+    hoch * 0.40, F.beige, takten(ms, n * takt, 1.05), W * 0.84);
+  ctx.restore();
 }
 
 function kopfWort(ctx, text, x, y, groesse, wohin) {
@@ -734,28 +780,6 @@ function kopfWort(ctx, text, x, y, groesse, wohin) {
   ctx.fillStyle = F.beige;
   ctx.fillText(text, x, y);
   ctx.restore();
-}
-
-// Eine Spalte Beispiele: ein Name je Zeile, mittig, dazwischen nichts als eine
-// duenne Linie. Ohne Preise, denn die Tafel haengt eine Saison lang und eine
-// Zahl, die nicht mehr stimmt, ist schlimmer als gar keine. Die Zeilenhoehe
-// richtet sich nach der Anzahl, damit eine Karte mit zwoelf Zeilen genauso in
-// die Flaeche passt wie eine mit acht.
-function gastroSpalte(ctx, zeilen, x, oben, breit, H, k) {
-  if (!zeilen || !zeilen.length) return;
-  const platz = H - 92 * k - oben;
-  const hoch = Math.min(60 * k, platz / zeilen.length);
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  zeilen.forEach((name, i) => {
-    if (i > 0) {
-      ctx.fillStyle = 'rgba(227,216,178,0.20)';
-      ctx.fillRect(x, oben + i * hoch, breit, Math.max(1, k));
-    }
-    ctx.fillStyle = F.beige;
-    passend(ctx, name, Math.round(hoch * 0.44), 600, breit - 28 * k);
-    ctx.fillText(name, x + breit / 2, oben + i * hoch + hoch / 2);
-  });
 }
 
 // Fliesstext ueber mehrere Zeilen, weil der Hinweis laenger ist als eine Zeile.

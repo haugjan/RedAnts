@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Pausen-Gewinnspiel».
+     Die Bande kommt nicht aus dieser Seite, sondern aus der Mediathek: im Backoffice steht
+     neben der Animation ein Bandenmedium (La Pergola), und der Agent legt beide in ein Bild.
      Inhalt des alten Films, Kleid der anderen Animationen: der Anlass gross, darunter der
      Satz, der sagt, was zu tun ist, und das Vereinszeichen auf Weiss. Nach dem Schnitt
      bleibt die Tafel stehen, solange die Durchsage läuft; der Agent hält das letzte Bild.
@@ -11,7 +13,7 @@
 <title>Pausen-Gewinnspiel · ohne Spielerin</title>
 <meta name="description" content="Die Tafel zum Pausen-Gewinnspiel: «Los kaufen, treffen und gewinnen!», ruhig stehend, solange die Durchsage läuft.">
 <meta name="side" content="home">
-<meta name="height" content="768">
+<meta name="height" content="576">
 <meta name="end" content="schlaufe">
 <meta name="player" content="nein">
 <link rel="stylesheet" href="fonts.css">
@@ -28,10 +30,9 @@ const SATZ = 'Los kaufen, treffen und gewinnen!';
 hallenClip({
   wort: 'PAUSEN-GEWINNSPIEL',
   dauer: 4200,
-  mitScoreboard: false,
-  mitBande: true,
+  mitScoreboard: true,
+  mitBande: false,
   wand: (ctx, ms, job, W, H) => tafelBild(ctx, ms, job, W, H, { p: HEIM, unten: SATZ }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'GEWINNSPIEL' }, lage),
 });
 </script>
 </body>

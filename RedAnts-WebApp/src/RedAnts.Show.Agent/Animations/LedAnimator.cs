@@ -44,6 +44,20 @@ public sealed class LedAnimator(
         return Offered(ScreenPlaylists.Name(band, scoreboard));
     }
 
+    // Was auf die Wand geht: der Clip selbst, oder, wenn die Animation nur den Screen
+    // beschreibt und im Backoffice eine Bande dazu steht, beide in einem Bild. Die Ausgabe hat
+    // immer die Masse der ganzen Halle; ein Bild ohne Bande zoege sie sonst auseinander.
+    async Task<(string File, bool Band)> WallAsync(ClipJob job, CancellationToken stop)
+    {
+        var file = library.PathOf(job);
+        if (library.ShapeOf(job).Band) return (file, true);
+        if (payload.BandFor(job.Clip) is not { } companion) return (file, false);
+        return (await pairs.OverAsync(file, companion, stop), true);
+    }
+
+    string ScreenOf(ClipJob job, bool band) =>
+        Offered(ScreenPlaylists.Name(band, library.ShapeOf(job).Scoreboard));
+
     string Offered(string wanted) =>
         payload.Hall.LedCommand(wanted) is { Length: > 0 } ? wanted : Switch is { Length: > 0 } other ? other : LiveScreen;
 
@@ -112,7 +126,7 @@ public sealed class LedAnimator(
             log.LogWarning("Keine LED-Vorlage für die NDI-Animation; erwartet wird eine von {Screens}", string.Join(", ", ScreenPlaylists.All));
             return false;
         }
-        await BandWithAsync(job.Clip, stop);
+        await ClearBandAsync();
         return library.Has(job)
             ? await PlayClipAsync(output, job, showScreen, backToGame, stop)
             : await ShowStillAsync(output, job, showScreen, backToGame, stop);
@@ -120,12 +134,12 @@ public sealed class LedAnimator(
 
     async Task<bool> PlayClipAsync(NdiOutput output, ClipJob job, Func<string, Task> showScreen, Func<Task> backToGame, CancellationToken stop)
     {
-        var clip = library.PathOf(job);
+        var (clip, band) = await WallAsync(job, stop);
         CancelReturn();
         var running = CancellationTokenSource.CreateLinkedTokenSource(stop);
         await output.PrepareAsync(clip, running.Token);
         OnWall = new NdiPicture(clip, true, DateTimeOffset.UtcNow.Ticks);
-        var fault = await SwitchedAsync(showScreen, ScreenFor(job));
+        var fault = await SwitchedAsync(showScreen, ScreenOf(job, band));
         lock (_gate) _running = running;
         _ = Task.Run(() => PlayThenReturnAsync(output, clip, templates.EndOf(job.Clip), backToGame, running));
         if (fault is not null) throw new LedSwitchException(fault);
@@ -238,7 +252,7 @@ public sealed class LedAnimator(
     {
         var output = Ready();
         CancelReturn();
-        await BandWithAsync(job.Clip, stop);
+        await ClearBandAsync();
         if (!library.Has(job))
         {
             // Not rendered yet: the end picture goes up at once and the clip is caught up after.
@@ -250,22 +264,20 @@ public sealed class LedAnimator(
             if (await SwitchedAsync(showScreen, ScreenFor(job)) is { } refused) throw new LedSwitchException(refused);
             return;
         }
-        await PlayAndHoldAsync(output, library.PathOf(job), job.Clip, showScreen, stop, ScreenFor(job),
+        var (file, band) = await WallAsync(job, stop);
+        await PlayAndHoldAsync(output, file, job.Clip, showScreen, stop, ScreenOf(job, band),
             templates.EndOf(job.Clip) == ClipEnd.Loop);
     }
 
-    // The band belongs to the wall: whatever goes up there takes its band along, and a wall
-    // content without one clears the band so the hall's own loop returns.
-    async Task BandWithAsync(string wall, CancellationToken stop)
+    // Die eigene Bandenquelle bleibt leer, solange eine Animation laeuft: was zu ihrem Bild
+    // gehoert, ist schon darin, und zwei Wege zur selben Flaeche liefen in der Halle
+    // auseinander. Die Bande aus einem Schritt («led.bande») bleibt davon unberuehrt.
+    async Task ClearBandAsync()
     {
-        try
-        {
-            if (payload.BandFor(wall) is { } companion) await band.ShowAsync(companion, stop);
-            else await band.ClearAsync();
-        }
+        try { await band.ClearAsync(); }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.LogWarning("Die Bande zu {Wall} kam nicht: {Message}", wall, e.Message);
+            log.LogWarning("Die Bande liess sich nicht leeren: {Message}", e.Message);
         }
     }
 
@@ -357,6 +369,13 @@ public sealed class LedAnimator(
             await Task.Delay(hold, step.Token);
         }
         catch (OperationCanceledException) when (!running.IsCancellationRequested) { }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Ein Stueck, das sich nicht abspielen laesst, nimmt nicht die ganze Schlaufe mit.
+            // Sie laeuft mit den uebrigen weiter, und der Fehler steht im Protokoll.
+            log.LogWarning("«{Name}» liess sich nicht zeigen: {Message}", part.Name, e.Message);
+            await Task.Delay(TimeSpan.FromSeconds(1), running.Token);
+        }
         finally { lock (_gate) if (_step == step) _step = null; }
     }
 

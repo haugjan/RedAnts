@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <!-- Animation «Best Player Heim».
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
-     was zeichne() bekommt, steht oben in clip.js. -->
+     Nur der Screen: auf der Bande läuft inzwischen Werbung, und darum muss das Wort hier
+     stehen. Es bleibt nach dem Vorspann im Signalband über ihr, wie bei «Tor Heim»; die
+     Spielerin bleibt die Hauptsache und behält den Rest der Fläche.
+
+     Die Bilder stehen in bilder.js, was zeichne() bekommt, steht oben in clip.js. -->
 <title>Best Player Heim · mit Spielerin</title>
 <meta name="description" content="Best Player der Red Ants, mit dem Stern.">
 <meta name="side" content="home">
@@ -26,7 +28,7 @@ hallenClip({
   dauer: 5000,
   mitScoreboard: false,
   mitBande: false,
-  wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: stern }),
+  wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: stern, band: true }),
 });
 </script>
 </body>

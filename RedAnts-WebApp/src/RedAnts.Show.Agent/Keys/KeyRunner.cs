@@ -153,7 +153,12 @@ public sealed class KeyRunner(
             log.LogWarning("Keine LED-Vorlage für {Event}", name);
             return;
         }
-        await led.SendAsync(Templates.Expand(command, ctx, payload.Game, live), stop);
+        // Dieselbe Grafik-Playlist noch einmal zu starten heisst, sie neu zu starten, und die
+        // Halle zeigt dabei einen Moment lang ihr Grundbild. Bei diesen Playlists bringt das
+        // nichts, denn das Bild kommt über NDI und nicht aus der Playlist: zwischen zwei
+        // Spielerinnen der Kadervorstellung blitzte so das Spielbild auf.
+        var schon = ScreenPlaylists.Is(name) && LedShown.Equals(name, StringComparison.OrdinalIgnoreCase);
+        if (!schon) await led.SendAsync(Templates.Expand(command, ctx, payload.Game, live), stop);
         LedOnAir = ctx.Player is { } player ? $"{name}\n{player.Display} {player.Name}" : name;
         LedShown = name;
         LedContext = ctx;

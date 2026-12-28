@@ -15,7 +15,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "11-spieltag";
+    public const string Version = "12-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -98,6 +98,10 @@ internal sealed class DeckPlan
     static KeyStep Animation(string clip) => new(KeyActions.LedMedium, KeyActions.ClipPrefix + clip);
 
     static KeyStep Home => new(KeyActions.LedStop);
+
+    // Stille vor dem Auftritt: was noch lief, hört auf, auch wenn die Taste selbst kein Stück
+    // mitbringt. Der Wartesong soll nicht unter der LIDL-Werbung weiterlaufen.
+    static KeyStep Silence => new(KeyActions.MusicStop);
 
     static KeyStep UntilMusicEnds => new(KeyActions.WaitForMusic);
 
@@ -253,7 +257,7 @@ internal sealed class DeckPlan
             OwnMusic, Show(MobiliarScreen), UntilContentEnds, Home);
         Named(Planned.Waiting);
         Sequence(Planned.LidlWelcome, TabBoardPhases.Open,
-            OwnMusic, Show(Media.LidlStart), UntilContentEnds, Home);
+            Silence, OwnMusic, Show(Media.LidlStart), UntilContentEnds, Home);
         Sequence(Planned.Entrance, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.NoiseClip), OwnMusic);
         Sequence(Planned.Conjuring, TabBoardPhases.Open, OwnMusic, Home);
@@ -306,7 +310,8 @@ internal sealed class DeckPlan
         Sequence(Planned.LidlBreak, TabBoardPhases.Open,
             OwnMusic, Show(LidlScreen), UntilContentEnds, Home);
         Leagued(Planned.BreakWithRaffle, TabBoardPhases.Open, BreakRun);
-        Leagued(Planned.BreakTwoFirst, TabBoardPhases.Open, BreakPart);
+        // Die zweite Pause ohne Gewinnspiel: das lief schon in der ersten.
+        Set(Planned.BreakTwoFirst, TabBoardPhases.Open, TabBoardStart.Categories.Break, null, BreakPart(raffle: false));
         // Die Musik der Pause bringt ihre Schlaufe mit: wer sie drückt, will nicht nur Ton,
         // sondern auch wieder Werbung auf der Wand.
         Sequence(Planned.BreakMusic, TabBoardPhases.Open, OwnMusic, Loop(Ids(LoopMedia)));

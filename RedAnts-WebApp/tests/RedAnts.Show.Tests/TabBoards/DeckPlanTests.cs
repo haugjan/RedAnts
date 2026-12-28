@@ -349,9 +349,6 @@ public class DeckPlanTests
             (KeyActions.LedMedium, "vorlage:gastro"),
             (KeyActions.MusicPlay, "m-gastro"),
             (KeyActions.WaitForMusic, null),
-            (KeyActions.LedMedium, "vorlage:gewinnspiel"),
-            (KeyActions.MusicPlay, "m-gewinn"),
-            (KeyActions.WaitForMusic, null),
             (KeyActions.LedStop, null),
         ], StepsOf(Planned(), DeckPlanButtons.BreakTwoFirst.Id));
     }

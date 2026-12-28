@@ -42,6 +42,10 @@ public sealed class Deck
 
     CancellationTokenSource? _run;
 
+    // Welche Taste das Bild auf die Wand gelegt hat. Sie bleibt markiert, solange es dort
+    // steht, und ein zweiter Druck nimmt es wieder weg.
+    string _scene = "";
+
     // Welche Taste das laufende Stück angeworfen hat. Zwei Abläufe können mit demselben Stück
     // beginnen, etwa beide Pausen mit der LIDL-Durchsage; dann leuchtet nur der, der läuft.
     string _musicFrom = "";
@@ -295,6 +299,7 @@ public sealed class Deck
             _flow.Clear();
         }
         EndRun();
+        lock (_gate) _scene = "";
         _runner.StopMusic();
         await Safe(() => _runner.HideAllAsync(stop));
         await Safe(() => _runner.LedHomeAsync(stop));
@@ -392,7 +397,7 @@ public sealed class Deck
                     symbol: Symbol(key.Icon), subtitle: music.Subtitle);
                 return;
             case KeyKinds.Steps:
-                var busy = OnAir(key) || Running(deckId, key) || Sounds(deckId, key);
+                var busy = OnAir(key) || Running(deckId, key) || Sounds(deckId, key) || Scene(deckId, key);
                 builder.Action(key.Number, key.Label, busy ? CActive : color, () => StepsAsync(deckId, key),
                     Picture(key.Icon), busy, symbol: Symbol(key.Icon));
                 return;
@@ -497,7 +502,9 @@ public sealed class Deck
             return;
         }
 
-        builder.Action(key.Number, label, color, () => SpecialAsync(deckId, key, special), Picture(key.Icon), symbol: Symbol(key.Icon));
+        var laeuft = Scene(deckId, key);
+        builder.Action(key.Number, label, laeuft ? CActive : color, () => SpecialAsync(deckId, key, special),
+            Picture(key.Icon), laeuft, symbol: Symbol(key.Icon));
     }
 
     static string? DefaultStateOf(string special) => special switch
@@ -579,6 +586,33 @@ public sealed class Deck
 
     static string StepsId(string deckId, DeckKey key) => $"{deckId}#{key.Number}";
 
+    // Eine Taste, die etwas auf die Wand legt, bleibt markiert, solange es dort steht.
+    bool Scene(string deckId, DeckKey key)
+    {
+        lock (_gate) return _scene.Length > 0 && _scene == StepsId(deckId, key);
+    }
+
+    static bool ShowsScene(DeckKey key) =>
+        key.Sequence.Any(step => step.Action is KeyActions.LedMedium or KeyActions.LedStart or KeyActions.LedLoop or KeyActions.LedAdverts)
+        || (key.Kind == KeyKinds.Special && SpecialKeys.ChoosesPlayer(key.Special ?? ""));
+
+    void NoteScene(string deckId, DeckKey key)
+    {
+        lock (_gate) _scene = ShowsScene(key) ? StepsId(deckId, key) : "";
+    }
+
+    // Noch einmal dieselbe Taste: die Szene ist vorbei. Die Musik blendet aus, die Wand geht
+    // auf das Grundbild, und das Deck steht wieder auf seiner Seite.
+    async Task CloseSceneAsync(string deckId)
+    {
+        lock (_gate) _scene = "";
+        EndRun();
+        _runner.Control("fade");
+        Home(deckId);
+        await Safe(() => _runner.LedHomeAsync(CancellationToken.None));
+        Bump();
+    }
+
     bool Running(string deckId, DeckKey key)
     {
         lock (_gate) return _steps.Contains(StepsId(deckId, key));
@@ -598,6 +632,11 @@ public sealed class Deck
 
     async Task StepsAsync(string deckId, DeckKey key)
     {
+        if (Scene(deckId, key))
+        {
+            await CloseSceneAsync(deckId);
+            return;
+        }
         if (OnAir(key) && TitleOf(key) is { } live)
         {
             await Safe(() => _runner.HideTitleAsync(live, CancellationToken.None));
@@ -606,6 +645,7 @@ public sealed class Deck
         var ctx = new KeyContext(SideOf(key));
         var id = StepsId(deckId, key);
         var run = NewRun();
+        NoteScene(deckId, key);
         HandOverMusic(key);
         if (MusicOf(key) is not null) lock (_gate) _musicFrom = id;
         NoteSteps(id, true);
@@ -658,6 +698,12 @@ public sealed class Deck
 
     async Task SpecialAsync(string deckId, DeckKey key, string special)
     {
+        if (Scene(deckId, key))
+        {
+            await CloseSceneAsync(deckId);
+            return;
+        }
+        NoteScene(deckId, key);
         HandOverMusic(key);
         var side = SpecialKeys.Side(special);
         var nobodyToPick = SpecialKeys.ShowsWithoutPlayer(special) && _payload.Game.Side(side).Players.Count == 0;
@@ -716,6 +762,9 @@ public sealed class Deck
                 break;
             case SpecialKeys.SquadIntroHome:
             case SpecialKeys.SquadIntroAway:
+                // Die Kadervorstellung ist der Moment der Spielerinnen. Was vorher lief, die
+                // Aufwärmmusik etwa, hört hier auf, auch wenn die Taste selbst kein Stück hat.
+                _runner.StopMusic();
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 Open(deckId, new Flow(FlowKind.LedPlayers, side, SquadEvent, $"Kader {Team(side)}", key));
                 break;
