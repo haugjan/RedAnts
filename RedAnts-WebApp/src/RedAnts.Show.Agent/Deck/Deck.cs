@@ -771,8 +771,11 @@ public sealed class Deck
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
                 await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
-                if (Own(side) || (_runner.Animates && _payload.Game.Side(side).HasStarting6))
-                    Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", $"Starting 6 {Team(side)}", key));
+                // Beide Aufstellungen stehen auf derselben Seite, darum oeffnet sie jede der
+                // beiden Tasten. Nur wenn die Gegnerinnen gar keine Sechs gemeldet haben,
+                // bleibt es beim Vereinszeichen auf der Wand.
+                if (Own(side) || _payload.Game.Side(side).HasStarting6)
+                    Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", "Starting 6", key));
                 else await _runner.ShowGuestLogoOnLedAsync(new KeyContext(side), CancellationToken.None);
                 break;
             case SpecialKeys.MusicStop:
@@ -1003,22 +1006,46 @@ public sealed class Deck
         return Task.CompletedTask;
     }
 
+    // Die Starting Six beider Mannschaften auf einer Seite: oben die Gaeste, darunter wir. So
+    // sieht der Bediener die ganze Aufstellung und muss zwischen zwei Seiten nicht hin und her.
     void Starting6(Builder builder, DeckLayout deck, string deckId, Flow flow)
     {
-        var team = _payload.Game.Side(flow.Side);
-        var color = flow.Side == "away" ? CAway : CHome;
-        var places = Places(deck).ToList();
+        var breite = Math.Max(4, deck.Columns);
+        var back = FlowBack(deck);
+        Row(builder, deck, deckId, flow, "away", back == 1 ? 2 : 1, breite);
+        Row(builder, deck, deckId, flow, "home", breite + 2, breite);
+
+        var weiter = Places(deck).FirstOrDefault(number => number > breite * 2);
+        if (weiter > 0)
+            builder.Action(weiter, Next(flow) is null ? "✓ Fertig" : "▶▶ Weiter", CBack,
+                () => ShowSixAsync(deckId, flow, flow.Side, flow.Position + 1));
+    }
+
+    void Row(Builder builder, DeckLayout deck, string deckId, Flow flow, string side, int von, int breite)
+    {
+        var team = _payload.Game.Side(side);
+        var farbe = side == "away" ? CAway : CHome;
+        builder.Label(von, Team(side), CHead);
+        var plaetze = Places(deck).Where(number => number > von && number < von + breite).ToList();
         var six = team.Starting6Players;
-        for (var i = 0; i < six.Count && i < places.Count - 1; i++)
+        for (var i = 0; i < six.Count && i < plaetze.Count; i++)
         {
             var player = six[i];
             var position = i + 1;
-            var shown = flow.Position == position;
-            builder.Action(places[i], $"{player.Display}\n{Short(player.Name)}", shown ? CActive : color,
-                () => ShowSixAsync(deckId, flow, position));
+            var gezeigt = flow.Side.Equals(side, StringComparison.OrdinalIgnoreCase) && flow.Position == position;
+            builder.Action(plaetze[i], $"{player.Display}\n{Short(player.Name)}", gezeigt ? CActive : farbe,
+                () => ShowSixAsync(deckId, flow, side, position), active: gezeigt);
         }
-        if (places.Count > 0)
-            builder.Action(places[^1], flow.Position >= six.Count ? "✓ Fertig" : "▶▶ Weiter", CBack, () => ShowSixAsync(deckId, flow, flow.Position + 1));
+    }
+
+    // Was «Weiter» als Naechstes zeigt: die naechste Spielerin dieser Seite, nach der letzten
+    // der Gaeste die erste von uns, und nach unserer letzten nichts mehr.
+    (string Side, int Position)? Next(Flow flow)
+    {
+        var six = _payload.Game.Side(flow.Side).Starting6Players.Count;
+        if (flow.Position < six) return (flow.Side, flow.Position + 1);
+        if (flow.Side.Equals("away", StringComparison.OrdinalIgnoreCase)) return ("home", 1);
+        return null;
     }
 
     void Spectators(Builder builder, DeckLayout deck, string deckId)
@@ -1070,26 +1097,50 @@ public sealed class Deck
             await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
 
-    async Task ShowSixAsync(string deckId, Flow flow, int position)
+    async Task ShowSixAsync(string deckId, Flow flow, string side, int position)
     {
-        var team = _payload.Game.Side(flow.Side);
-        var six = team.Starting6Players;
+        var six = _payload.Game.Side(side).Starting6Players;
         if (position > six.Count)
         {
-            // Nach der letzten ist die Vorstellung zu Ende: Screen und Bande gehen auf das
-            // Standardbild zurueck und die Musik blendet aus. Hart abgeschnitten klingt das
-            // Ende der Vorstellung wie ein Fehler, ausgeblendet wie ein Schluss.
+            // Nach der letzten der Gaeste wechselt die Seite: der Fokus springt zu uns, die
+            // Musik der Gaeste blendet aus und unsere beginnt. Erst der naechste Druck zeigt
+            // die erste Spielerin.
+            if (side.Equals("away", StringComparison.OrdinalIgnoreCase))
+            {
+                Open(deckId, flow with { Side = "home", Position = 0 });
+                await SixMusicAsync(deckId, "home");
+                return;
+            }
+            // Nach unserer letzten ist die Vorstellung zu Ende: Screen und Bande gehen auf das
+            // Standardbild zurueck und die Musik blendet aus.
             Home(deckId);
             _runner.Control("fade");
             if (OnLivestream(flow)) await Quietly(() => _runner.HideTitleAsync("starting6", CancellationToken.None));
             if (OnLed(flow)) await Safe(() => _runner.LedBackToGameAsync(CancellationToken.None));
             return;
         }
-        Open(deckId, flow with { Position = position });
-        var ctx = new KeyContext(flow.Side, six[position - 1], Event: position.ToString());
-        if (OnLivestream(flow)) await Quietly(() => _runner.ShowTitleAsync("starting6", ctx, CancellationToken.None));
-        if (OnLed(flow)) await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
+        var gewechselt = !flow.Side.Equals(side, StringComparison.OrdinalIgnoreCase);
+        Open(deckId, flow with { Side = side, Position = position });
+        if (gewechselt) await SixMusicAsync(deckId, side);
+        var ctx = new KeyContext(side, six[position - 1], Event: position.ToString());
+        if (OnLivestream(flow with { Side = side })) await Quietly(() => _runner.ShowTitleAsync("starting6", ctx, CancellationToken.None));
+        if (OnLed(flow with { Side = side })) await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
+
+    // Die Musik der Seite: sie steht auf der Taste, mit der die Vorstellung beginnt. Die alte
+    // blendet aus, damit der Wechsel nicht abgeschnitten klingt.
+    async Task SixMusicAsync(string deckId, string side)
+    {
+        if (SpecialOf(deckId, side.Equals("away", StringComparison.OrdinalIgnoreCase)
+                ? SpecialKeys.Starting6Away
+                : SpecialKeys.Starting6Home) is not { } key) return;
+        _runner.Control("fade");
+        await Safe(() => _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None));
+    }
+
+    DeckKey? SpecialOf(string deckId, string special) =>
+        Layout(deckId)?.Pages.SelectMany(page => page.Keys)
+            .FirstOrDefault(key => key.Kind == KeyKinds.Special && key.Special == special);
 
     void Fixed(Builder builder, DeckLayout deck, string deckId, Flow flow)
     {
