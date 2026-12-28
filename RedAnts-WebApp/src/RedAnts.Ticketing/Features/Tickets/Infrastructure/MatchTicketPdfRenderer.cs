@@ -27,14 +27,18 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
     public byte[] Render(MatchTicketPdfModel model)
     {
         _ = Fonts.Value;
+        var home = Shared(model.HomeLogo);
+        var away = Shared(model.AwayLogo);
         return Document.Create(doc =>
         {
             foreach (var ticket in model.Pages)
-                doc.Page(page => Compose(page, model, ticket));
+                doc.Page(page => Compose(page, model, ticket, home, away));
         }).GeneratePdf();
     }
 
-    private static void Compose(PageDescriptor page, MatchTicketPdfModel model, MatchTicketPage ticket)
+    private static Image? Shared(byte[]? bytes) => bytes is null ? null : Image.FromBinaryData(bytes);
+
+    private static void Compose(PageDescriptor page, MatchTicketPdfModel model, MatchTicketPage ticket, Image? home, Image? away)
     {
         page.Size(PageSizes.A4);
         page.Margin(20, Unit.Millimetre);
@@ -51,8 +55,8 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
                     head.Item().PaddingTop(5).Text(model.HomeTeam.ToUpperInvariant()).FontSize(16).Bold().LineHeight(1.25f);
                     head.Item().PaddingTop(3).Text($"vs. {model.Opponent}").FontSize(14).Bold().FontColor(Red);
                 });
-                row.ConstantItem(model.AwayLogo is null ? 128 : 166)
-                    .AlignRight().AlignMiddle().Element(cell => Logos(cell, model.HomeLogo, model.AwayLogo));
+                row.ConstantItem(away is null ? 128 : 166)
+                    .AlignRight().AlignMiddle().Element(cell => Logos(cell, home, away));
             });
 
             col.Item().PaddingTop(12).PaddingBottom(10).BorderBottom(0.75f).BorderColor(Rule).Column(facts =>
@@ -103,7 +107,7 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
         col.Item().PaddingTop(1).Text(value).FontSize(11);
     }
 
-    private static void Logos(IContainer cell, byte[]? home, byte[]? away)
+    private static void Logos(IContainer cell, Image? home, Image? away)
     {
         if (home is null && away is null) return;
         if (away is null)
