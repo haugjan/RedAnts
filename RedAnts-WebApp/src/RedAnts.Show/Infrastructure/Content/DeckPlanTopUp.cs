@@ -261,7 +261,7 @@ internal sealed class DeckPlan
     {
         return
         [
-            Play(Planned.LidlBreak), Show(DeckPlanTopUp.Media.Lidl), UntilMusicEnds,
+            Play(Planned.LidlBreak), Show(LidlScreen), UntilMusicEnds,
             Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds,
             raffle ? Animation(DeckPlanTopUp.RaffleClip) : null,
             raffle ? PlayTrack(DeckPlanTopUp.RaffleMusicName) : null,
@@ -280,7 +280,7 @@ internal sealed class DeckPlan
             null, BreakRun(raffle: false));
         Named(Planned.BreakMusic);
         Set(Planned.BreakTwoFirst, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
-            Play(Planned.LidlBreak), Show(DeckPlanTopUp.Media.Lidl), UntilMusicEnds,
+            Play(Planned.LidlBreak), Show(LidlScreen), UntilMusicEnds,
             Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds, Home);
         Set(Planned.RaffleMusic, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Home, PlayTrack(DeckPlanTopUp.RaffleMusicName));

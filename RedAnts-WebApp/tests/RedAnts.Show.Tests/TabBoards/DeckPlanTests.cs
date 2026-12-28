@@ -261,7 +261,25 @@ public class DeckPlanTests
             (KeyActions.WaitForContent, null),
             (KeyActions.LedStop, null),
         ], StepsOf(mitBild, DeckPlanButtons.LidlBreak.Id));
-        Assert.Equal((KeyActions.MusicPlay, "m-lidl-break"), StepsOf(mitBild, DeckPlanButtons.BreakWithRaffle.Id)[0]);
+        Assert.Equal(
+        [
+            (KeyActions.MusicPlay, "m-lidl-break"),
+            (KeyActions.LedMedium, "medium:lidl-standbild"),
+            (KeyActions.WaitForMusic, null),
+        ], StepsOf(mitBild, DeckPlanButtons.BreakWithRaffle.Id).Take(3));
+    }
+
+    // Vor und nach dem Spiel laufen die Filme von LIDL, in der Pause steht das Standbild:
+    // der Einlauf gehört zum Anfang, der Abspann zum Schluss, und dazwischen soll die Wand
+    // nicht dasselbe zweimal zeigen.
+    [Fact]
+    public void Lidl_keeps_its_films_before_and_after_the_game()
+    {
+        var mitBild = DeckPlanTopUp.Fill(Shipped(),
+            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.LidlStill]), Music)!;
+
+        Assert.Contains((KeyActions.LedMedium, "medium:lidl-anfang"), StepsOf(mitBild, DeckPlanButtons.LidlWelcome.Id));
+        Assert.Contains((KeyActions.LedMedium, "medium:lidl"), StepsOf(mitBild, DeckPlanButtons.LidlEnd.Id));
     }
 
     // Timeout geht an beide Flächen: an vMix, weil der Livestream die Seite nennen muss, und an
