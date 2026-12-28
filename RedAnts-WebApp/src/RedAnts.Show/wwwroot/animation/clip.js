@@ -210,6 +210,9 @@ function clipFehler(e) {
    wird. Die letzte Kachel darf mitten durchgeschnitten sein, weil ihre beiden
    Kanten zusammenpassen. */
 function bandStapel(ctx, masse, oben, zeichne, ms, job) {
+  // Eine Animation, die nur den Screen beschreibt, laesst die Bande der Halle: dann gibt es
+  // hier nichts zu zeichnen, und das ist kein Fehler.
+  if (!zeichne) return;
   const { bw, bh, bn, fuss, nach, bloecke } = masse;
   const mass = bh / KACHEL_HOCH, breit = KACHEL_BREIT * mass;
   for (let i = 0; i < bn; i++) {

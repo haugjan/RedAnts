@@ -42,7 +42,7 @@ public static class DeckPlanButtons
         new(TabBoardPhases.Interruption, "Spielunterbruch");
 
     public static readonly PlannedButton Adverts =
-        new("werbeschlaufe", "Werbeschlaufe");
+        new("werbeschlaufe", "Spielerinnen", "Werbeschlaufe");
 
     public static readonly PlannedButton LidlBreak =
         new(TabBoardPhases.LidlBreak, "LIDL Pause", "lidl-pausendurchsage", "Jingle LIDL Pause");

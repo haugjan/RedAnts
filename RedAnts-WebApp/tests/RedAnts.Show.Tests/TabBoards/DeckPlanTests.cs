@@ -233,6 +233,37 @@ public class DeckPlanTests
         Assert.Equal(KeyActions.MusicPlay, Assert.Single(goal.Action.Sequence).Action);
     }
 
+    // Mobiliar läuft auf zwei Flächen: der Screen hält das Standbild, die Bande spielt den
+    // Clip, den das Backoffice dazu gestellt hat. Solange das Standbild fehlt, bleibt der Clip
+    // auf dem Screen, damit die Belegung auch ohne das neue Medium vollständig bleibt.
+    [Fact]
+    public void Mobiliar_holds_its_still_picture_on_the_screen_once_it_is_in_the_library()
+    {
+        var mitBild = DeckPlanTopUp.Fill(Shipped(),
+            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.MobiliarStill]), Music)!;
+
+        Assert.Contains((KeyActions.LedMedium, "medium:mobiliar-standbild"), StepsOf(mitBild, DeckPlanButtons.Mobiliar.Id));
+        Assert.Contains((KeyActions.LedMedium, "medium:mobiliar"), StepsOf(Planned(), DeckPlanButtons.Mobiliar.Id));
+    }
+
+    // LIDL Pause teilt sich wie Mobiliar: der Jingle, das Standbild auf dem Screen, der Clip
+    // auf der Bande. Die Pausenabläufe nehmen von dieser Taste weiterhin nur ihr Stück.
+    [Fact]
+    public void The_lidl_break_key_plays_its_jingle_and_holds_the_still_picture()
+    {
+        var mitBild = DeckPlanTopUp.Fill(Shipped(),
+            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.LidlStill]), Music)!;
+
+        Assert.Equal(
+        [
+            (KeyActions.MusicPlay, "m-lidl-break"),
+            (KeyActions.LedMedium, "medium:lidl-standbild"),
+            (KeyActions.WaitForContent, null),
+            (KeyActions.LedStop, null),
+        ], StepsOf(mitBild, DeckPlanButtons.LidlBreak.Id));
+        Assert.Equal((KeyActions.MusicPlay, "m-lidl-break"), StepsOf(mitBild, DeckPlanButtons.BreakWithRaffle.Id)[0]);
+    }
+
     // Timeout geht an beide Flächen: an vMix, weil der Livestream die Seite nennen muss, und an
     // die Wand, mit der Vorlage der Seite. Zwei Tasten, zwei Vorlagen: im Saal soll man nicht
     // raten müssen, wessen Auszeit läuft.

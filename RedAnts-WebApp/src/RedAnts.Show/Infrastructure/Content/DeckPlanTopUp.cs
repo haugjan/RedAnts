@@ -14,7 +14,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "7-spieltag";
+    public const string Version = "8-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -28,6 +28,12 @@ public static class DeckPlanTopUp
         public const string Mobiliar = "Mobiliar";
         public const string Lidl = "LIDL";
         public const string LidlStart = "LIDL Anfang";
+
+        // Werbung auf zwei Flächen: das Standbild steht auf dem Screen, der Clip läuft auf der
+        // Bande. Eine Tafel, die ruhig dasteht, liest sich neben dem laufenden Band besser als
+        // zwei Filme nebeneinander. Fehlt ein Standbild in der Mediathek, bleibt dort der Clip.
+        public const string MobiliarStill = "Mobiliar Standbild";
+        public const string LidlStill = "LIDL Standbild";
 
         public static readonly IReadOnlyList<string> All =
             [Fp, Ochsner, Kempa, Update, Elpag, Mobiliar, Lidl, LidlStart];
@@ -94,6 +100,13 @@ internal sealed class DeckPlan
     }
 
     string Medium(string name) => DeckPlanTopUp.Named(_media, name)!.Id;
+
+    string MobiliarScreen => Screen(DeckPlanTopUp.Media.MobiliarStill, DeckPlanTopUp.Media.Mobiliar);
+
+    string LidlScreen => Screen(DeckPlanTopUp.Media.LidlStill, DeckPlanTopUp.Media.Lidl);
+
+    string Screen(string still, string clip) =>
+        DeckPlanTopUp.Named(_media, still) is not null ? still : clip;
 
     KeyStep Show(string name) => new(KeyActions.LedMedium, KeyActions.MediumPrefix + Medium(name));
 
@@ -208,7 +221,7 @@ internal sealed class DeckPlan
         Special(SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardPhases.Home);
 
         Sequence(Planned.Mobiliar, TabBoardPhases.Open,
-            OwnMusic, Show(DeckPlanTopUp.Media.Mobiliar), UntilContentEnds, Home);
+            OwnMusic, Show(MobiliarScreen), UntilContentEnds, Home);
         Named(Planned.Waiting);
         Sequence(Planned.LidlWelcome, TabBoardPhases.Open,
             OwnMusic, Show(DeckPlanTopUp.Media.LidlStart), UntilContentEnds, Home);
@@ -259,7 +272,8 @@ internal sealed class DeckPlan
 
     void Breaks()
     {
-        Named(Planned.LidlBreak);
+        Sequence(Planned.LidlBreak, TabBoardPhases.Open,
+            OwnMusic, Show(LidlScreen), UntilContentEnds, Home);
         Set(Planned.BreakWithRaffle, TabBoardPhases.Open, TabBoardStart.Categories.Break,
             [TabBoardStart.Lupl], BreakRun(raffle: true));
         Set(Planned.BreakWithout, TabBoardPhases.Open, TabBoardStart.Categories.Break,
