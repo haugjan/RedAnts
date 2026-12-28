@@ -282,20 +282,18 @@ function hallenClip(o) {
       breit = masse.bw;
       hoch = masse.bh * masse.bn;
       male = (ctx, ms) => bandStapel(ctx, masse, 0, o.bande, ms, job);
-    } else if (flaeche === 'halle') {
+    } else if (flaeche === 'halle' && mitBande) {
       // Das kombinierte Bild der Halle: die Wand oben links, rechts daneben
       // bleibt es schwarz, ab der Wandhoehe liegen die vier Streifen.
       //
-      // Auch eine Animation ohne Bande wird hier so gross gebaut. Die Ausgabe des Agenten
-      // hat immer die Masse der ganzen Halle, und ein kleineres Bild zoege sie darauf
-      // auseinander: die Spielerin stuende gestaucht zwischen zwei schwarzen Balken. Ohne
-      // Bande bleibt der untere Teil schwarz, und die Halle oeffnet ohnehin die Playlist
-      // ohne Bande, weil window.clip.band das sagt.
+      // Eine Animation ohne Bande bleibt dagegen so gross wie der Screen. Die Halle oeffnet
+      // fuer sie die Playlist ohne Bande, und die legt das ganze NDI-Bild auf den Screen:
+      // ein Hallenbild waere dort winzig in der Ecke.
       breit = masse.bw;
       hoch = ganz + masse.bh * masse.bn;
       male = (ctx, ms) => {
         wandBild(ctx, ms);
-        if (mitBande) bandStapel(ctx, masse, ganz, o.bande, ms, job);
+        bandStapel(ctx, masse, ganz, o.bande, ms, job);
       };
     } else {
       breit = WAND_BREIT;

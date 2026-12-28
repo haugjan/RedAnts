@@ -39,8 +39,6 @@ public class DeckPlanTests
             Assert.NotEmpty(board.LayoutFor(TabBoardStart.XlDeck, tab).ButtonIds);
     }
 
-    // Gastro und Gewinnspiel haben keine eigene Taste mehr: sie laufen in der Schlaufe, die
-    // «Aufwärmen» und «Sponsorenvideos» auf die Wand legen.
     [Fact]
     public void The_first_row_before_the_game_runs_from_warming_up_to_the_two_squads()
     {
@@ -48,24 +46,24 @@ public class DeckPlanTests
         var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before);
 
         Assert.Equal(DeckPlanButtons.Warmup.Id, layout.PlacementAt(1)!.Button);
-        Assert.Equal(DeckPlanButtons.Sponsors.Id, layout.PlacementAt(2)!.Button);
-        Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(3)!.Button)!.Action.Special);
-        Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(4)!.Button)!.Action.Special);
-        Assert.DoesNotContain(layout.Placements, placed => placed.Button == DeckPlanButtons.Gastro.Id);
+        Assert.Equal(DeckPlanButtons.Gastro.Id, layout.PlacementAt(2)!.Button);
+        Assert.Equal(DeckPlanButtons.Raffle.Id, layout.PlacementAt(3)!.Button);
+        Assert.Equal(DeckPlanButtons.Sponsors.Id, layout.PlacementAt(4)!.Button);
+        Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(5)!.Button)!.Action.Special);
+        Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(6)!.Button)!.Action.Special);
     }
 
-    // Die Aufwärmschlaufe trägt die Werbung der Vorrunde, in der obersten Liga mit dem
-    // Pausengewinnspiel und sonst ohne.
+    // Die Aufwärmschlaufe trägt die Werbung der Vorrunde. Das Pausengewinnspiel hat seine
+    // eigene Taste und läuft nicht in der Schlaufe mit.
     [Fact]
-    public void Warming_up_loops_the_adverts_and_keeps_the_raffle_to_the_top_league()
+    public void Warming_up_loops_the_adverts_without_the_raffle()
     {
         var key = Planned().Button(DeckPlanButtons.Warmup.Id)!;
         var schlaufe = key.Action.Sequence.Single(step => step.Action == KeyActions.LedLoop).Target;
 
-        Assert.Equal("schleife:fp-screen,ochsner,kempa,update,vorlage:gastro,vorlage:gewinnspiel,partner-block", schlaufe);
+        Assert.Equal("schleife:fp-screen,ochsner,kempa,update,vorlage:gastro,partner-block", schlaufe);
         Assert.Equal(KeyActions.MusicPlay, key.Action.Sequence[0].Action);
-        Assert.DoesNotContain("vorlage:gewinnspiel",
-            key.PerLeague![TabBoardStart.U17].Sequence.Single(step => step.Action == KeyActions.LedLoop).Target);
+        Assert.Equal(schlaufe, StepsOf(Planned(), DeckPlanButtons.Sponsors.Id).Single(step => step.Action == KeyActions.LedLoop).Target);
     }
 
     [Fact]

@@ -42,9 +42,11 @@ public static class DeckPlanLayout
 
         var before = Keys(
             (1, Key(Planned.Warmup)),
-            (2, Key(Planned.Sponsors)),
-            (3, Of(SpecialKey.SquadIntroAway)),
-            (4, Of(SpecialKey.SquadIntroHome))) with
+            (2, Key(Planned.Gastro)),
+            (3, Key(Planned.Raffle)),
+            (4, Key(Planned.Sponsors)),
+            (5, Of(SpecialKey.SquadIntroAway)),
+            (6, Of(SpecialKey.SquadIntroHome))) with
         {
             Runs = entrance.Count > 0
                 ? [new NumberedRun(TabBoardPhases.Entrance, "Einlaufen", SecondRow, entrance)]

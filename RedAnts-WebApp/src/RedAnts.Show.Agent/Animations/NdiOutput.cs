@@ -65,7 +65,13 @@ public sealed class NdiOutput : IAsyncDisposable
         return new NdiOutput(sourceName, name, sender, width, signalHeight, log);
     }
 
-    public async Task PrepareAsync(string clipPath, CancellationToken stop)
+    // Ein Clip, der nur den Screen beschreibt, geht in seinen eigenen Massen hinaus. Die
+    // Halle legt bei der Playlist ohne Bande das ganze NDI-Bild auf den Screen; ein Bild in
+    // Hallengroesse staende dort winzig in der Ecke. Nur was die Bande mitbringt, wird auf die
+    // Masse der ganzen Flaeche gebracht.
+    public async Task PrepareAsync(string clipPath, CancellationToken stop) => await PrepareAsync(clipPath, true, stop);
+
+    public async Task PrepareAsync(string clipPath, bool whole, CancellationToken stop)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         var path = Path.GetFullPath(clipPath);
@@ -77,7 +83,7 @@ public sealed class NdiOutput : IAsyncDisposable
             if (prepared is null || prepared.Path != path)
             {
                 prepared?.Discard();
-                prepared = new ClipPlayback(path, SignalWidth, SignalHeight);
+                prepared = new ClipPlayback(path, whole ? SignalWidth : 0, whole ? SignalHeight : 0);
             }
             clip = prepared;
             ticket = ++generation;
@@ -90,7 +96,9 @@ public sealed class NdiOutput : IAsyncDisposable
         wake.Set();
     }
 
-    public async Task PlayAsync(string clipPath, CancellationToken stop)
+    public async Task PlayAsync(string clipPath, CancellationToken stop) => await PlayAsync(clipPath, true, stop);
+
+    public async Task PlayAsync(string clipPath, bool whole, CancellationToken stop)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         var path = Path.GetFullPath(clipPath);
@@ -105,7 +113,7 @@ public sealed class NdiOutput : IAsyncDisposable
             }
             else
             {
-                clip = new ClipPlayback(path, SignalWidth, SignalHeight);
+                clip = new ClipPlayback(path, whole ? SignalWidth : 0, whole ? SignalHeight : 0);
             }
             queued?.Discard();
             queued = clip;
@@ -121,6 +129,10 @@ public sealed class NdiOutput : IAsyncDisposable
     // Holds one picture on the output until the next clip, picture or clear.
     NdiFrame OnSignal(NdiFrame frame)
     {
+        // Ein Bild, das nicht so breit ist wie das Signal, gehoert nur auf den Screen und geht
+        // unveraendert hinaus; aufzufuellen hiesse, es in eine Flaeche zu legen, die die Halle
+        // dann ganz auf den Screen zieht.
+        if (frame.Width != SignalWidth) return frame;
         if (frame.Height >= SignalHeight) return frame;
         var data = Nv12Pixels.Black(frame.Width, SignalHeight);
         Nv12Pixels.PlaceOnTop(frame.Data, frame.Height, data, SignalHeight, frame.Width);

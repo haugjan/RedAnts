@@ -70,6 +70,22 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
         return target;
     }
 
+    // Derselbe Clip auf dem Hallenbild, unten schwarz: fuer eine Abfolge, in der andere
+    // Stuecke eine Bande mitbringen. Die Halle oeffnet dann eine Playlist fuer die ganze
+    // Flaeche, und ein Bild in Screengroesse stuende darin in der Ecke.
+    public Task<string> OnHallAsync(string clip, CancellationToken stop)
+    {
+        var shape = new HallShape(payload.Hall.Devices);
+        Directory.CreateDirectory(Folder);
+        var target = Path.Combine(Folder, $"{Stamp(Path.GetFileNameWithoutExtension(clip))}+wand+{shape.Width}x{shape.Height}.mp4");
+        if (File.Exists(target)) return Task.FromResult(target);
+        return Task.Run(() =>
+        {
+            Write(target, null, clip, null, null, shape, Path.GetFileNameWithoutExtension(clip), null);
+            return target;
+        }, stop);
+    }
+
     static Combined Frozen(string picture, string? wallFile, string? bandFile, HallShape shape)
     {
         var bgra = Ground(wallFile, bandFile, shape);

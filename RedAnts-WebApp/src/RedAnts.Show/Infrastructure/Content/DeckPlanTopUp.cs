@@ -15,7 +15,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "12-spieltag";
+    public const string Version = "13-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -114,13 +114,12 @@ internal sealed class DeckPlan
 
     static string Clip(string clip) => KeyActions.ClipPrefix + clip;
 
-    // Die Werbeschlaufe vor dem Spiel: die vier Tafeln, die Gastrokarte, in der obersten Liga
-    // das Pausengewinnspiel, und am Schluss der Partner-Block.
-    IEnumerable<string> WarmupParts(bool raffle) =>
+    // Die Werbeschlaufe vor dem Spiel: die vier Tafeln, die Gastrokarte und der Partner-Block.
+    // Das Pausengewinnspiel hat seine eigene Taste und laeuft nicht in der Schlaufe mit.
+    IEnumerable<string> WarmupParts() =>
     [
         .. Ids(Media.BeforeGame),
         Clip(DeckPlanTopUp.GastroClip),
-        .. raffle ? new[] { Clip(DeckPlanTopUp.RaffleClip) } : [],
         .. Ids(Present(Media.Partners, Media.Elpag)),
     ];
 
@@ -242,14 +241,12 @@ internal sealed class DeckPlan
     {
         // Aufwärmen trägt die Werbung der ganzen Vorrunde: die eigene Musik dazu, und auf der
         // Wand läuft die Schlaufe, bis etwas anderes kommt.
-        Leagued(Planned.Warmup, TabBoardPhases.Open,
-            raffle => [OwnMusic, Loop(WarmupParts(raffle))]);
+        Sequence(Planned.Warmup, TabBoardPhases.Open, OwnMusic, Loop(WarmupParts()));
         Sequence(Planned.Gastro, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
         Sequence(Planned.Raffle, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.RaffleClip), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilMusicEnds, Home);
-        Leagued(Planned.Sponsors, TabBoardPhases.Open,
-            raffle => [Loop(WarmupParts(raffle))]);
+        Set(Planned.Sponsors, TabBoardPhases.Open, TabBoardStart.Categories.Before, null, Loop(WarmupParts()));
         Special(SpecialKey.SquadIntroAway, "Kadervorstellung Gast", TabBoardPhases.Away);
         Special(SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardPhases.Home);
 
