@@ -149,7 +149,7 @@ public class DeckPlanTests
             (KeyActions.MusicPlay, "m-gewinn"),
             (KeyActions.WaitForMusic, null),
             (KeyActions.MusicPlay, "m-break"),
-            (KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,elpag"),
+            (KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,partner-block"),
         ], StepsOf(board, DeckPlanButtons.BreakWithRaffle.Id));
         Assert.DoesNotContain(board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Action.Sequence, step => step.Action == KeyActions.Wait);
     }
@@ -240,7 +240,7 @@ public class DeckPlanTests
     public void Mobiliar_holds_its_still_picture_on_the_screen_once_it_is_in_the_library()
     {
         var mitBild = DeckPlanTopUp.Fill(Shipped(),
-            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.MobiliarStill]), Music)!;
+            DeckPlanBoard.Library([.. DeckPlanMedia.All, DeckPlanMedia.Partners, DeckPlanMedia.MobiliarStill]), Music)!;
 
         Assert.Contains((KeyActions.LedMedium, "medium:mobiliar-standbild"), StepsOf(mitBild, DeckPlanButtons.Mobiliar.Id));
         Assert.Contains((KeyActions.LedMedium, "medium:mobiliar"), StepsOf(Planned(), DeckPlanButtons.Mobiliar.Id));
@@ -252,7 +252,7 @@ public class DeckPlanTests
     public void The_lidl_break_key_plays_its_jingle_and_holds_the_still_picture()
     {
         var mitBild = DeckPlanTopUp.Fill(Shipped(),
-            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.LidlStill]), Music)!;
+            DeckPlanBoard.Library([.. DeckPlanMedia.All, DeckPlanMedia.Partners, DeckPlanMedia.LidlStill]), Music)!;
 
         Assert.Equal(
         [
@@ -276,10 +276,26 @@ public class DeckPlanTests
     public void Lidl_keeps_its_films_before_and_after_the_game()
     {
         var mitBild = DeckPlanTopUp.Fill(Shipped(),
-            DeckPlanBoard.Library([.. DeckPlanTopUp.Media.All, DeckPlanTopUp.Media.LidlStill]), Music)!;
+            DeckPlanBoard.Library([.. DeckPlanMedia.All, DeckPlanMedia.Partners, DeckPlanMedia.LidlStill]), Music)!;
 
         Assert.Contains((KeyActions.LedMedium, "medium:lidl-anfang"), StepsOf(mitBild, DeckPlanButtons.LidlWelcome.Id));
         Assert.Contains((KeyActions.LedMedium, "medium:lidl"), StepsOf(mitBild, DeckPlanButtons.LidlEnd.Id));
+    }
+
+    // Die Pausenschlaufe endet beim Partner-Block, und der Block ersetzt den langen
+    // ELPAG-Clip. Fehlt er in der Mediathek, läuft der alte Clip weiter: eine Schlaufe ohne
+    // letzten Platz wäre schlechter als eine mit dem alten Film.
+    [Fact]
+    public void The_break_loop_ends_with_the_partner_block()
+    {
+        Assert.Contains((KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,partner-block"),
+            StepsOf(Planned(), DeckPlanButtons.BreakTwoSecond.Id));
+
+        var ohneBlock = DeckPlanTopUp.Fill(Shipped(),
+            DeckPlanBoard.Library([.. DeckPlanMedia.All, DeckPlanMedia.Elpag]), Music)!;
+
+        Assert.Contains((KeyActions.LedLoop, "schleife:fp-screen,ochsner,kempa,update,elpag"),
+            StepsOf(ohneBlock, DeckPlanButtons.BreakTwoSecond.Id));
     }
 
     // Timeout geht an beide Flächen: an vMix, weil der Livestream die Seite nennen muss, und an

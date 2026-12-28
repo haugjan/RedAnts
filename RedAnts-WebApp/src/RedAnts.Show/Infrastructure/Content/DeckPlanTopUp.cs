@@ -1,5 +1,6 @@
 using RedAnts.Show.Domain;
 using RedAnts.Show.Features.Music;
+using Media = RedAnts.Show.Infrastructure.Content.DeckPlanMedia;
 using Planned = RedAnts.Show.Infrastructure.Content.DeckPlanButtons;
 
 namespace RedAnts.Show.Infrastructure.Content;
@@ -17,31 +18,6 @@ public static class DeckPlanTopUp
     public const string Version = "8-spieltag";
 
     public const int PictureMs = 20000;
-
-    public static class Media
-    {
-        public const string Fp = "FP Screen";
-        public const string Ochsner = "Ochsner";
-        public const string Kempa = "Kempa";
-        public const string Update = "Update";
-        public const string Elpag = "ELPAG";
-        public const string Mobiliar = "Mobiliar";
-        public const string Lidl = "LIDL";
-        public const string LidlStart = "LIDL Anfang";
-
-        // Werbung auf zwei Flächen: das Standbild steht auf dem Screen, der Clip läuft auf der
-        // Bande. Eine Tafel, die ruhig dasteht, liest sich neben dem laufenden Band besser als
-        // zwei Filme nebeneinander. Fehlt ein Standbild in der Mediathek, bleibt dort der Clip.
-        public const string MobiliarStill = "Mobiliar Standbild";
-        public const string LidlStill = "LIDL Standbild";
-
-        public static readonly IReadOnlyList<string> All =
-            [Fp, Ochsner, Kempa, Update, Elpag, Mobiliar, Lidl, LidlStart];
-
-        public static readonly IReadOnlyList<string> Loop = [Fp, Ochsner, Kempa, Update, Elpag];
-
-        public static readonly IReadOnlyList<string> BeforeGame = [Fp, Ochsner, Kempa, Update];
-    }
 
     public const string GastroClip = "gastro";
     public const string NoiseClip = "noise";
@@ -62,7 +38,7 @@ public static class DeckPlanTopUp
     }
 
     public static IReadOnlyList<string> MissingMedia(LedMediaLibrary media) =>
-        Media.All.Where(name => Named(media, name) is null).ToList();
+        DeckPlanMedia.All.Where(name => Named(media, name) is null).ToList();
 
     public static LedMedium? Named(LedMediaLibrary media, string name) =>
         media.Items.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -101,9 +77,17 @@ internal sealed class DeckPlan
 
     string Medium(string name) => DeckPlanTopUp.Named(_media, name)!.Id;
 
-    string MobiliarScreen => Screen(DeckPlanTopUp.Media.MobiliarStill, DeckPlanTopUp.Media.Mobiliar);
+    // Die Pausenschlaufe: Fatpipe, Ochsner, Kempa, Update, dann der Partner-Block, und von
+    // vorn. Der Block steht auf dem Screen still, während auf der Bande seine drei Partner
+    // nacheinander laufen; das steckt im Medium und in seiner Bande, nicht in Schritten.
+    IReadOnlyList<string> LoopMedia => [.. Media.BeforeGame, .. Present(Media.Partners, Media.Elpag)];
 
-    string LidlScreen => Screen(DeckPlanTopUp.Media.LidlStill, DeckPlanTopUp.Media.Lidl);
+    IReadOnlyList<string> Present(params string[] names) =>
+        names.Where(name => DeckPlanTopUp.Named(_media, name) is not null).Take(1).ToList();
+
+    string MobiliarScreen => Screen(Media.MobiliarStill, Media.Mobiliar);
+
+    string LidlScreen => Screen(Media.LidlStill, Media.Lidl);
 
     string Screen(string still, string clip) =>
         DeckPlanTopUp.Named(_media, still) is not null ? still : clip;
@@ -216,7 +200,7 @@ internal sealed class DeckPlan
         Sequence(Planned.Raffle, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.RaffleClip), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilMusicEnds, Home);
         Set(Planned.Sponsors, TabBoardPhases.Open, TabBoardStart.Categories.Before, null,
-            Play(Planned.BreakMusic), Loop(DeckPlanTopUp.Media.BeforeGame));
+            Play(Planned.BreakMusic), Loop(Media.BeforeGame));
         Special(SpecialKey.SquadIntroAway, "Kadervorstellung Gast", TabBoardPhases.Away);
         Special(SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardPhases.Home);
 
@@ -224,7 +208,7 @@ internal sealed class DeckPlan
             OwnMusic, Show(MobiliarScreen), UntilContentEnds, Home);
         Named(Planned.Waiting);
         Sequence(Planned.LidlWelcome, TabBoardPhases.Open,
-            OwnMusic, Show(DeckPlanTopUp.Media.LidlStart), UntilContentEnds, Home);
+            OwnMusic, Show(Media.LidlStart), UntilContentEnds, Home);
         Sequence(Planned.Entrance, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.NoiseClip), OwnMusic);
         Named(Planned.Conjuring);
@@ -266,7 +250,7 @@ internal sealed class DeckPlan
             raffle ? Animation(DeckPlanTopUp.RaffleClip) : null,
             raffle ? PlayTrack(DeckPlanTopUp.RaffleMusicName) : null,
             raffle ? UntilMusicEnds : null,
-            Play(Planned.BreakMusic), Loop(DeckPlanTopUp.Media.Loop),
+            Play(Planned.BreakMusic), Loop(LoopMedia),
         ];
     }
 
@@ -285,7 +269,7 @@ internal sealed class DeckPlan
         Set(Planned.RaffleMusic, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
             Home, PlayTrack(DeckPlanTopUp.RaffleMusicName));
         Set(Planned.BreakTwoSecond, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
-            Play(Planned.BreakMusic), Loop(DeckPlanTopUp.Media.Loop));
+            Play(Planned.BreakMusic), Loop(LoopMedia));
     }
 
     void AfterGame()
@@ -293,7 +277,7 @@ internal sealed class DeckPlan
         Special(SpecialKey.BestPlayerAway, "Best Player", TabBoardPhases.Away, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
         Special(SpecialKey.BestPlayerHome, "Best Player", TabBoardPhases.Home, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
         Sequence(Planned.LidlEnd, TabBoardPhases.Open,
-            OwnMusic, Show(DeckPlanTopUp.Media.Lidl), UntilContentEnds, Home);
+            OwnMusic, Show(Media.Lidl), UntilContentEnds, Home);
         Named(Planned.Win);
         Named(Planned.Loss);
     }

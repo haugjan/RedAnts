@@ -20,7 +20,7 @@ public static class DeckPlanBoard
     public static LedMediaLibrary Library(params string[] names) =>
         new(names.Select(name => new LedMedium(ButtonIds.Slug(name), name, LedMediaKinds.Clip, "k-" + name)).ToList());
 
-    public static LedMediaLibrary Media() => Library([.. DeckPlanTopUp.Media.All]);
+    public static LedMediaLibrary Media() => Library([.. DeckPlanMedia.All, DeckPlanMedia.Partners]);
 
     public static TabBoard Stored()
     {
