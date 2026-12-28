@@ -39,6 +39,8 @@ public class DeckPlanTests
             Assert.NotEmpty(board.LayoutFor(TabBoardStart.XlDeck, tab).ButtonIds);
     }
 
+    // Gastro und Gewinnspiel haben keine eigene Taste mehr: sie laufen in der Schlaufe, die
+    // «Aufwärmen» und «Sponsorenvideos» auf die Wand legen.
     [Fact]
     public void The_first_row_before_the_game_runs_from_warming_up_to_the_two_squads()
     {
@@ -46,11 +48,24 @@ public class DeckPlanTests
         var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before);
 
         Assert.Equal(DeckPlanButtons.Warmup.Id, layout.PlacementAt(1)!.Button);
-        Assert.Equal(DeckPlanButtons.Gastro.Id, layout.PlacementAt(2)!.Button);
-        Assert.Equal(DeckPlanButtons.Raffle.Id, layout.PlacementAt(3)!.Button);
-        Assert.Equal(DeckPlanButtons.Sponsors.Id, layout.PlacementAt(4)!.Button);
-        Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(5)!.Button)!.Action.Special);
-        Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(6)!.Button)!.Action.Special);
+        Assert.Equal(DeckPlanButtons.Sponsors.Id, layout.PlacementAt(2)!.Button);
+        Assert.Equal(SpecialKey.SquadIntroAway, board.Button(layout.PlacementAt(3)!.Button)!.Action.Special);
+        Assert.Equal(SpecialKey.SquadIntroHome, board.Button(layout.PlacementAt(4)!.Button)!.Action.Special);
+        Assert.DoesNotContain(layout.Placements, placed => placed.Button == DeckPlanButtons.Gastro.Id);
+    }
+
+    // Die Aufwärmschlaufe trägt die Werbung der Vorrunde, in der obersten Liga mit dem
+    // Pausengewinnspiel und sonst ohne.
+    [Fact]
+    public void Warming_up_loops_the_adverts_and_keeps_the_raffle_to_the_top_league()
+    {
+        var key = Planned().Button(DeckPlanButtons.Warmup.Id)!;
+        var schlaufe = key.Action.Sequence.Single(step => step.Action == KeyActions.LedLoop).Target;
+
+        Assert.Equal("schleife:fp-screen,ochsner,kempa,update,vorlage:gastro,vorlage:gewinnspiel,partner-block", schlaufe);
+        Assert.Equal(KeyActions.MusicPlay, key.Action.Sequence[0].Action);
+        Assert.DoesNotContain("vorlage:gewinnspiel",
+            key.PerLeague![TabBoardStart.U17].Sequence.Single(step => step.Action == KeyActions.LedLoop).Target);
     }
 
     [Fact]
@@ -178,26 +193,29 @@ public class DeckPlanTests
         var once = Planned();
         var twice = DeckPlanTopUp.Fill(once, Full(), Music)!;
 
-        foreach (var id in new[] { DeckPlanButtons.BreakWithRaffle.Id, DeckPlanButtons.BreakWithout.Id, DeckPlanButtons.Gastro.Id })
+        foreach (var id in new[] { DeckPlanButtons.BreakWithRaffle.Id, DeckPlanButtons.BreakTwoFirst.Id, DeckPlanButtons.Warmup.Id })
             Assert.Equal(StepsOf(once, id), StepsOf(twice, id));
     }
 
+    // Eine Pausentaste für alle Ligen: das Gewinnspiel steckt nur in der Fassung der obersten.
     [Fact]
-    public void The_break_with_the_raffle_is_offered_in_the_top_league_only()
+    public void The_break_plays_the_raffle_in_the_top_league_only()
     {
-        var board = Planned();
+        var key = Planned().Button(DeckPlanButtons.BreakWithRaffle.Id)!;
 
-        Assert.Equal([TabBoardStart.Lupl], board.Button(DeckPlanButtons.BreakWithRaffle.Id)!.Leagues);
-        Assert.True(board.Button(DeckPlanButtons.BreakWithout.Id)!.OfferedIn(TabBoardStart.U17));
+        Assert.Contains((KeyActions.LedMedium, "vorlage:gewinnspiel"),
+            key.Action.Sequence.Select(step => (step.Action, step.Target)));
+        Assert.DoesNotContain((KeyActions.LedMedium, "vorlage:gewinnspiel"),
+            key.PerLeague![TabBoardStart.U17].Sequence.Select(step => (step.Action, step.Target)));
     }
 
+    // Die zweite Pause ist geteilt: ihr erster Teil endet beim Grundbild, die Schlaufe gehört
+    // dem zweiten.
     [Fact]
-    public void The_break_without_the_raffle_leaves_the_raffle_out()
+    public void The_first_part_of_the_second_break_ends_at_the_home_picture()
     {
-        var steps = StepsOf(Planned(), DeckPlanButtons.BreakWithout.Id);
-
-        Assert.DoesNotContain((KeyActions.LedMedium, "vorlage:gewinnspiel"), steps);
-        Assert.Equal(KeyActions.LedLoop, steps[^1].Action);
+        Assert.Equal(KeyActions.LedStop, StepsOf(Planned(), DeckPlanButtons.BreakTwoFirst.Id)[^1].Action);
+        Assert.Equal(KeyActions.LedLoop, StepsOf(Planned(), DeckPlanButtons.BreakTwoSecond.Id)[^1].Action);
     }
 
     [Fact]
@@ -330,6 +348,9 @@ public class DeckPlanTests
             (KeyActions.WaitForMusic, null),
             (KeyActions.LedMedium, "vorlage:gastro"),
             (KeyActions.MusicPlay, "m-gastro"),
+            (KeyActions.WaitForMusic, null),
+            (KeyActions.LedMedium, "vorlage:gewinnspiel"),
+            (KeyActions.MusicPlay, "m-gewinn"),
             (KeyActions.WaitForMusic, null),
             (KeyActions.LedStop, null),
         ], StepsOf(Planned(), DeckPlanButtons.BreakTwoFirst.Id));

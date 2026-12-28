@@ -15,7 +15,7 @@ namespace RedAnts.Show.Infrastructure.Content;
 public static class DeckPlanTopUp
 {
     public const string SettingKey = "Show:TabBoard:DeckPlan";
-    public const string Version = "9-spieltag";
+    public const string Version = "10-spieltag";
 
     public const int PictureMs = 20000;
 
@@ -28,6 +28,7 @@ public static class DeckPlanTopUp
     public static string TimeoutClip(bool home) => home ? "timeout-heim" : "timeout-gast";
 
     public const string RaffleMusicName = "Gewinnspiel";
+    public const string LidlEndMusicName = "Lidl nach Spiel";
     public const string BestPlayerMusicName = "Best Player";
 
     // Fehlt ein Medium, wird nichts geschrieben: eine halbe Belegung wäre schlimmer als die alte.
@@ -102,8 +103,22 @@ internal sealed class DeckPlan
 
     static KeyStep UntilContentEnds => new(KeyActions.WaitForContent);
 
-    KeyStep Loop(IReadOnlyList<string> names) =>
-        new(KeyActions.LedLoop, KeyActions.LoopTarget(names.Select(Medium)), DeckPlanTopUp.PictureMs);
+    KeyStep Loop(IEnumerable<string> teile) =>
+        new(KeyActions.LedLoop, KeyActions.LoopTarget(teile), DeckPlanTopUp.PictureMs);
+
+    IEnumerable<string> Ids(IEnumerable<string> names) => names.Select(Medium);
+
+    static string Clip(string clip) => KeyActions.ClipPrefix + clip;
+
+    // Die Werbeschlaufe vor dem Spiel: die vier Tafeln, die Gastrokarte, in der obersten Liga
+    // das Pausengewinnspiel, und am Schluss der Partner-Block.
+    IEnumerable<string> WarmupParts(bool raffle) =>
+    [
+        .. Ids(Media.BeforeGame),
+        Clip(DeckPlanTopUp.GastroClip),
+        .. raffle ? new[] { Clip(DeckPlanTopUp.RaffleClip) } : [],
+        .. Ids(Present(Media.Partners, Media.Elpag)),
+    ];
 
     KeyStep? Play(PlannedButton wanted) =>
         MusicOf(wanted) is { } id ? new KeyStep(KeyActions.MusicPlay, id) : null;
@@ -180,6 +195,33 @@ internal sealed class DeckPlan
         });
     }
 
+    // Eine Taste, die in der obersten Liga mehr zeigt als in den anderen: das Pausengewinnspiel
+    // gibt es nur dort. Der Grundbefehl gilt für die L-UPL, die übrigen Ligen bekommen ihre
+    // eigene Fassung, auch wenn die Taste bisher gar keine hatte.
+    void Leagued(PlannedButton wanted, string color, Func<bool, KeyStep?[]> steps)
+    {
+        if (Find(wanted) is null)
+            _buttons.Add(new BoardButton(wanted.Id, wanted.Label, color,
+                new ButtonAction(KeyKinds.Steps, Steps: Steps(steps(true))), Category: TabBoardStart.Categories.Before));
+        Rework(Find(wanted), b => b with
+        {
+            Label = wanted.Label,
+            Color = color,
+            Action = new ButtonAction(KeyKinds.Steps, Steps: Played(Steps(steps(true)), MusicIn(b.Action)),
+                Livestream: b.Action.Livestream, Led: b.Action.Led),
+            PerLeague = TabBoardStart.Leagues
+                .Where(league => !league.Id.Equals(TabBoardStart.Lupl, StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(
+                    league => league.Id,
+                    league => new ButtonAction(KeyKinds.Steps,
+                        Steps: Played(Steps(steps(false)), MusicIn(Variant(b, league.Id)))),
+                    StringComparer.OrdinalIgnoreCase),
+        });
+    }
+
+    static ButtonAction Variant(BoardButton button, string league) =>
+        button.PerLeague is { } leagues && leagues.TryGetValue(league, out var own) ? own : button.Action;
+
     // Gibt es die Taste schon, bekommt sie die neuen Befehle; sonst entsteht sie.
     void Set(PlannedButton wanted, string color, string category, IReadOnlyList<string>? leagues, params KeyStep?[] steps)
     {
@@ -194,13 +236,16 @@ internal sealed class DeckPlan
 
     void BeforeGame()
     {
-        Named(Planned.Warmup);
+        // Aufwärmen trägt die Werbung der ganzen Vorrunde: die eigene Musik dazu, und auf der
+        // Wand läuft die Schlaufe, bis etwas anderes kommt.
+        Leagued(Planned.Warmup, TabBoardPhases.Open,
+            raffle => [OwnMusic, Loop(WarmupParts(raffle))]);
         Sequence(Planned.Gastro, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.GastroClip), OwnMusic, UntilMusicEnds, Home);
         Sequence(Planned.Raffle, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.RaffleClip), PlayTrack(DeckPlanTopUp.RaffleMusicName), UntilMusicEnds, Home);
-        Set(Planned.Sponsors, TabBoardPhases.Open, TabBoardStart.Categories.Before, null,
-            Play(Planned.BreakMusic), Loop(Media.BeforeGame));
+        Leagued(Planned.Sponsors, TabBoardPhases.Open,
+            raffle => [Loop(WarmupParts(raffle))]);
         Special(SpecialKey.SquadIntroAway, "Kadervorstellung Gast", TabBoardPhases.Away);
         Special(SpecialKey.SquadIntroHome, "Kadervorstellung Red Ants", TabBoardPhases.Home);
 
@@ -211,7 +256,7 @@ internal sealed class DeckPlan
             OwnMusic, Show(Media.LidlStart), UntilContentEnds, Home);
         Sequence(Planned.Entrance, TabBoardPhases.Open,
             Animation(DeckPlanTopUp.NoiseClip), OwnMusic);
-        Named(Planned.Conjuring);
+        Sequence(Planned.Conjuring, TabBoardPhases.Open, OwnMusic, Home);
         Named(Planned.Bully);
     }
 
@@ -236,49 +281,59 @@ internal sealed class DeckPlan
                 new KeyStep(KeyActions.VmixShow, "title:emptynet", Event: "emptynet", Side: side));
         }
         Special(SpecialKey.BigSaveHome, "Big Save", TabBoardPhases.Home);
-        Set(Planned.Adverts, TabBoardPhases.Open, TabBoardStart.Categories.Led, null, new KeyStep(KeyActions.LedAdverts));
+        Set(Planned.Adverts, TabBoardPhases.Open, TabBoardStart.Categories.Led, null,
+            new KeyStep(KeyActions.LedAdverts, KeyActions.LoopTarget(Ids(LoopMedia)), DeckPlanTopUp.PictureMs));
     }
 
-    // Der Ablauf einer Pause: Durchsage, Gastro, wahlweise das Gewinnspiel, danach die Schlaufe
-    // der Sponsoren, die bis zum Abbruch läuft.
-    KeyStep?[] BreakRun(bool raffle)
-    {
-        return
-        [
-            Play(Planned.LidlBreak), Show(LidlScreen), UntilMusicEnds,
-            Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds,
-            raffle ? Animation(DeckPlanTopUp.RaffleClip) : null,
-            raffle ? PlayTrack(DeckPlanTopUp.RaffleMusicName) : null,
-            raffle ? UntilMusicEnds : null,
-            Play(Planned.BreakMusic), Loop(LoopMedia),
-        ];
-    }
+    // Der Ablauf einer Pause: Durchsage, Gastro, in der obersten Liga das Gewinnspiel, danach
+    // die Schlaufe der Sponsoren, die bis zum Abbruch läuft. Die zweite Pause ist in zwei
+    // Tasten geteilt, darum endet ihr erster Teil nicht in der Schlaufe, sondern beim Grundbild.
+    KeyStep?[] BreakRun(bool raffle) => [.. BreakSteps(raffle), Play(Planned.BreakMusic), Loop(Ids(LoopMedia))];
+
+    KeyStep?[] BreakPart(bool raffle) => [.. BreakSteps(raffle), Home];
+
+    KeyStep?[] BreakSteps(bool raffle) =>
+    [
+        Play(Planned.LidlBreak), Show(LidlScreen), UntilMusicEnds,
+        Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds,
+        raffle ? Animation(DeckPlanTopUp.RaffleClip) : null,
+        raffle ? PlayTrack(DeckPlanTopUp.RaffleMusicName) : null,
+        raffle ? UntilMusicEnds : null,
+    ];
 
     void Breaks()
     {
         Sequence(Planned.LidlBreak, TabBoardPhases.Open,
             OwnMusic, Show(LidlScreen), UntilContentEnds, Home);
-        Set(Planned.BreakWithRaffle, TabBoardPhases.Open, TabBoardStart.Categories.Break,
-            [TabBoardStart.Lupl], BreakRun(raffle: true));
-        Set(Planned.BreakWithout, TabBoardPhases.Open, TabBoardStart.Categories.Break,
-            null, BreakRun(raffle: false));
-        Named(Planned.BreakMusic);
-        Set(Planned.BreakTwoFirst, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
-            Play(Planned.LidlBreak), Show(LidlScreen), UntilMusicEnds,
-            Animation(DeckPlanTopUp.GastroClip), Play(Planned.Gastro), UntilMusicEnds, Home);
-        Set(Planned.RaffleMusic, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
-            Home, PlayTrack(DeckPlanTopUp.RaffleMusicName));
+        Leagued(Planned.BreakWithRaffle, TabBoardPhases.Open, BreakRun);
+        Leagued(Planned.BreakTwoFirst, TabBoardPhases.Open, BreakPart);
+        // Die Musik der Pause bringt ihre Schlaufe mit: wer sie drückt, will nicht nur Ton,
+        // sondern auch wieder Werbung auf der Wand.
+        Sequence(Planned.BreakMusic, TabBoardPhases.Open, OwnMusic, Loop(Ids(LoopMedia)));
+        Sequence(Planned.RaffleMusic, TabBoardPhases.Open, Home, OwnMusic);
         Set(Planned.BreakTwoSecond, TabBoardPhases.Open, TabBoardStart.Categories.Break, null,
-            Play(Planned.BreakMusic), Loop(LoopMedia));
+            Play(Planned.BreakMusic), Loop(Ids(LoopMedia)));
     }
 
     void AfterGame()
     {
-        Special(SpecialKey.BestPlayerAway, "Best Player", TabBoardPhases.Away, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
-        Special(SpecialKey.BestPlayerHome, "Best Player", TabBoardPhases.Home, PlayTrack(DeckPlanTopUp.BestPlayerMusicName));
+        // Best Player: zuerst steht die Werbung auf Screen und Bande, und erst wenn der
+        // Bediener die Spielerin wählt, gehört ihr der Screen.
+        foreach (var home in new[] { false, true })
+            Special(home ? SpecialKey.BestPlayerHome : SpecialKey.BestPlayerAway, "Best Player",
+                home ? TabBoardPhases.Home : TabBoardPhases.Away,
+                PlayTrack(DeckPlanTopUp.BestPlayerMusicName), ShowIfThere(Media.BestPlayerAd));
         Sequence(Planned.LidlEnd, TabBoardPhases.Open,
             OwnMusic, Show(Media.Lidl), UntilContentEnds, Home);
-        Named(Planned.Win);
-        Named(Planned.Loss);
+        // Nach dem Spiel läuft immer zuerst die Werbung von LIDL, danach das Stück der Taste
+        // und die Schlaufe, die bis zum Abbruch weiterläuft.
+        foreach (var key in new[] { Planned.Win, Planned.Loss })
+            Sequence(key, TabBoardPhases.Open,
+                PlayTrack(DeckPlanTopUp.LidlEndMusicName), Show(Media.Lidl), UntilMusicEnds,
+                OwnMusic, Loop(Ids(LoopMedia)));
     }
+
+    // Ein Medium, das es vielleicht noch nicht gibt: fehlt es, bleibt der Schritt weg, statt
+    // die ganze Belegung zu verhindern.
+    KeyStep? ShowIfThere(string name) => DeckPlanTopUp.Named(_media, name) is not null ? Show(name) : null;
 }

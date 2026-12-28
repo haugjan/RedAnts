@@ -42,11 +42,9 @@ public static class DeckPlanLayout
 
         var before = Keys(
             (1, Key(Planned.Warmup)),
-            (2, Key(Planned.Gastro)),
-            (3, Key(Planned.Raffle)),
-            (4, Key(Planned.Sponsors)),
-            (5, Of(SpecialKey.SquadIntroAway)),
-            (6, Of(SpecialKey.SquadIntroHome))) with
+            (2, Key(Planned.Sponsors)),
+            (3, Of(SpecialKey.SquadIntroAway)),
+            (4, Of(SpecialKey.SquadIntroHome))) with
         {
             Runs = entrance.Count > 0
                 ? [new NumberedRun(TabBoardPhases.Entrance, "Einlaufen", SecondRow, entrance)]
@@ -73,21 +71,20 @@ public static class DeckPlanLayout
 
         var firstBreak = Keys(
             (1, Key(Planned.BreakWithRaffle)),
-            (2, Key(Planned.BreakWithout)),
-            (3, Key(Planned.BreakMusic)));
+            (2, Key(Planned.BreakMusic)),
+            (3, Key(Planned.RaffleMusic)));
 
         var secondBreak = Keys(
-            (1, Key(Planned.BreakWithout)),
-            (2, Key(Planned.BreakTwoFirst)),
+            (1, Key(Planned.BreakTwoFirst)),
+            (2, Key(Planned.BreakMusic)),
             (3, Key(Planned.RaffleMusic)),
             (4, Key(Planned.BreakTwoSecond)));
 
         var after = Keys(
             (1, Of(SpecialKey.BestPlayerAway)),
             (2, Of(SpecialKey.BestPlayerHome)),
-            (3, Key(Planned.LidlEnd)),
-            (4, Key(Planned.Win)),
-            (5, Key(Planned.Loss)));
+            (3, Key(Planned.Win)),
+            (4, Key(Planned.Loss)));
 
         var planned = new List<TabLayout>
         {

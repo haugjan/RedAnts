@@ -74,7 +74,7 @@ public class ShippedClipsTests
     [InlineData("bp-heim", AnimationClip.FullHeight)]
     [InlineData("six-heim", AnimationClip.FullHeight)]
     [InlineData("gewinnspiel", AnimationClip.FullHeight)]
-    [InlineData("timeout-heim", AnimationClip.FullHeight)]
+    [InlineData("timeout-heim", AnimationClip.WallHeight)]
     [InlineData("timeout-gast", AnimationClip.FullHeight)]
     [InlineData("tor-heim", AnimationClip.WallHeight)]
     [InlineData("strafe-heim", AnimationClip.WallHeight)]

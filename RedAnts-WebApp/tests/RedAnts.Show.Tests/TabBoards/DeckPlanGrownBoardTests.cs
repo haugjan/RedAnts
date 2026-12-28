@@ -53,7 +53,6 @@ public class DeckPlanGrownBoardTests
         var board = Planned();
         var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Before);
 
-        Assert.Equal("werbung-gastro-win4", layout.PlacementAt(2)!.Button);
         var run = Assert.Single(layout.Sequences);
         Assert.Equal(["mobiliar", "wartesong-bis-team-bereit", "lidl-werbung", "einlaufmusik", "torbeschwoerung",
             TabBoardPhases.StartingSix(false), TabBoardPhases.StartingSix(true), "bully"], run.Buttons);
@@ -66,9 +65,8 @@ public class DeckPlanGrownBoardTests
         var layout = board.LayoutFor(TabBoardStart.XlDeck, BoardTabs.Break);
 
         Assert.Equal("pausenablauf", layout.PlacementAt(1)!.Button);
-        Assert.Equal("neuer-button-9", layout.PlacementAt(2)!.Button);
         Assert.Contains(board.Button("pausenablauf")!.Action.Sequence, s => s.Action == KeyActions.LedLoop);
-        Assert.Contains(board.Button("neuer-button-9")!.Action.Sequence, s => s.Action == KeyActions.WaitForMusic);
+        Assert.Contains(board.Button("pausenablauf")!.Action.Sequence, s => s.Action == KeyActions.WaitForMusic);
     }
 
     [Fact]
@@ -76,7 +74,7 @@ public class DeckPlanGrownBoardTests
     {
         var layout = Planned().LayoutFor(TabBoardStart.XlDeck, BoardTabs.SecondBreak);
 
-        Assert.Equal("neuer-button-7", layout.PlacementAt(2)!.Button);
+        Assert.Equal("neuer-button-7", layout.PlacementAt(1)!.Button);
         Assert.Equal("neuer-button-8", layout.PlacementAt(4)!.Button);
     }
 
@@ -85,9 +83,8 @@ public class DeckPlanGrownBoardTests
     {
         var layout = Planned().LayoutFor(TabBoardStart.XlDeck, BoardTabs.After);
 
-        Assert.Equal("neuer-button-6", layout.PlacementAt(3)!.Button);
-        Assert.Equal("nach-spiel-sieg", layout.PlacementAt(4)!.Button);
-        Assert.Equal("nach-spiel-niederlage", layout.PlacementAt(5)!.Button);
+        Assert.Equal("nach-spiel-sieg", layout.PlacementAt(3)!.Button);
+        Assert.Equal("nach-spiel-niederlage", layout.PlacementAt(4)!.Button);
     }
 
     [Fact]

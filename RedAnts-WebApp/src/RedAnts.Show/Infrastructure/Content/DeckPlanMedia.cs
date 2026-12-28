@@ -24,6 +24,10 @@ public static class DeckPlanMedia
     // Block fehlt, steht dort der alte ELPAG-Clip.
     public const string Partners = "Partner Block";
 
+    // Die Werbung, die zur Auszeichnung der besten Spielerin läuft. Fehlt sie in der Mediathek,
+    // bleibt der Schritt weg und die Taste spielt nur ihr Stück.
+    public const string BestPlayerAd = "Wintidry";
+
     // Was da sein muss, damit die Belegung geschrieben wird. Der ELPAG-Clip steht nicht mehr
     // darin: die Schlaufe zeigt ihn nur noch, solange der Partner-Block fehlt.
     public static readonly IReadOnlyList<string> All =

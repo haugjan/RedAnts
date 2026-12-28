@@ -48,7 +48,7 @@ public static class DeckPlanButtons
         new(TabBoardPhases.LidlBreak, "LIDL Pause", "lidl-pausendurchsage", "Jingle LIDL Pause");
 
     public static readonly PlannedButton BreakWithRaffle =
-        new("pause-mit-gewinnspiel", "1. Pause (mit Gewinnspiel)", "pausenablauf", "1. Pause Ablauf (mit Gewinnspiel)");
+        new("pause-mit-gewinnspiel", "1. Pause", "pausenablauf", "1. Pause (mit Gewinnspiel)", "1. Pause Ablauf (mit Gewinnspiel)");
 
     public static readonly PlannedButton BreakWithout =
         new("pause-ohne-gewinnspiel", "Pause (ohne Gewinnspiel)", "1. Pause Ablauf (ohne Gewinnspiel)");
