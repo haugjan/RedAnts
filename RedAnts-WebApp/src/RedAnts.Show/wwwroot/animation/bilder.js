@@ -265,10 +265,13 @@ function gastBild(ctx, ms, job, W, H, o) {
   ctx.fillRect(W - 480, 0, 480, H);
   ctx.restore();
 
+  // Das Bild steht auf der Unterkante und fuellt das Panel bis zum Rand. Bliebe darunter
+  // ein Streifen des Grundes stehen, saehe es aus, als haetten die Gegnerinnen einen
+  // Strich unter dem Kinn.
   if (job.foto) {
     ctx.save();
     ctx.globalAlpha = blende(ms, 240, 520);
-    einpassen(ctx, job.foto, W - 470, H - 460 * k, 460, 460 * k, false);
+    einpassen(ctx, job.foto, W - 480, H - 480 * k, 480, 480 * k, false, 1);
     ctx.restore();
   }
 
