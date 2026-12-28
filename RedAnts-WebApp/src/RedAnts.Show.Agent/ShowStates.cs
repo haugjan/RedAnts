@@ -9,6 +9,7 @@ public sealed class ShowStates(ILogger<ShowStates> log)
     public const string Led = "led";
     public const string Sponsors = "sponsoren";
     public const string AutoBreakMusic = "auto-musik";
+    public const string Light = "licht";
 
     public sealed record ShowState(string Id, string Name, IReadOnlyList<string> Values)
     {
@@ -24,6 +25,7 @@ public sealed class ShowStates(ILogger<ShowStates> log)
         new(Led, "LED", ["aus", "läuft"]),
         new(Sponsors, "Sponsoren-Loop", ["aus", "an"]),
         new(AutoBreakMusic, "Auto-Pausenmusik", ["aus", "an"]),
+        new(Light, "Licht", ["aus", "an"]),
     ];
 
     public static ShowState? State(string? id) =>

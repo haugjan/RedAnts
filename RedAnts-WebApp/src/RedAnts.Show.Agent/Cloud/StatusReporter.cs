@@ -13,6 +13,7 @@ public sealed class StatusReporter(
     ClockFeed clock,
     VmixLink vmix,
     SednaLink led,
+    Light.Ma3Link light,
     Deck.Deck deck) : BackgroundService
 {
     static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
@@ -47,6 +48,7 @@ public sealed class StatusReporter(
         ["vMix"] = vmix.Connected,
         ["Uhr"] = live.ClockLive,
         ["LED"] = led.Configured && led.Fault is null && led.Connected,
+        ["Licht"] = light.Configured && light.Fault is null && light.Sent,
         ["version"] = AgentConfig.Version,
         ["hall"] = payload.Hall.Id,
         ["syncedAt"] = payload.Synced ? payload.Current.SentAt : null,
@@ -57,6 +59,9 @@ public sealed class StatusReporter(
         ["clockFault"] = clock.Fault,
         ["ledFault"] = led.Fault,
         ["ledTarget"] = led.Target,
+        ["lightFault"] = light.Fault,
+        ["lightTarget"] = light.Target,
+        ["lightLast"] = light.LastCommand,
         ["cloudFault"] = cloud.Fault,
         ["states"] = states.All,
     };

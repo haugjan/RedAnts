@@ -11,7 +11,7 @@ Der erste Anlauf hat die Musikbedienung im neuen Bord nachgebaut, statt das best
 
 Ein lokal laufendes Programm auf dem Rechner in der Halle. Er ist die Zentrale und läuft vollständig ohne Internet weiter.
 
-- Sendet Befehle an die **LED-Wand** (sedna, TCP 27182) und an **vMix** (TCP-API).
+- Sendet Befehle an die **LED-Wand** (sedna, TCP 27182), an **vMix** (TCP-API) und an **grandMA3** (OSC über UDP, Standard 8000) für die Moving Heads.
 - Empfängt das Signal der **Matchuhr**: iCast über UDP und Bodet ScorePad über TCP, dazu der Suchlauf, der Sender, Port, Transport und Codierung selbst erkennt.
 - Nimmt Befehle eines **lokalen Companion-Moduls** entgegen und meldet ihm laufend Farben, Symbole und Beschriftungen der Tasten.
 - Hostet die **Matchuhr als Webseite** für einen TV-Screen.
@@ -132,6 +132,18 @@ Eine Taste bleibt also stehen, solange sie ohne Spielerwahl noch etwas zu tun ha
 ### Hallen ausblenden
 
 Eine Halle, die du gerade nicht brauchst, blendest du unter `⚙ Halle` → Sichtbarkeit aus, statt sie zu löschen. Sie bleibt mit allen Einstellungen erhalten und im Backoffice bearbeitbar, erscheint aber nicht mehr in der Hallenauswahl beim Start des Bords.
+
+## Licht (grandMA3)
+
+In der Stratos kommen vier Moving Heads dazu. Sie hängen an **grandMA3 onPC** auf dem Regie-Notebook; der Agent spricht nicht mit den Scheinwerfern, sondern schickt grandMA3 Befehle seiner Kommandozeile per **OSC über UDP** (Adresse `/cmd`, Standardport 8000). Die Lichtstimmungen baut der Lichttechniker in grandMA3 als Sequenzen; der Agent ruft sie nur auf. Damit ändert sich am Agenten nichts, wenn Modell, Patch oder Stimmungen wechseln.
+
+- **Halle**: `⚙ Halle` → Angebot → *Lichtshow*, darunter grandMA3 Host, OSC Port, OSC Präfix und der Befehl für das **Grundlicht**.
+- **Tastenbefehle**: `Licht: grandMA3-Befehl` (`licht.befehl`) schickt den Text des Schritts, zum Beispiel `Go+ Sequence "Tor"`; `Licht: Grundlicht` (`licht.grund`) schickt den Grundlicht-Befehl der Halle. Eine Taste kann so in derselben Folge Musik, Einblender, LED und Licht auslösen.
+- **PANIC** schickt das Grundlicht mit. Ist keins eingetragen, bleibt das Licht, wie es ist.
+- **Ohne Lichtshow** in der Halle werden Licht-Schritte übersprungen, und eine Taste, die nur Licht macht, verschwindet.
+- **Einrichtung in grandMA3**: Menu → In & Out → OSC → *Enable Input*; in einer Zeile Port und Präfix wie im Backoffice, Modus UDP, *Receive Command* auf Yes. Als Host die IP der Schnittstelle, die grandMA3 verwendet. Zum Prüfen *EchoInput* einschalten, dann zeigt der System Monitor jeden Befehl.
+- **Ausgabe**: grandMA3 onPC gibt nur mit angeschlossener MA-Hardware (DMX-key, Node oder Wing) DMX aus. Ohne sie nimmt grandMA3 die Befehle an, die Scheinwerfer bleiben aber stehen.
+- UDP meldet nichts zurück: der Zustand „Licht“ auf dem Bord sagt nur, was zuletzt geschickt wurde.
 
 ## Matchuhr
 

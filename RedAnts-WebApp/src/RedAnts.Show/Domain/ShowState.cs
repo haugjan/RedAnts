@@ -24,6 +24,7 @@ public static class DefaultStates
     public const string Led = "led";
     public const string Sponsors = "sponsoren";
     public const string AutoBreakMusic = "auto-musik";
+    public const string Light = "licht";
 
     public static IReadOnlyList<ShowState> All { get; } =
     [
@@ -34,6 +35,7 @@ public static class DefaultStates
         new(Led, "LED", ["aus", "läuft"], StateSources.Set, "sedna meldet nichts zurück"),
         new(Sponsors, "Sponsoren-Loop", ["aus", "an"], StateSources.Set),
         new(AutoBreakMusic, "Auto-Pausenmusik", ["aus", "an"], StateSources.Set, "spielt die Pausenmusik, sobald die Uhr mitten im Drittel steht"),
+        new(Light, "Licht", ["aus", "an"], StateSources.Set, "grandMA3 meldet nichts zurück"),
     ];
 
 

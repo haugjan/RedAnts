@@ -22,7 +22,7 @@ public sealed record HallDevices(
     int BandStrips = 4,
     string NdiMachine = "",
     string NdiSource = "",
-    string NdiBandSource = "")
+    string NdiBandSource = "", string Ma3Host = "", int Ma3Port = 8000, string Ma3Prefix = "", string LightReset = "")
 {
     // The band is one long strip that travels as a stack: its segments lie on top of each other
     // and the hall's system lays them side by side again. Dreifachturnhalle: four of 2304 × 192,
@@ -111,7 +111,7 @@ public sealed partial record Hall(
 
     public Hall WithDevices(HallDevices devices)
     {
-        foreach (var (port, device) in new[] { (devices.VmixPort, "vMix"), (devices.SednaPort, "sedna"), (devices.ClockPort, "Matchuhr") })
+        foreach (var (port, device) in new[] { (devices.VmixPort, "vMix"), (devices.SednaPort, "sedna"), (devices.ClockPort, "Matchuhr"), (devices.Ma3Port, "grandMA3") })
             if (port is < 1 or > 65535)
                 throw new ValidationException(nameof(Devices), $"Port für {device}: 1 bis 65535.");
         if (devices.PeriodMinutes is < 1 or > 60)
@@ -122,6 +122,9 @@ public sealed partial record Hall(
             {
                 VmixHost = devices.VmixHost.Trim(),
                 SednaHost = devices.SednaHost.Trim(),
+                Ma3Host = devices.Ma3Host.Trim(),
+                Ma3Prefix = devices.Ma3Prefix.Trim().Trim('/'),
+                LightReset = devices.LightReset.Trim(),
                 ClockSource = devices.ClockSource.Trim(),
                 ImageFolder = devices.ImageFolder.Trim(),
             },

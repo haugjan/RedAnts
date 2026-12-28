@@ -201,7 +201,18 @@
                 @if (_light)
                 {
                     <h3>Lichtshow</h3>
-                    <p class="sa-hint">Moving Heads sind erst als Zustand vorbereitet; es gibt noch kein Gerät zu konfigurieren.</p>
+                    <div class="sa-form">
+                        <label>grandMA3 Host <input class="sa-input" @bind="_ma3Host" @bind:after="Touch" placeholder="IP von grandMA3" /></label>
+                        <label>OSC Port <input class="sa-input" type="number" @bind="_ma3Port" @bind:after="Touch" /></label>
+                        <label>OSC Präfix <input class="sa-input" @bind="_ma3Prefix" @bind:after="Touch" placeholder="leer" /></label>
+                        <label>Grundlicht (PANIC) <input class="sa-input" @bind="_lightReset" @bind:after="Touch" placeholder="Go+ Sequence &quot;Grundlicht&quot;" /></label>
+                    </div>
+                    <p class="sa-hint">
+                        Der Agent schickt Befehle der grandMA3-Kommandozeile per OSC (UDP) an <code>/cmd</code>. In grandMA3 unter
+                        Menu → In &amp; Out → OSC <em>Enable Input</em> einschalten und in einer Zeile mit demselben Port und Präfix
+                        <em>Receive Command</em> auf Yes stellen. Als Host die IP der Netzwerkschnittstelle eintragen, die grandMA3
+                        verwendet. Den Grundlicht-Befehl schicken PANIC und der Befehl «Licht: Grundlicht»; leer bleibt das Licht bei PANIC, wie es ist.
+                    </p>
                 }
 
                 <h3>Agent</h3>
@@ -224,6 +235,8 @@
     private IReadOnlyList<HallRow> _halls = [];
     private string _vmixHost = "", _sednaHost = "", _clockType = "iCast", _clockSource = "", _imageFolder = "", _screen = "";
     private string _ndiMachine = "", _ndiSource = "", _ndiBandSource = "";
+    private string _ma3Host = "", _ma3Prefix = "", _lightReset = "";
+    private int _ma3Port = 8000;
 
     private static string NdiName(string machine, string source) =>
         machine.Trim() is { Length: > 0 } m && source.Trim() is { Length: > 0 } s ? $"{m} ({s})" : "noch offen";
@@ -261,6 +274,10 @@
         _ndiMachine = Hall.Devices.NdiMachine;
         _ndiSource = Hall.Devices.NdiSource;
         _ndiBandSource = Hall.Devices.NdiBandSource;
+        _ma3Host = Hall.Devices.Ma3Host;
+        _ma3Port = Hall.Devices.Ma3Port;
+        _ma3Prefix = Hall.Devices.Ma3Prefix;
+        _lightReset = Hall.Devices.LightReset;
         _clockType = Hall.Devices.ClockType;
         _clockPort = Hall.Devices.ClockPort;
         _clockSource = Hall.Devices.ClockSource;
@@ -313,6 +330,10 @@
             NdiMachine = _ndiMachine.Trim(),
             NdiSource = _ndiSource.Trim(),
             NdiBandSource = _ndiBandSource.Trim(),
+            Ma3Host = _ma3Host,
+            Ma3Port = _ma3Port,
+            Ma3Prefix = _ma3Prefix,
+            LightReset = _lightReset,
             ClockType = _clockType,
             ClockPort = _clockPort,
             ClockSource = _clockSource,

@@ -302,7 +302,7 @@ public sealed class Deck
         lock (_gate) _scene = "";
         _runner.StopMusic();
         await Safe(() => _runner.HideAllAsync(stop));
-        await Safe(() => _runner.LedHomeAsync(stop));
+        await Safe(() => Task.WhenAll(_runner.LedHomeAsync(stop), _runner.RunAsync([new KeyStep(Light.LightActions.Reset)], KeyContext.None, stop)));
         _states.Set(ShowStates.AutoBreakMusic, "aus", "PANIC");
         Bump();
     }

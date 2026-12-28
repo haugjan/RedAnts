@@ -32,7 +32,7 @@ public sealed record HallDevices(
     int BandStrips = 4,
     string NdiMachine = "",
     string NdiSource = "",
-    string NdiBandSource = "")
+    string NdiBandSource = "", string Ma3Host = "", int Ma3Port = 8000, string Ma3Prefix = "", string LightReset = "")
 {
     // The band is one long strip that travels as a stack: its segments lie on top of each other
     // and the hall's system lays them side by side again. Dreifachturnhalle: four of 2304 × 192,

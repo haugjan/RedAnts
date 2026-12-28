@@ -108,6 +108,11 @@
                         }
                     </select>
                 }
+                else if (step.Action == LightActions.Command)
+                {
+                    <input class="sa-input" value="@step.Text" placeholder="grandMA3-Befehl, z. B. Go+ Sequence &quot;Tor&quot;"
+                           @onchange="e => SetStep(index, s => s with { Text = e.Value?.ToString()?.Trim() ?? string.Empty })" />
+                }
                 else if (step.Action == KeyActions.LedStart)
                 {
                     <select class="sa-input" value="@(step.Target ?? "")" @onchange="e => SetStep(index, s => s with { Target = Blank(e.Value) })">

@@ -10,7 +10,8 @@ public static class DeckKeys
     public static bool Runs(KeyStep step, HallCapabilities offers) =>
         step.Action.StartsWith("musik.", StringComparison.Ordinal) ? offers.Sound
         : step.Action.StartsWith("vmix.", StringComparison.Ordinal) ? offers.Vmix
-        : step.Action.StartsWith("led.", StringComparison.Ordinal) && offers.Led;
+        : step.Action.StartsWith("led.", StringComparison.Ordinal) ? offers.Led
+        : step.Action.StartsWith(Light.LightActions.Prefix, StringComparison.Ordinal) && offers.Light;
 
     // Eine Befehlsfolge wird angeboten, sobald einer ihrer Befehle etwas tun kann. Eine leere
     // Folge ist eine Taste, die jemand noch füllen will, und bleibt sichtbar.

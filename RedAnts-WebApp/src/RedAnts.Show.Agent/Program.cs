@@ -42,6 +42,7 @@ builder.Services.AddSingleton<PayloadStore>();
 builder.Services.AddSingleton<LiveGame>();
 builder.Services.AddSingleton<ShowStates>();
 builder.Services.AddSingleton<SednaLink>();
+builder.Services.AddSingleton<RedAnts.Show.Agent.Light.Ma3Link>();
 builder.Services.AddSingleton<MediaPairs>();
 builder.Services.AddSingleton<RedAnts.Show.Agent.Music.MusicWatch>();
 builder.Services.AddSingleton<VmixLink>();

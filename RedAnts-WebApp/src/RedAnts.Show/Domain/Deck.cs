@@ -60,7 +60,7 @@ public static class KeyActions
     public const int LoopHoldMs = 10000;
 
     public static readonly IReadOnlyList<string> All =
-        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, LedAdverts, Wait, WaitForMusic, WaitForContent];
+        [MusicPlay, MusicStop, MusicFade, VmixShow, VmixText, VmixHide, LedStart, LedStop, LedMedium, LedBand, LedLoop, LedAdverts, LightActions.Command, LightActions.Reset, Wait, WaitForMusic, WaitForContent];
 
     public static IReadOnlyList<string> LoopIds(string? target) =>
         (target ?? "").StartsWith(LoopPrefix, StringComparison.OrdinalIgnoreCase)
@@ -86,7 +86,7 @@ public static class KeyActions
         WaitForMusic => "Warten, bis die Musik fertig ist",
         Wait => "Warten",
         WaitForContent => "Warten, bis der Inhalt fertig ist",
-        _ => action,
+        _ => LightActions.Label(action),
     };
 }
 

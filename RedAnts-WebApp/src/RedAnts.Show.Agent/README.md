@@ -8,6 +8,7 @@ The hall agent is the local half of the Show module: a headless .NET service on 
 | Agent → cloud | `Report(kind, json)`: `status` (lamps for vMix, Uhr, LED plus details), `score`, `clock`, `deck`, `overlay`, `sound`, `log` |
 | Agent → vMix | scoreboard fields from the hall clock, overlay titles for scenes (TCP 8099, `SetText`/`SetColor`/`SetImage`, `OverlayInput<n>In/Out`) |
 | Agent → LED wall | sedna presenter commands (TCP 27182), templates per event from the hall settings |
+| Agent → grandMA3 | command-line commands as OSC `/cmd` messages over UDP (default 8000, optional prefix), for the moving heads in the Stratos |
 | Hall clock → agent | iCast telegrams on UDP 50085 (the clock broadcasts, sedna listens there too) (UTF-32 BE) or a Bodet ScorePad on TCP 4001, both documented below; manual score fallback on the deck when no telegram arrives |
 | Companion → agent | the fixed 32-key deck: `GET /deck/view?since=`, `GET /deck/image?key=`, `POST /deck/press/{1..32}` on `http://localhost:5150` (Companion module `companion-module-redants-halle`) |
 
@@ -181,6 +182,7 @@ Ein Update braucht nichts weiter als einen Neustart über die Verknüpfung: das 
 | Bodet ScorePad → Agent | TCP 4001, der Agent hört, die Uhr verbindet sich |
 | Agent → vMix | TCP 8099 |
 | Agent → sedna LED-Wand | TCP 27182 |
+| Agent → grandMA3 (Licht) | UDP 8000 (OSC, in grandMA3 «Receive Command» auf Yes) |
 | Agent → Cloud | HTTPS zu `show.redants.ch` (WebSocket für den Hub) |
 
 `http://localhost:5150/status` zeigt, was der Agent sieht: Hub, Uhr, vMix, LED und das laufende Spiel. Eine Taste, deren Gerät die Halle nicht anbietet, bleibt leer statt zu scheitern; die Uhr wird nur gelesen, nie gestellt.
@@ -224,6 +226,8 @@ A key has a kind (`leer`, `Musik`, `Befehlsfolge`, `Feste Funktion`, `Seite öff
 | `led.bande` | `medium:<id>` or empty | the band alone; empty takes the signal away so the hall's own loop returns |
 | `led.schleife` | `schleife:<id>,<id>,…` | those media one after another, each with its band, repeating until the next LED action; `warten` carries how long a still picture stands |
 | `led.werbung` | | every player of the own team with her sponsors, eight seconds each, repeating until the next LED action |
+| `licht.befehl` | the step's text | sends the text as a grandMA3 command line (`Go+ Sequence "Tor"`) over OSC; skipped when the hall offers no light |
+| `licht.grund` | | sends the hall's base-light command, the same one PANIC sends |
 | `warten` | milliseconds | pause |
 | `warten.musik` | | until the music has finished, so no duration has to be typed |
 | `warten.inhalt` | | until what is on the wall has finished, same reason |

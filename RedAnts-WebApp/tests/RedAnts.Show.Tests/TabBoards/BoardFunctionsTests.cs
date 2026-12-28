@@ -33,6 +33,15 @@ public class BoardFunctionsTests
     }
 
     [Fact]
+    public void A_light_key_runs_only_in_a_hall_with_light()
+    {
+        var light = new ButtonAction(KeyKinds.Steps, Steps: [new KeyStep(LightActions.Command, Text: "Go+ Sequence \"Tor\"")]);
+
+        Assert.False(BoardFunctions.Defaults(Win4, Lupl).Runs(light));
+        Assert.True(BoardFunctions.Defaults(Win4 with { Light = true }, Lupl).Runs(light));
+    }
+
+    [Fact]
     public void A_vmix_title_is_off_without_livestream() =>
         Assert.False(BoardFunctions.Defaults(Win4, U21).Runs(new ButtonAction(KeyKinds.Steps, Steps: [new KeyStep(KeyActions.VmixShow, "title:coach")])));
 

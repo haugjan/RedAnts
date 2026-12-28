@@ -15,7 +15,7 @@ public sealed class KeyRunner(
     ILogger<KeyRunner> log,
     LedAnimator? animator = null,
     ClipCatalog? clips = null,
-    LedBand? band = null)
+    LedBand? band = null, Light.Ma3Link? light = null)
 {
     public const string TitlePrefix = "title:";
     public const string LedPrefix = "led:";
@@ -528,10 +528,7 @@ public sealed class KeyRunner(
                 Control("fade");
                 break;
             case KeyActions.VmixText:
-                shown = await ShowTitleAsync(step.Target is { Length: > 0 } named ? KindOf(named) : "message", ctx with
-                {
-                    Text = step.Text.Length > 0 ? step.Text : ctx.Text,
-                }, stop);
+                shown = await ShowTitleAsync(step.Target is { Length: > 0 } named ? KindOf(named) : "message", ctx with { Text = step.Text.Length > 0 ? step.Text : ctx.Text }, stop);
                 break;
             case KeyActions.VmixShow:
                 shown = await ShowTitleAsync(KindOf(step.Target), ctx with
@@ -562,6 +559,9 @@ public sealed class KeyRunner(
                 break;
             case KeyActions.LedAdverts:
                 await AdvertsAsync(step.Target, step.Ms ?? KeyActions.LoopHoldMs, ctx, stop);
+                break;
+            case Light.LightActions.Command or Light.LightActions.Reset:
+                if (light is not null && await light.RunAsync(step.Action, step.Text, stop)) Changed?.Invoke();
                 break;
             case KeyActions.Wait:
                 await Task.Delay(Math.Clamp(step.Ms ?? 0, 0, 120000), stop);
