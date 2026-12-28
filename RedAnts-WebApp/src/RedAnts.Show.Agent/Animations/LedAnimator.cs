@@ -22,6 +22,7 @@ public sealed class LedAnimator(
     readonly object _gate = new();
     readonly Dictionary<string, string> _penalties = new(StringComparer.OrdinalIgnoreCase);
     NdiOutput? _output;
+    CancellationTokenSource? _step;
     bool _opened;
     bool _handedOver;
     CancellationTokenSource? _running;
@@ -335,6 +336,42 @@ public sealed class LedAnimator(
         }
     }
 
+    // Ein Glied der Abfolge. Es haengt an einer eigenen Marke, damit «naechstes Stueck» nur
+    // dieses abbricht und die Schlaufe danach mit dem naechsten weiterlaeuft.
+    async Task PartAsync(NdiOutput output, (string Name, string? Clip, NdiFrame? Still, string? Picture) part, TimeSpan hold, CancellationTokenSource running)
+    {
+        using var step = CancellationTokenSource.CreateLinkedTokenSource(running.Token);
+        lock (_gate) _step = step;
+        try
+        {
+            if (part.Clip is { Length: > 0 } file)
+            {
+                await output.PrepareAsync(file, step.Token);
+                OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
+                await output.PlayAsync(file, step.Token);
+                return;
+            }
+            if (part.Still is not { } frame) return;
+            output.ShowStill(frame);
+            OnWall = new NdiPicture(part.Picture ?? part.Name, false, DateTimeOffset.UtcNow.Ticks);
+            await Task.Delay(hold, step.Token);
+        }
+        catch (OperationCanceledException) when (!running.IsCancellationRequested) { }
+        finally { lock (_gate) if (_step == step) _step = null; }
+    }
+
+    // Zum naechsten Glied der laufenden Abfolge: dieselbe Taste, die das naechste Musikstueck
+    // holt, holt auch das naechste Bild. Laeuft keine Abfolge, geschieht nichts.
+    public bool Skip()
+    {
+        CancellationTokenSource? step;
+        lock (_gate) step = _step;
+        if (step is null) return false;
+        try { step.Cancel(); }
+        catch (ObjectDisposedException) { return false; }
+        return true;
+    }
+
     // A sequence of media that repeats until the next LED action: the pause loop. The loop outlives
     // the key press, so it hangs on its own token instead of the one the key run carries.
     public async Task ShowLoopAsync(IReadOnlyList<LoopPart> wanted, int holdMs, Func<string, Task> showScreen, CancellationToken stop)
@@ -402,20 +439,10 @@ public sealed class LedAnimator(
         try
         {
             while (!running.IsCancellationRequested)
-                foreach (var (name, clip, still, picture) in items)
+                foreach (var part in items)
                 {
                     if (running.IsCancellationRequested) break;
-                    if (clip is { Length: > 0 } file)
-                    {
-                        await output.PrepareAsync(file, running.Token);
-                        OnWall = new NdiPicture(file, true, DateTimeOffset.UtcNow.Ticks);
-                        await output.PlayAsync(file, running.Token);
-                        continue;
-                    }
-                    if (still is not { } frame) continue;
-                    output.ShowStill(frame);
-                    OnWall = new NdiPicture(picture ?? name, false, DateTimeOffset.UtcNow.Ticks);
-                    await Task.Delay(hold, running.Token);
+                    await PartAsync(output, part, hold, running);
                 }
         }
         catch (OperationCanceledException) { }

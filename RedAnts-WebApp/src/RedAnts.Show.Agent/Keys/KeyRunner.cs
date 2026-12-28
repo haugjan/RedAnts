@@ -489,6 +489,10 @@ public sealed class KeyRunner(
 
     public void Control(string what)
     {
+        // «Nächstes Stück» meint beides: das nächste Lied und, wenn eine Abfolge läuft, das
+        // nächste Bild darin. Wer die Sponsorenschlaufe weiterdrücken will, soll dafür keine
+        // zweite Taste suchen müssen.
+        if (what == "next") animator?.Skip();
         MusicControl?.Invoke(what);
         if (what == "fade") states.Set(ShowStates.Music, "aus", "ausgeblendet");
         Changed?.Invoke();
