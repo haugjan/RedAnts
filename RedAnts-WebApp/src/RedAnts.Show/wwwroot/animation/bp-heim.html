@@ -10,6 +10,7 @@
 <meta name="description" content="Best Player der Red Ants, mit dem Stern.">
 <meta name="side" content="home">
 <meta name="height" content="768">
+<meta name="end" content="stehen">
 <meta name="player" content="ja">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="clip.css">
@@ -24,9 +25,8 @@ hallenClip({
   wort: 'BEST PLAYER',
   dauer: 5000,
   mitScoreboard: false,
-  mitBande: true,
+  mitBande: false,
   wand: (ctx, ms, job, W, H) => listeBild(ctx, ms, job, W, H, { p: HEIM, zeichen: stern }),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: false, wort: 'BEST PLAYER' }, lage),
 });
 </script>
 </body>

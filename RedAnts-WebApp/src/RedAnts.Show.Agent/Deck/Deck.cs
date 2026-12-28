@@ -1049,8 +1049,7 @@ public sealed class Deck
         var deep = inFlow || (page is not null && !page.IsHome);
         var back = inFlow ? FlowBack(deck) : deck.Back;
         if (deep)
-            builder.Action(back, "◀ Zurück", CBack, () => { Back(deckId); return Task.CompletedTask; },
-                forceText: CWhite, top: Title(deckId));
+            builder.Action(back, "◀ Zurück", CBack, () => BackAsync(deckId, flow), forceText: CWhite, top: Title(deckId));
         else if (page is null || page.KeyAt(deck.Back).IsEmpty) builder.Empty(deck.Back);
         builder.Action(deck.Panic, "🚨 PANIC", CPanic, () => PanicAsync(CancellationToken.None), forceText: CWhite);
     }
@@ -1102,6 +1101,15 @@ public sealed class Deck
     }
 
     void Home(string deckId) => Go(deckId, DeckPage.HomeId);
+
+    // Zurück aus einer Vorstellung nimmt auch das Bild von der Wand. Die letzte Spielerin
+    // bleibt stehen, bis jemand sie wegnimmt, und das ist genau diese Taste.
+    async Task BackAsync(string deckId, Flow flow)
+    {
+        var stood = flow.Kind == FlowKind.LedPlayers && flow.Event is OpeningEvent or SquadEvent;
+        Back(deckId);
+        if (stood) await Safe(() => _runner.LedHomeAsync(CancellationToken.None));
+    }
 
     void Back(string deckId)
     {
