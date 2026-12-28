@@ -47,7 +47,7 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
 
         page.Content().Column(col =>
         {
-            col.Item().PaddingBottom(9).BorderBottom(2.25f).BorderColor(Red).Row(row =>
+            col.Item().BorderBottom(2.25f).BorderColor(Red).PaddingBottom(14).Row(row =>
             {
                 row.RelativeItem().Column(head =>
                 {
@@ -56,17 +56,17 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
                     head.Item().PaddingTop(3).Text($"vs. {model.Opponent}").FontSize(14).Bold().FontColor(Red);
                 });
                 row.ConstantItem(away is null ? 128 : 166)
-                    .AlignRight().AlignMiddle().Element(cell => Logos(cell, home, away));
+                    .AlignRight().Element(cell => Logos(cell, home, away));
             });
 
-            col.Item().PaddingTop(12).PaddingBottom(10).BorderBottom(0.75f).BorderColor(Rule).Column(facts =>
+            col.Item().PaddingTop(12).BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(14).Column(facts =>
             {
                 Fact(facts, "DATUM", model.DateText);
                 if (model.TimeText is { } time) Fact(facts, "ANSPIEL", time);
                 if (model.VenueName is { } venue) Fact(facts, "HALLE", venue);
             });
 
-            col.Item().PaddingTop(12).PaddingBottom(12).BorderBottom(0.75f).BorderColor(Rule).Row(row =>
+            col.Item().PaddingTop(14).BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(18).Row(row =>
             {
                 row.RelativeItem(63).PaddingRight(14).Column(left =>
                 {
@@ -84,7 +84,7 @@ public sealed class MatchTicketPdfRenderer : IMatchTicketPdf
                 });
             });
 
-            col.Item().PaddingTop(12).Column(notes =>
+            col.Item().PaddingTop(14).Column(notes =>
             {
                 notes.Item().Text("WICHTIG").FontSize(8).Bold().FontColor(Muted).LetterSpacing(0.37f);
                 foreach (var note in Notes)
