@@ -20,7 +20,6 @@ src/RedAnts.Show/Features/Music/Admin/MusicPage.razor 321
 src/RedAnts.Show/Features/Players/Admin/PlayersTab.razor 439
 src/RedAnts.Show/Features/TabBoards/Admin/ButtonsTab.razor 384
 src/RedAnts.Show/Features/TabBoards/Admin/TabLayoutsTab.razor 368
-src/RedAnts.Show/Infrastructure/Content/DeckPlanTopUp.cs 344
 src/RedAnts.Ticketing/Domain/Sales/Pricing.cs 308
 src/RedAnts.Ticketing/Features/Admission/RebookView.razor 340
 src/RedAnts.Ticketing/Features/Admission/ScanView.razor 430

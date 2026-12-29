@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using RedAnts.Show.Domain;
-using RedAnts.Show.Features.LedMedia;
 using RedAnts.Show.Features.Music;
 using RedAnts.Show.Features.TabBoards;
 using RedAnts.Show.Features.TabBoards.Infrastructure;
@@ -9,10 +8,13 @@ using Umbraco.Cms.Core.Notifications;
 
 namespace RedAnts.Show.Infrastructure.Content;
 
+// Das Bord ist Konfiguration, und Konfiguration gehört dem Verein. Hier entsteht es, wenn es
+// noch keines gibt, und hier kommen die einmaligen Umbauten dazu, die eine neue Fassung
+// braucht. Was der Bediener danach an einer Taste ändert, bleibt: eine Belegung, die bei
+// jedem Start wieder dasselbe hineinschreibt, nähme ihm die Arbeit aus der Hand.
 public sealed class TabBoardSeeder(
     ITabBoardRepository boards,
     IMusicLibrary music,
-    ILedMediaRepository ledMedia,
     ShowDocuments documents,
     ILogger<TabBoardSeeder> log) : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
@@ -23,7 +25,6 @@ public sealed class TabBoardSeeder(
             var current = await boards.GetAsync();
             if (current.IsEmpty) await SeedAsync();
             else await UpgradeAsync(current);
-            await TopUpDeckPlanAsync();
         }
         catch (Exception e)
         {
@@ -50,22 +51,6 @@ public sealed class TabBoardSeeder(
         await boards.SaveAsync(board);
         foreach (var upgrade in applied)
             log.LogInformation("Tab-Bord nachgeführt: {Upgrade}", upgrade.Message);
-    }
-
-    private async Task TopUpDeckPlanAsync()
-    {
-        if (await documents.ReadAsync(DeckPlanTopUp.SettingKey) == DeckPlanTopUp.Version) return;
-        var board = await boards.GetAsync();
-        var library = await ledMedia.GetAsync();
-        if (DeckPlanTopUp.Fill(board, library, await music.AllAsync()) is not { } filled)
-        {
-            log.LogInformation("Tab-Bord: die Spieltags-Belegung wartet noch auf die LED-Medien {Missing}",
-                string.Join(", ", DeckPlanTopUp.MissingMedia(library)));
-            return;
-        }
-        await boards.SaveAsync(filled.Validated());
-        await documents.WriteAsync(DeckPlanTopUp.SettingKey, DeckPlanTopUp.Version);
-        log.LogInformation("Tab-Bord: die Spieltags-Belegung des Streamdeck XL steht");
     }
 
     private async Task<IReadOnlySet<string>> FormerMarkersAsync()
