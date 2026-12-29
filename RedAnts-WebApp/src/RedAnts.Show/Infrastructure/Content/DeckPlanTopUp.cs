@@ -28,7 +28,6 @@ public static class DeckPlanTopUp
     public static string TimeoutClip(bool home) => home ? "timeout-heim" : "timeout-gast";
 
     public const string RaffleMusicName = "Gewinnspiel";
-    public const string LidlEndMusicName = "Lidl nach Spiel";
 
 
     // Fehlt ein Medium, wird nichts geschrieben: eine halbe Belegung wäre schlimmer als die alte.
@@ -331,7 +330,7 @@ internal sealed class DeckPlan
         // und die Schlaufe, die bis zum Abbruch weiterläuft.
         foreach (var key in new[] { Planned.Win, Planned.Loss })
             Sequence(key, TabBoardPhases.Open,
-                PlayTrack(DeckPlanTopUp.LidlEndMusicName), Show(Media.Lidl), UntilMusicEnds,
+                Show(Media.Lidl), UntilContentEnds,
                 OwnMusic, Loop(Ids(LoopMedia)));
     }
 

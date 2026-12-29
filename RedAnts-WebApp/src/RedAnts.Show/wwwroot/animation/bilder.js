@@ -728,20 +728,10 @@ function gastroBild(ctx, ms, job, W, H, o) {
   const p = HEIM;
   flaeche(ctx, p.grund, W, H);
 
-  // Das Band laeuft ueber die ganze Breite und sitzt auf der Oberkante. Mit
-  // Rand ringsum sah es aus wie ein Plakat, das jemand aufgeklebt hat; die
-  // Halle liest einen Kopf, der die Flaeche fuellt, schneller.
-  const kopfHoch = H * 0.17;
-  ctx.fillStyle = p.linie;
-  ctx.fillRect(0, 0, W, kopfHoch);
-
-  const mitte = W / 2, plattenB = kopfHoch * 1.22, luft = kopfHoch * 0.1;
-  platte(ctx, mitte - plattenB / 2, luft, plattenB, kopfHoch - luft * 2, 1, job.logo);
-  kopfWort(ctx, 'ESSEN', mitte - plattenB / 2 - kopfHoch * 0.24, kopfHoch / 2, kopfHoch * 0.54, 'right');
-  kopfWort(ctx, 'TRINKEN', mitte + plattenB / 2 + kopfHoch * 0.24, kopfHoch / 2, kopfHoch * 0.54, 'left');
-
+  // Kein Kopf mehr: ESSEN, TRINKEN und das Zeichen nahmen die halbe Flaeche und sagten
+  // nichts, was die Zeilen nicht schon sagen. Der Screen gehoert der Einblendung.
   const fussY = H - H * 0.105;
-  gastroFolge(ctx, ms, o.zeilen, o.wechsel, W, kopfHoch, fussY - H * 0.03);
+  gastroFolge(ctx, ms, o.zeilen, o.wechsel, W, H * 0.04, fussY - H * 0.03);
 
   if (!o.fuss) return;
   ctx.fillStyle = 'rgba(227,216,178,0.62)';
@@ -772,15 +762,6 @@ function gastroFolge(ctx, ms, zeilen, wechsel, W, oben, unten) {
   ctx.restore();
 }
 
-function kopfWort(ctx, text, x, y, groesse, wohin) {
-  ctx.save();
-  ctx.font = '900 ' + Math.round(groesse) + 'px Poppins, sans-serif';
-  ctx.textAlign = wohin;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = F.beige;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
 
 // Fliesstext ueber mehrere Zeilen, weil der Hinweis laenger ist als eine Zeile.
 function umbruch(ctx, text, x, y, breit, hoch) {
