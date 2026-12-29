@@ -60,7 +60,8 @@ public sealed class MediaPairWarmup(
         foreach (var file in Directory.GetFiles(MediaPairs.Folder))
         {
             if (file.EndsWith(".part.mp4", StringComparison.OrdinalIgnoreCase)) continue;
-            if (known.Any(id => MediaPairs.Belongs(Path.GetFileName(file), id))) continue;
+            var name = Path.GetFileName(file);
+            if (known.Any(id => MediaPairs.Belongs(name, id) || MediaPairs.Carries(name, id))) continue;
             try { File.Delete(file); }
             catch (IOException) { }
         }

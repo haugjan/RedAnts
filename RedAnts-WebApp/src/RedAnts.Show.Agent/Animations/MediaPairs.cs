@@ -127,6 +127,12 @@ public sealed class MediaPairs(PayloadStore payload, LedMediaFiles media, ILogge
     public static bool Belongs(string fileName, string mediumId) =>
         fileName.StartsWith(Stamp(mediumId) + "+", StringComparison.OrdinalIgnoreCase);
 
+    // Ein Hallenbild aus einer Animation und einer Bande traegt vorn den Namen des Clips und
+    // nicht die Kennung eines Mediums. Es gehoert trotzdem zu einem Medium, naemlich zu seiner
+    // Bande, und darf beim Aufraeumen nicht mitgenommen werden.
+    public static bool Carries(string fileName, string mediumId) =>
+        fileName.Contains("+" + Stamp(mediumId) + "+", StringComparison.OrdinalIgnoreCase);
+
     // Der unbewegte Teil: was als Bild vorliegt, steht hier schon an seinem Platz, und was als
     // Clip kommt, bleibt schwarz und wird Bild fuer Bild darueber gelegt.
     static byte[] Ground(string? wallFile, string? bandFile, HallShape shape)

@@ -5,8 +5,8 @@
 <!-- Animation «Gegentor».
      Zugleich «Tor Gast»: es gibt nur diese eine Animation dafür. Ein Gegentor
      ist kein eigener Treffer, darum ruhig und ohne Vereinsrot.
-     Wand und Bande stehen beide hier, denn die Halle fuehrt sie zusammen und
-     sie muessen auf demselben Takt schneiden. Die Bilder stehen in bilder.js,
+     Nur der Screen, wie beim Tor mit unserer Schützin: die Bande bleibt bei dem,
+     was die Halle dort ohnehin zeigt. Die Bilder stehen in bilder.js,
      was zeichne() bekommt, steht oben in clip.js. -->
 <title>Gegentor · mit Spielerin</title>
 <meta name="description" content="Das Tor der Gegnerinnen mit ihrer Schützin, auf der alten grauen Tafel.">
@@ -26,9 +26,8 @@ hallenClip({
   wort: 'GEGENTOR',
   dauer: 5000,
   mitScoreboard: true,
-  mitBande: true,
+  mitBande: false,
   wand: (ctx, ms, job, W, H) => gastBild(ctx, ms, job, W, H, {}),
-  bande: (ctx, ms, job, W, H, lage) => bandenBild(ctx, ms, job, W, H, { gast: true, wort: 'GEGENTOR' }, lage),
 });
 </script>
 </body>

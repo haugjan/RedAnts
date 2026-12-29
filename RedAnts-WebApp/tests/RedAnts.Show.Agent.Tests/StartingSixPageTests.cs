@@ -32,9 +32,9 @@ public class StartingSixPageTests
     static readonly MusicItem Heim = new("m-heim", "Starting Six Red Ants", "", 1, false, "[]");
     static readonly MusicItem Gast = new("m-gast", "Starting Six Gegner", "", 1, false, "[]");
 
-    static Deck.Deck Board()
+    static Deck.Deck Board(params DeckKey[] eigene)
     {
-        var keys = new[]
+        var keys = eigene.Length > 0 ? eigene : new[]
         {
             new DeckKey(2, KeyKinds.Special, "Starting 6 Gast", Special: SpecialKeys.Starting6Away,
                 Steps: [new KeyStep(KeyActions.MusicPlay, Gast.Id)]),
@@ -120,6 +120,25 @@ public class StartingSixPageTests
 
         Assert.Equal(Heim.Id, deck.MusicId);
         Assert.Equal("12\nLea Muster", Lit(deck));
+    }
+
+    // Eine Taste fuer beide Aufstellungen: ihr erstes Stueck gehoert den Gaesten, ihr letztes
+    // uns. So braucht das Deck nur noch eine Taste dafuer.
+    [Fact]
+    public async Task One_key_for_both_sides_carries_both_tracks()
+    {
+        var eine = new DeckKey(2, KeyKinds.Special, "Starting Six", Special: SpecialKeys.Starting6Away,
+            Steps: [new KeyStep(KeyActions.MusicPlay, Gast.Id), new KeyStep(KeyActions.MusicPlay, Heim.Id)]);
+        var deck = Board(eine);
+
+        await PressLabel(deck, "Starting Six");
+        await Task.Delay(50);
+        Assert.Equal(Gast.Id, deck.MusicId);
+
+        for (var i = 0; i < 7; i++) await PressLabel(deck, "▶▶ Weiter");
+        await Task.Delay(50);
+
+        Assert.Equal(Heim.Id, deck.MusicId);
     }
 
     [Fact]

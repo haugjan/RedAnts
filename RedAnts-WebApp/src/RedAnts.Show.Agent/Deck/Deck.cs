@@ -348,12 +348,20 @@ public sealed class Deck
 
     public void GoHome(string deckId) => Home(deckId);
 
-    public Task ToggleMusicAsync(string? musicId)
+    // Eine Musiktaste bringt kein Bild mit. Laeuft eines, ist seine Szene mit dem neuen Stueck
+    // vorbei: der Wartesong zwischen zwei Auftritten gehoert zum leeren Grundbild und nicht
+    // zur Werbung, die noch auf der Wand steht.
+    public async Task ToggleMusicAsync(string? musicId)
     {
-        if (_payload.MusicOf(musicId) is not { } music) return Task.CompletedTask;
+        if (_payload.MusicOf(musicId) is not { } music) return;
+        var lief = _scene.Length > 0;
         if (string.Equals(_music, music.Id, StringComparison.OrdinalIgnoreCase)) _runner.Control("fade");
         else _runner.PlayMusic(music.Id);
-        return Task.CompletedTask;
+        if (!lief) return;
+        lock (_gate) _scene = "";
+        EndRun();
+        await Safe(() => _runner.LedHomeAsync(CancellationToken.None));
+        Bump();
     }
 
     DeckPage? CurrentPage(string deckId)
@@ -770,13 +778,20 @@ public sealed class Deck
                 break;
             case SpecialKeys.Starting6Home:
             case SpecialKeys.Starting6Away:
-                await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
                 // Beide Aufstellungen stehen auf derselben Seite, darum oeffnet sie jede der
                 // beiden Tasten. Nur wenn die Gegnerinnen gar keine Sechs gemeldet haben,
                 // bleibt es beim Vereinszeichen auf der Wand.
                 if (Own(side) || _payload.Game.Side(side).HasStarting6)
-                    Open(deckId, new Flow(FlowKind.Starting6, side, "starting6", "Starting 6", key));
-                else await _runner.ShowGuestLogoOnLedAsync(new KeyContext(side), CancellationToken.None);
+                {
+                    var sechs = new Flow(FlowKind.Starting6, side, "starting6", "Starting 6", key);
+                    Open(deckId, sechs);
+                    await SixMusicAsync(deckId, sechs, side);
+                }
+                else
+                {
+                    await _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None);
+                    await _runner.ShowGuestLogoOnLedAsync(new KeyContext(side), CancellationToken.None);
+                }
                 break;
             case SpecialKeys.MusicStop:
                 _runner.StopMusic();
@@ -1025,7 +1040,9 @@ public sealed class Deck
     {
         var team = _payload.Game.Side(side);
         var farbe = side == "away" ? CAway : CHome;
-        builder.Label(von, Team(side), CHead);
+        // Welche Mannschaft gerade dran ist, steht an ihrem Namen: zuerst die Gaeste, nach
+        // ihrer letzten Spielerin wir.
+        builder.Label(von, Team(side), flow.Side.Equals(side, StringComparison.OrdinalIgnoreCase) ? CActive : CHead);
         var plaetze = Places(deck).Where(number => number > von && number < von + breite).ToList();
         var six = team.Starting6Players;
         for (var i = 0; i < six.Count && i < plaetze.Count; i++)
@@ -1108,7 +1125,7 @@ public sealed class Deck
             if (side.Equals("away", StringComparison.OrdinalIgnoreCase))
             {
                 Open(deckId, flow with { Side = "home", Position = 0 });
-                await SixMusicAsync(deckId, "home");
+                await SixMusicAsync(deckId, flow, "home");
                 return;
             }
             // Nach unserer letzten ist die Vorstellung zu Ende: Screen und Bande gehen auf das
@@ -1121,22 +1138,37 @@ public sealed class Deck
         }
         var gewechselt = !flow.Side.Equals(side, StringComparison.OrdinalIgnoreCase);
         Open(deckId, flow with { Side = side, Position = position });
-        if (gewechselt) await SixMusicAsync(deckId, side);
+        if (gewechselt) await SixMusicAsync(deckId, flow, side);
         var ctx = new KeyContext(side, six[position - 1], Event: position.ToString());
         if (OnLivestream(flow with { Side = side })) await Quietly(() => _runner.ShowTitleAsync("starting6", ctx, CancellationToken.None));
         if (OnLed(flow with { Side = side })) await _runner.ShowPlayerOnLedAsync(ctx, CancellationToken.None);
     }
 
-    // Die Musik der Seite: sie steht auf der Taste, mit der die Vorstellung beginnt. Die alte
-    // blendet aus, damit der Wechsel nicht abgeschnitten klingt.
-    async Task SixMusicAsync(string deckId, string side)
+    // Die Musik der Seite. Gibt es noch zwei Tasten, bringt jede ihr Stueck mit. Gibt es nur
+    // noch eine fuer beide Aufstellungen, gehoert ihr erstes Stueck den Gaesten und ihr letztes
+    // uns. Die alte blendet aus, damit der Wechsel nicht abgeschnitten klingt.
+    async Task SixMusicAsync(string deckId, Flow flow, string side)
     {
-        if (SpecialOf(deckId, side.Equals("away", StringComparison.OrdinalIgnoreCase)
-                ? SpecialKeys.Starting6Away
-                : SpecialKeys.Starting6Home) is not { } key) return;
+        if (SixTrack(deckId, flow, side) is not { Length: > 0 } track) return;
+        if (string.Equals(_music, track, StringComparison.OrdinalIgnoreCase)) return;
         _runner.Control("fade");
-        await Safe(() => _runner.RunAsync(key.Sequence, new KeyContext(side), CancellationToken.None));
+        _runner.PlayMusic(track);
     }
+
+    string? SixTrack(string deckId, Flow flow, string side)
+    {
+        var away = side.Equals("away", StringComparison.OrdinalIgnoreCase);
+        if (SpecialOf(deckId, away ? SpecialKeys.Starting6Away : SpecialKeys.Starting6Home) is { } eigene
+            && Tracks(eigene) is { Count: > 0 } ihre) return ihre[0];
+        if (flow.Key is not { } key || Tracks(key) is not { Count: > 0 } beide) return null;
+        return away ? beide[0] : beide[^1];
+    }
+
+    static IReadOnlyList<string> Tracks(DeckKey key) =>
+        key.Sequence.Where(step => step.Action == KeyActions.MusicPlay)
+            .Select(step => step.Target ?? "")
+            .Where(track => track.Length > 0)
+            .ToList();
 
     DeckKey? SpecialOf(string deckId, string special) =>
         Layout(deckId)?.Pages.SelectMany(page => page.Keys)
